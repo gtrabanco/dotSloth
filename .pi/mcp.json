@@ -7,12 +7,18 @@
         "@modelcontextprotocol/server-filesystem",
         "."
       ],
-      "disabled": false
+      "exposure": "codemode"
+    },
+    "fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ],
+      "exposure": "codemode"
     },
     "gitmcp-docs": {
       "url": "https://gitmcp.io/docs",
-      "lifecycle": "lazy",
-      "directTools": true
+      "exposure": "codemode"
     },
     "serena": {
       "command": "uvx",
@@ -23,8 +29,7 @@
         "start-mcp-server",
         "--project-from-cwd"
       ],
-      "lifecycle": "lazy",
-      "directTools": true
+      "exposure": "codemode"
     }
   }
 }
