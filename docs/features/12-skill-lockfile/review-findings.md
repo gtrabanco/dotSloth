@@ -83,6 +83,62 @@ awl package scaffold).
 | VF-2 | .agentic-workflow/hooks/tests/test-opencode-guard.sh · reviewer review-change · HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f · recheck `bash .agentic-workflow/hooks/tests/test-opencode-guard.sh` → exit 1 "cp: … .opencode/plugins/agentic-workflow-guard.ts: No such file or directory" | review-verify | confirmed | finding-mark | n/a | n/a |
 | VF-3 | .agentic-workflow/hooks/tests/test-init-workspace-contract.sh · reviewer review-change · HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f · recheck `bash .agentic-workflow/hooks/tests/test-init-workspace-contract.sh` → exit 1 (missing template/ + skills/init-workspace/, repo_root one level too high, invokes test-opencode-guard.sh) | review-verify | confirmed | finding-mark | n/a | n/a |
 
+## Cycle 3 — review-change re-review (post-fold of N1–N3) — user-instructed, HEAD e0ad7b9
+
+Counting under `review-mark@1` marks + forge receipts: cycles 1 and 2 completed; this
+third cycle runs only under the user's explicit instruction (direct `/review-change`
+invocation on the changed HEAD), per REVIEW_PROCESS.md.
+
+Full pass over the branch diff (39 files vs origin/main, +3530/−122): four isolated
+finder passes (review-code, review-security, review-verify, review-perf), one isolated
+classifier (review-implementation) and one isolated debt transform (review-debt).
+Folded rows N1–N3 re-verified at cited locations: both hook suites `rc 0` at e0ad7b9
+(orchestrator repro); deleted test files absent from HEAD and invoked nowhere.
+Architectural invariants: n/a (none declared). Handshake gate: absent
+(`scripts/local-gate.mjs`) — declared gate commands run directly, absence recorded.
+No prior ledger rows touched (L2 stays the one row at guard-command.sh:33 + security).
+
+### Findings (cycle 3) — fix-now rows
+
+| id | file:line | axis | severity | class | route | folded |
+| F4 | .agentic-workflow/gate/gate-receipt.json:5-10 (+ gate-receipt.log:1) | verify/gate | critical | fix-now | fix-now | no | Receipt degraded (unrecognized-gate-output): gate command references `scripts/local-gate.mjs` (absent), provenance head 14cadf1 ≠ reviewed HEAD e0ad7b9 — the last fold commit changed hook source under no green receipt |
+| F5 | Makefile:103 | review-verify | warning | fix-now | fix-now | no | `make gate` red at reviewed HEAD from pre-existing `shell/init-sloth.sh` shfmt drift (file absent from branch diff) — closeout cannot hand over a non-green gate; tools unpinned in the gate path |
+| F6 | scripts/core/src/dotly.sh:3-8 | verify | warning | fix-now | fix-now | no | New `.agentic-workflow/hooks/` shell surface (7 .sh) absent from every declared lint/format scope (`dotly::list_bash_files` covers bin/dotfiles_template/scripts/shell/installer/restorer only) |
+| F7 | .agentic-workflow/hooks/guard-command.sh:50-57 | security | warning | fix-now | fix-now | no | Direct-merge denial bypass via escaped space: `gh\ pr\ merge 12 --squash` ALLOWED; README claims "Direct merge commands are always blocked" |
+| F8 | .agentic-workflow/hooks/guard-command.sh:79 | security | warning | fix-now | fix-now | no | Bash-read `.env` guard bypass: `cat secrets.env` ALLOWED (regex requires non-alnum boundary before `.env`) while `cat .env` blocks |
+| F9 | .agentic-workflow/hooks/guard-command.sh:33,79 | code-correctness | warning | fix-now | fix-now | no | `.env`-name policy self-contradictory between checks: `--path .envrc` ALLOW, `--command "cat .envrc"` BLOCK; `.env.example` blocked both ways |
+| F10 | .agentic-workflow/hooks/guard-command.sh:73 | perf | warning | fix-now | fix-now | no | Superlinear regex backtracking on the per-command hot path: `env A=<100k-char token>` → 2.2s; scaling 10k→40k = 124→322ms |
+| F11 | .agentic-workflow/hooks/guard-command.sh:50-79 | perf | warning | fix-now | fix-now | no | 9 `printf\|grep` pipelines per match block ≈ ~20 fork/execs, ~100ms overhead per Bash/Read tool call |
+| F12 | package.json:5-7 (+ bun.lock:652-658) | security/package | warning | fix-now | fix-now | no | Unused npm deps `version@0.1.2` (drags archived `request@2.12.0`) and `view@1.1.1` (drags `cheerio 0.19.x`, `marked 0.3.4`) with no consuming code in the repo |
+| F13 | .agentic-workflow/hooks/README.md:13-17 (+ CLAUDE.md:35) | docs-correctness | warning | fix-now | fix-now | no | Activation docs instruct copying example files that do not exist (`.cursor/hooks.json.example`, `.github/hooks/agentic-workflow.json.example`, `.opencode/plugins/agentic-workflow-guard.ts.example`); CLAUDE.md claims an OpenCode adapter this same branch removed |
+| F14 | skills-lock.json:3-14 | verify | warning | fix-now | fix-now | no | Lock file locks 2 of 3 committed skills (`initialize-awl` entry missing) and no script/hook/CI on the branch consumes `skills-lock.json` — closeout artifact incomplete and inert |
+
+### Confirmation marks (finding-mark@1)
+
+| VF-4 | .agentic-workflow/gate/gate-receipt.json · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `cat .agentic-workflow/gate/gate-receipt.log` → `Module not found …/scripts/local-gate.mjs`; receipt verdict `degraded`; provenance head_sha ≠ HEAD | verify/gate | confirmed | finding-mark | n/a | n/a |
+| VF-5 | Makefile:103 · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck verify-pass provisioned run (`shfmt v3.12.0`) `bash scripts/core/lint` → exit 1 on `shell/init-sloth.sh` (file absent from `git diff origin/main...HEAD --name-only`) | review-verify | confirmed | finding-mark | n/a | n/a |
+| VF-6 | scripts/core/src/dotly.sh:3-8 · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck scope list read at HEAD — `.agentic-workflow/hooks` absent from all listed dirs; shellcheck/shfmt were run ad-hoc (not by any declared target) | verify | confirmed | finding-mark | n/a | n/a |
+| VF-7 | .agentic-workflow/hooks/guard-command.sh · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `bash .agentic-workflow/hooks/guard-command.sh --command 'gh\ pr\ merge 12 --squash'` → exit 0 (ALLOW), reproduced at reviewed HEAD | security | confirmed | finding-mark | n/a | n/a |
+| VF-8 | .agentic-workflow/hooks/guard-command.sh · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `bash .agentic-workflow/hooks/guard-command.sh --command 'cat secrets.env'` → exit 0 (ALLOW), reproduced at reviewed HEAD | security | confirmed | finding-mark | n/a | n/a |
+| VF-9 | .agentic-workflow/hooks/guard-command.sh · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck orchestrator repro at HEAD: `--path .envrc` → rc 0 (ALLOW); `--command "cat .envrc"` → rc 2 (BLOCK) | code-correctness | confirmed | finding-mark | n/a | n/a |
+| VF-10 | .agentic-workflow/hooks/guard-command.sh · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck perf-pass measurement on reviewed bytes: `env A=<100k-char token>` → 2.2s; 10k→20k→40k = 124→165→322ms | perf | confirmed | finding-mark | n/a | n/a |
+| VF-11 | .agentic-workflow/hooks/guard-command.sh · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck perf-pass trace: 9 `printf\|grep` pipelines in the match blocks (~18-22 forks/call), ~100ms trivial-command invocation | perf | confirmed | finding-mark | n/a | n/a |
+| VF-12 | package.json · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `rg -n '"version": \["version@|"view": \["view@' bun.lock` → entries with `request@2.12.0`/`cheerio 0.19.x` deps; repo-wide rg over sources finds no consumer of either | security/package | confirmed | finding-mark | n/a | n/a |
+| VF-13 | .agentic-workflow/hooks/README.md · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `ls .cursor .github/hooks .opencode` → all absent at reviewed HEAD (`git ls-tree` empty) | docs-correctness | confirmed | finding-mark | n/a | n/a |
+| VF-14 | skills-lock.json · reviewer review-change · HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd · recheck `rg -n 'initialize-awl' skills-lock.json` → no match; repo-wide `rg 'skills-lock'` (code) → no consumer, docs only | verify | confirmed | finding-mark | n/a | n/a |
+
+### Run marks
+
+| REVIEW-RAN | HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd | n/a | n/a | review-mark | n/a | n/a |
+| GATE-RAN | HEAD e0ad7b99d7c4ba152a8ec142a984b3ce6cb764fd | make test (declared bats; absent in this env) + bash scripts/core/lint + shellcheck/shfmt (hooks tree, ad-hoc) | exit 1 | gate-ran | absent: scripts/local-gate.mjs — no handshake gate declared; declared gate commands run directly | make test 0 with provisioned bats (verify pass: 203/203) + hooks suites rc 0 (2/2, orchestrator repro); make lint 1 (pre-existing `shell/init-sloth.sh` shfmt drift, absent from branch diff); static_analysis infra-blocked this env (shellcheck install refused) — verify-pass provisioned run exit 0 |
+
+### Reviewer marks (added-by-fold-note)
+
+Fold note (cycle 3): F4–F14 are all NEW fix-now rows on surfaces never folded before
+(gate receipt, Makefile gate, lint scope, guard regexes, hot-path cost, package deps,
+activation docs, lock completeness) — no dedupe conflict with F1–F14 prior grammar
+(no row re-litigates a prior folded location).
+
 ### Run marks
 
 | REVIEW-RAN | HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f | n/a | n/a | review-mark | n/a | n/a |
