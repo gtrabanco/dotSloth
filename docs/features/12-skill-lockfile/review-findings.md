@@ -143,12 +143,102 @@ activation docs, lock completeness) — no dedupe conflict with F1–F14 prior g
 
 | REVIEW-RAN | HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f | n/a | n/a | review-mark | n/a | n/a |
 | GATE-RAN | HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f | make test; bun scripts/core/static_analysis; shellcheck (changed .sh); make lint; bash .agentic-workflow/hooks/tests/*.sh | exit 1 | gate-ran | absent: scripts/local-gate.mjs — no handshake gate declared; runner gate-receipt run degraded (unrecognized-gate-output) | make test 0 (203/203), static_analysis 0, shellcheck 0, make lint 1 (shell/init-sloth.sh double blank line — pre-existing on origin/main, not in branch diff), hooks/tests 1 (N1–N3) |
+## Cycle 4 — review-change re-review (user-instructed, post-fold of F4–F14) — HEAD f989dda
+
+Full pass over the branch diff (39 files vs origin/main, +2706/−122, bun.lock excluded from
+review reads, reviewed in the dep-advisory pass). Four isolated finder passes (review-code,
+review-security, review-verify, review-perf), one isolated classifier (review-implementation),
+one isolated debt transform (review-debt). Folded rows re-verified at cited locations: B1, M1–M4,
+F1–F3, F5–F13, L9 all confirmed fixed at f989dda (both hook suites rc 0, 42/42 guard tests,
+declared gate commands exit 0, shfmt -d clean across bin/scripts/shell/hooks). Architectural
+invariants: n/a (none declared). Handshake gate: absent — the declared absence is recorded in the
+GATE-RAN mark below; the declared gate commands were run directly and exited 0. No row
+re-litigates a prior folded location; the cycle-4 family is new (guard regex tails, forgeable
+audit authority, dep-advisory gate on the new tree, frozen-receipt contradiction, ## Log gap).
+Next: the cycle-3 fold record below is intact and precedes cycle-4's rows.
+
+### Findings (cycle 4) — fix-now rows
+
+| id | file:line | axis | severity | class | route | folded |
+| F15 | .agentic-workflow/hooks/guard-command.sh:102-103 | code+security | WARNING | fix-now | fix-now | no |
+| F16 | .agentic-workflow/hooks/fullauto-merge.sh:72-75 | security | WARNING | fix-now | fix-now | no |
+| F17 | bun.lock:96,102,190,248,312,482 | package/security | CRITICAL | fix-now | fix-now | no |
+| F18 | docs/workflow/REPOSITORY_STATE.md:62 (+54-55,91,93,178,181,205) | workflow (docs evidence) | WARNING | fix-now | resolve-repository-state | no |
+| F19 | docs/features/12-skill-lockfile (a `## Log` entry with per-pattern swept declarations) | workflow | WARNING | fix-now | fold | no |
+
+F15 — printenv/declare/typeset disclosure patterns use tail `([[:space:]]|$)` instead of the
+separator-aware tail the env/export patterns use: `printenv;`, `printenv|grep TOKEN`,
+`declare -x;` all ALLOW (orchestrator repro at f989dda: rc 0); contradicts hooks README claim
+"the policy blocks obvious environment disclosure". Fold: extend the tail regex
+(`([^;&|)]|$)` per the env pattern) + add expect_block cases to test-command-guard.sh.
+F16 — the automerge script's sole audit-authorization gate is `jq contains($marker)` over
+`comments[].body` (fullauto-merge.sh:72-75); any `gh pr comment` (inline/--body-file), the
+REST issues-comments API, or a raw curl POST can post the SHA-bound merge-ready marker, and the
+guard has no pattern covering comment-body tools (its REST/GraphQL merge patterns do cover
+merge calls, so the asymmetry is real); the README claims the wrapper is "the sole automated
+merge authority ... only after a fresh SHA-bound audit" without disclosing the seam. Fold:
+extend guard-command.sh to block comment-body commands carrying the marker, and disclose the
+seam in hooks README + the fullauto-merge header. (Note: the host's operator-level permission
+layer independently blocks marker-carrying inline bodies in THIS agent session; that layer is
+not part of the reviewed repository and does not close the finding.)
+
+F17 — the dependency tree ADDED by this change (top-level package.json + bun.lock are new files\s
+in the diff) carries blocking advisories pinned inside bun.lock: cross-spawn@7.0.6 (critical,\sfixed 7.1.0, GHSA-ghv9-86vm-4vmm), @modelcontextprotocol/client@2.0.0 (high, fixed 2.2.0,\sfixed 2.2.0, GHSA-6qxp-fccf-f76h), @modelcontextprotocol/sdk@1.30.0 (high x3, fixed >=1.32.0),
+fast-uri@3.1.5 via ajv@8.20.0 (high, fixed 3.1.9+); dependency-advisory pass resolved 326
+packages / 79 advisories / 25 blocking. Fold: bump the tree (cross-spawn>=7.1.0, MCP
+client>=2.2.0, SDK>=1.32.0, fast-uri>=3.1.9 via ajv override) until the advisory pass carries
+zero blocking rows for the added tree.
+
+F18 — the PR ships a frozen evidence doc contradicted by the bytes it cites in the same PR:
+REPOSITORY_STATE.md:62 claims `.engram/.awl-agent-setup.json` declares `backends: [pi, opencode]` while the file declares `["pi"]`; rows :54-55, 91, 93, 178, 181, 205 still assert
+opencode.json/opencode.jsonc/.opencode/plugins exist although commits 4dfae02 + e0ad7b9 in this
+same diff delete them — no resolve-repository-state rotation recorded. Route: /resolve-repository-state
+(sole writer of frozen facts). Never hand-edit the frozen rows.
+
+F19 — the fold's execution log carries no `## Log` section and no `swept:` declarations although
+the fold changed claim-shaped surfaces (REPOSITORY_STATE fact rows, hooks README authority
+claims, TASKS gate checkboxes). Fold: write the unit doc's `## Log` entry with per-pattern
+`swept: /<pattern>/<flags> -> expected <n> in <glob>` declarations before any closeout audits.
+
+### Confirmation marks (finding-mark@1)
+
+| VF-5 | .agentic-workflow/hooks/guard-command.sh:102-103 · reviewer review-change · HEAD f989dda
+     · recheck `--command 'printenv; echo hi'` → exit 0 ALLOW · `--command 'declare -x; echo hi'`
+     → exit 0 ALLOW · `--command 'env; echo hi'` → exit 2 BLOCK (confirmed at tested head)
+| VF-6 | .agentic-workflow/hooks/fullauto-merge.sh:72-75 · reviewer review-change · HEAD f989dda
+     · recheck in isolated security-pass context: inline gh comment / --body-file / REST
+     issues-comments / curl POST all ALLOW×4; guard source: `rg 'audit-pr' guard-command.sh`
+     → no match (confirmed at tested head)
+| VF-7 | bun.lock:96,102,190,248,312,482 · reviewer review-change · HEAD f989dda · recheck direct
+     read: pinned resolutions match the cited advisory versions; package.json is a NEW file in
+     this diff (baseline 34d8e87 has none) → baseline-advisory rule inapplicable (confirmed at
+     tested head)
+| VF-8 | docs/workflow/REPOSITORY_STATE.md:62 · reviewer review-change · HEAD f989dda · recheck
+     direct read: doc line vs `.engram/.awl-agent-setup.json` content mismatch confirmed;
+     removal commits named above are in this same diff (confirmed at tested head)
+| VF-9 | docs/features/12-skill-lockfile/* · reviewer review-change · HEAD f989dda · recheck
+     `rg '## Log' docs/features/12-skill-lockfile/` → no match · `rg 'swept:' ...` → no match
+     (confirmed at tested head) |
+
+### Run marks
+
+| REVIEW-RAN | HEAD f989ddae3daed5c99e29a90c0b14ed909bf3915a | n/a | n/a | review-mark | n/a | n/a |
+| GATE-RAN | HEAD f989ddae3daed5c99e29a90c0b14ed909bf3915a | bash scripts/core/lint (provisioned shfmt v3.12.0) + bash
+     scripts/core/static_analysis (provisioned shellcheck v0.10.0) + make gate + make lint +
+     hooks suites test-command-guard.sh + test-fullauto-merge.sh + ceremony acceptance hash/
+     check-drift | exit 0 | gate-ran | absent: scripts/local-gate.mjs — no handshake gate
+     declared; runner gate-receipt run refused both --gate slot forms (parses the value as a
+     Bun module; rejects the repo's shell gate scripts) — the declared absence is recorded
+     here; the declared gate commands ran directly | scripts/core/lint rc 0 · static_analysis rc
+     0 · make gate rc 0 · make lint rc 0 · test-command-guard.sh rc 0 (9 allowed, 32 blocked,
+     adapters normalized) · test-fullauto-merge.sh rc 0 (transient marker cleaned; PR comment
+     idempotent) · acceptance hash 0 (blob-sha eb2e6a26952ff189aa62b3b5eda65c9cc34703276419a591c9460b17046cb24e)
+     · acceptance check-drift 0 (34d8e87..HEAD enforced both receipts carrying the same digest) |
+
 ## Cycle 3 fold — F4–F14 (fold-findings)
 
 Folded in one batch, one root cause per group; the gate ran at the batch's bytes
 before the closing commit.
-
-| Group | Rows | Root cause corrected |
 |---|---|---|
 | guard mechanism | F7 F8 F9 F10 F11 | `guard-command.sh` matched with nine `printf\|grep` pipelines per check over un-normalized input, with per-pattern regex tails that rescan; replaced by one bash-native matcher, backslash/newline normalization, a 4096-byte scan cap and a basename-judged `.env` policy shared by the path and command checks |
 | dependency hygiene | F12 | `version@0.1.2` / `view@1.1.1` (unconsumed, pulling archived `request@2.12.0` + `cheerio 0.19.x`) removed; `bun.lock` regenerated; the NRS dependency row corrected |
