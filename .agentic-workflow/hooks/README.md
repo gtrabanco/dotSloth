@@ -10,11 +10,9 @@ commands. Legitimate assignments such as `export NODE_ENV=test` remain allowed.
 | Agent | Activate |
 |---|---|
 | Claude Code | merge `.claude/settings.json.example`'s `PreToolUse` block into `.claude/settings.json` |
-| Cursor | copy `.cursor/hooks.json.example` to `.cursor/hooks.json` or merge its `beforeShellExecution` entry |
-| Copilot | copy `.github/hooks/agentic-workflow.json.example` to `.github/hooks/agentic-workflow.json` |
-| OpenCode | copy `.opencode/plugins/agentic-workflow-guard.ts.example` to `.opencode/plugins/agentic-workflow-guard.ts` |
+| Copilot | add `.agentic-workflow/hooks/adapters/copilot-guard.sh` to your Copilot coding-agent hook config |
 
-The shell adapters require `jq`; OpenCode uses Bun's built-in process API. Run:
+The shell adapters require `jq`. Run:
 
 ```sh
 bash .agentic-workflow/hooks/tests/test-command-guard.sh

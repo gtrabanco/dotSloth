@@ -30,7 +30,7 @@ printf '\n' > "$fixture/state/method"
 printf 'main\n' > "$fixture/state/base"
 printf 'SUCCESS\n' > "$fixture/state/checks"
 
-sed "s/__HEAD__/$head_sha/g" > "$fixture/bin/gh" <<'FIXTURE'
+sed "s/__HEAD__/$head_sha/g" > "$fixture/bin/gh" << 'FIXTURE'
 #!/usr/bin/env bash
 set -euo pipefail
 state_dir=${GH_TEST_STATE:?}
@@ -122,17 +122,17 @@ run_wrapper() {
 missing_value=$({ "$wrapper" --pr; } 2>&1 || true)
 printf '%s' "$missing_value" | grep -q -- '--pr requires a value'
 
-run_wrapper >/dev/null
+run_wrapper > /dev/null
 [ "$(cat "$fixture/state/comments")" = "1" ]
 [ "$(cat "$fixture/state/merges")" = "1" ]
 grep -q -- '--merge' "$fixture/state/method"
-if find "$fixture/repo/.git/agentic-workflow" -type f -name 'automerge-*' 2>/dev/null | grep -q .; then
+if find "$fixture/repo/.git/agentic-workflow" -type f -name 'automerge-*' 2> /dev/null | grep -q .; then
   echo "FAIL: attempt marker survived successful merge" >&2
   exit 1
 fi
 
 # A retry reconciles the already-merged PR and does not duplicate its comment.
-run_wrapper >/dev/null
+run_wrapper > /dev/null
 [ "$(cat "$fixture/state/comments")" = "1" ]
 [ "$(cat "$fixture/state/merges")" = "1" ]
 
@@ -140,11 +140,23 @@ for case_name in unauthorized-audit stale-audit foreign-base failed-ci stale-loc
   printf 'OPEN\n' > "$fixture/state/pr-state"
   printf '0\n' > "$fixture/state/merges"
   case "$case_name" in
-    unauthorized-audit) GH_TEST_AUDIT=0 run_wrapper >/dev/null 2>&1 && exit 1 || true ;;
-    stale-audit) GH_TEST_AUDIT=stale run_wrapper >/dev/null 2>&1 && exit 1 || true ;;
-    foreign-base) printf 'develop\n' > "$fixture/state/base"; run_wrapper >/dev/null 2>&1 && exit 1 || true; printf 'main\n' > "$fixture/state/base" ;;
-    failed-ci) printf 'FAILURE\n' > "$fixture/state/checks"; run_wrapper >/dev/null 2>&1 && exit 1 || true; printf 'SUCCESS\n' > "$fixture/state/checks" ;;
-    stale-local-gate) printf 'NONE\n' > "$fixture/state/checks"; AGENTIC_WORKFLOW_LOCAL_GATE_SHA=deadbeef run_wrapper >/dev/null 2>&1 && exit 1 || true; printf 'SUCCESS\n' > "$fixture/state/checks" ;;
+    unauthorized-audit) GH_TEST_AUDIT=0 run_wrapper > /dev/null 2>&1 && exit 1 || true ;;
+    stale-audit) GH_TEST_AUDIT=stale run_wrapper > /dev/null 2>&1 && exit 1 || true ;;
+    foreign-base)
+      printf 'develop\n' > "$fixture/state/base"
+      run_wrapper > /dev/null 2>&1 && exit 1 || true
+      printf 'main\n' > "$fixture/state/base"
+      ;;
+    failed-ci)
+      printf 'FAILURE\n' > "$fixture/state/checks"
+      run_wrapper > /dev/null 2>&1 && exit 1 || true
+      printf 'SUCCESS\n' > "$fixture/state/checks"
+      ;;
+    stale-local-gate)
+      printf 'NONE\n' > "$fixture/state/checks"
+      AGENTIC_WORKFLOW_LOCAL_GATE_SHA=deadbeef run_wrapper > /dev/null 2>&1 && exit 1 || true
+      printf 'SUCCESS\n' > "$fixture/state/checks"
+      ;;
   esac
   [ "$(cat "$fixture/state/merges")" = "0" ]
 done
@@ -153,13 +165,13 @@ done
 printf 'OPEN\n' > "$fixture/state/pr-state"
 printf '0\n' > "$fixture/state/merges"
 printf 'NONE\n' > "$fixture/state/checks"
-AGENTIC_WORKFLOW_LOCAL_GATE_SHA="$head_sha" run_wrapper >/dev/null
+AGENTIC_WORKFLOW_LOCAL_GATE_SHA="$head_sha" run_wrapper > /dev/null
 [ "$(cat "$fixture/state/merges")" = "1" ]
 printf 'SUCCESS\n' > "$fixture/state/checks"
 
 printf 'OPEN\n' > "$fixture/state/pr-state"
 printf '0\n' > "$fixture/state/merges"
-if GH_TEST_FAIL_MERGE=1 run_wrapper >/dev/null 2>&1; then
+if GH_TEST_FAIL_MERGE=1 run_wrapper > /dev/null 2>&1; then
   echo "FAIL: merge failure was reported as success" >&2
   exit 1
 fi
@@ -168,7 +180,7 @@ if [ "$(cat "$fixture/state/merges")" != "0" ]; then
   echo "FAIL: failed merge invoked fake merge unexpectedly" >&2
   exit 1
 fi
-if find "$fixture/repo/.git/agentic-workflow" -type f -name 'automerge-*' 2>/dev/null | grep -q .; then
+if find "$fixture/repo/.git/agentic-workflow" -type f -name 'automerge-*' 2> /dev/null | grep -q .; then
   echo "FAIL: attempt marker survived failed merge" >&2
   exit 1
 fi

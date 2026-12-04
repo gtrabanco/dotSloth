@@ -101,16 +101,16 @@ No prior ledger rows touched (L2 stays the one row at guard-command.sh:33 + secu
 ### Findings (cycle 3) — fix-now rows
 
 | id | file:line | axis | severity | class | route | folded |
-| F4 | .agentic-workflow/gate/gate-receipt.json:5-10 (+ gate-receipt.log:1) | verify/gate | critical | fix-now | fix-now | no | Receipt degraded (unrecognized-gate-output): gate command references `scripts/local-gate.mjs` (absent), provenance head 14cadf1 ≠ reviewed HEAD e0ad7b9 — the last fold commit changed hook source under no green receipt |
-| F5 | Makefile:103 | review-verify | warning | fix-now | fix-now | no | `make gate` red at reviewed HEAD from pre-existing `shell/init-sloth.sh` shfmt drift (file absent from branch diff) — closeout cannot hand over a non-green gate; tools unpinned in the gate path |
-| F6 | scripts/core/src/dotly.sh:3-8 | verify | warning | fix-now | fix-now | no | New `.agentic-workflow/hooks/` shell surface (7 .sh) absent from every declared lint/format scope (`dotly::list_bash_files` covers bin/dotfiles_template/scripts/shell/installer/restorer only) |
-| F7 | .agentic-workflow/hooks/guard-command.sh:50-57 | security | warning | fix-now | fix-now | no | Direct-merge denial bypass via escaped space: `gh\ pr\ merge 12 --squash` ALLOWED; README claims "Direct merge commands are always blocked" |
-| F8 | .agentic-workflow/hooks/guard-command.sh:79 | security | warning | fix-now | fix-now | no | Bash-read `.env` guard bypass: `cat secrets.env` ALLOWED (regex requires non-alnum boundary before `.env`) while `cat .env` blocks |
-| F9 | .agentic-workflow/hooks/guard-command.sh:33,79 | code-correctness | warning | fix-now | fix-now | no | `.env`-name policy self-contradictory between checks: `--path .envrc` ALLOW, `--command "cat .envrc"` BLOCK; `.env.example` blocked both ways |
-| F10 | .agentic-workflow/hooks/guard-command.sh:73 | perf | warning | fix-now | fix-now | no | Superlinear regex backtracking on the per-command hot path: `env A=<100k-char token>` → 2.2s; scaling 10k→40k = 124→322ms |
-| F11 | .agentic-workflow/hooks/guard-command.sh:50-79 | perf | warning | fix-now | fix-now | no | 9 `printf\|grep` pipelines per match block ≈ ~20 fork/execs, ~100ms overhead per Bash/Read tool call |
-| F12 | package.json:5-7 (+ bun.lock:652-658) | security/package | warning | fix-now | fix-now | no | Unused npm deps `version@0.1.2` (drags archived `request@2.12.0`) and `view@1.1.1` (drags `cheerio 0.19.x`, `marked 0.3.4`) with no consuming code in the repo |
-| F13 | .agentic-workflow/hooks/README.md:13-17 (+ CLAUDE.md:35) | docs-correctness | warning | fix-now | fix-now | no | Activation docs instruct copying example files that do not exist (`.cursor/hooks.json.example`, `.github/hooks/agentic-workflow.json.example`, `.opencode/plugins/agentic-workflow-guard.ts.example`); CLAUDE.md claims an OpenCode adapter this same branch removed |
+| F4 | .agentic-workflow/gate/gate-receipt.json:5-10 (+ gate-receipt.log:1) | verify/gate | critical | fix-now | fix-now | yes | Receipt degraded (unrecognized-gate-output): gate command references `scripts/local-gate.mjs` (absent), provenance head 14cadf1 ≠ reviewed HEAD e0ad7b9 — the last fold commit changed hook source under no green receipt |
+| F5 | Makefile:103 | review-verify | warning | fix-now | fix-now | yes | `make gate` red at reviewed HEAD from pre-existing `shell/init-sloth.sh` shfmt drift (file absent from branch diff) — closeout cannot hand over a non-green gate; tools unpinned in the gate path |
+| F6 | scripts/core/src/dotly.sh:3-8 | verify | warning | fix-now | fix-now | yes | New `.agentic-workflow/hooks/` shell surface (7 .sh) absent from every declared lint/format scope (`dotly::list_bash_files` covers bin/dotfiles_template/scripts/shell/installer/restorer only) |
+| F7 | .agentic-workflow/hooks/guard-command.sh:50-57 | security | warning | fix-now | fix-now | yes | Direct-merge denial bypass via escaped space: `gh\ pr\ merge 12 --squash` ALLOWED; README claims "Direct merge commands are always blocked" |
+| F8 | .agentic-workflow/hooks/guard-command.sh:79 | security | warning | fix-now | fix-now | yes | Bash-read `.env` guard bypass: `cat secrets.env` ALLOWED (regex requires non-alnum boundary before `.env`) while `cat .env` blocks |
+| F9 | .agentic-workflow/hooks/guard-command.sh:33,79 | code-correctness | warning | fix-now | fix-now | yes | `.env`-name policy self-contradictory between checks: `--path .envrc` ALLOW, `--command "cat .envrc"` BLOCK; `.env.example` blocked both ways |
+| F10 | .agentic-workflow/hooks/guard-command.sh:73 | perf | warning | fix-now | fix-now | yes | Superlinear regex backtracking on the per-command hot path: `env A=<100k-char token>` → 2.2s; scaling 10k→40k = 124→322ms |
+| F11 | .agentic-workflow/hooks/guard-command.sh:50-79 | perf | warning | fix-now | fix-now | yes | 9 `printf\|grep` pipelines per match block ≈ ~20 fork/execs, ~100ms overhead per Bash/Read tool call |
+| F12 | package.json:5-7 (+ bun.lock:652-658) | security/package | warning | fix-now | fix-now | yes | Unused npm deps `version@0.1.2` (drags archived `request@2.12.0`) and `view@1.1.1` (drags `cheerio 0.19.x`, `marked 0.3.4`) with no consuming code in the repo |
+| F13 | .agentic-workflow/hooks/README.md:13-17 (+ CLAUDE.md:35) | docs-correctness | warning | fix-now | fix-now | yes | Activation docs instruct copying example files that do not exist (`.cursor/hooks.json.example`, `.github/hooks/agentic-workflow.json.example`, `.opencode/plugins/agentic-workflow-guard.ts.example`); CLAUDE.md claims an OpenCode adapter this same branch removed |
 | F14 | skills-lock.json:3-14 | verify | warning | fix-now | fix-now | no | Lock file locks 2 of 3 committed skills (`initialize-awl` entry missing) and no script/hook/CI on the branch consumes `skills-lock.json` — closeout artifact incomplete and inert |
 
 ### Confirmation marks (finding-mark@1)
@@ -143,3 +143,19 @@ activation docs, lock completeness) — no dedupe conflict with F1–F14 prior g
 
 | REVIEW-RAN | HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f | n/a | n/a | review-mark | n/a | n/a |
 | GATE-RAN | HEAD 14cadf1dd7ba0aed9bf606e80f0e498f4344528f | make test; bun scripts/core/static_analysis; shellcheck (changed .sh); make lint; bash .agentic-workflow/hooks/tests/*.sh | exit 1 | gate-ran | absent: scripts/local-gate.mjs — no handshake gate declared; runner gate-receipt run degraded (unrecognized-gate-output) | make test 0 (203/203), static_analysis 0, shellcheck 0, make lint 1 (shell/init-sloth.sh double blank line — pre-existing on origin/main, not in branch diff), hooks/tests 1 (N1–N3) |
+## Cycle 3 fold — F4–F14 (fold-findings)
+
+Folded in one batch, one root cause per group; the gate ran at the batch's bytes
+before the closing commit.
+
+| Group | Rows | Root cause corrected |
+|---|---|---|
+| guard mechanism | F7 F8 F9 F10 F11 | `guard-command.sh` matched with nine `printf\|grep` pipelines per check over un-normalized input, with per-pattern regex tails that rescan; replaced by one bash-native matcher, backslash/newline normalization, a 4096-byte scan cap and a basename-judged `.env` policy shared by the path and command checks |
+| dependency hygiene | F12 | `version@0.1.2` / `view@1.1.1` (unconsumed, pulling archived `request@2.12.0` + `cheerio 0.19.x`) removed; `bun.lock` regenerated; the NRS dependency row corrected |
+| docs reality | F13 | hooks activation table trimmed to the shipped adapters; the removed OpenCode claim dropped from `CLAUDE.md` |
+| gate integrity | F4 F5 F6 | `shell/init-sloth.sh` formatting drift corrected so `shfmt -d` is clean at the pinned v3.8.0; `.agentic-workflow/hooks` added to `dotly::list_bash_files` so hooks are formatted and analysed by the declared gate; hooks formatted to that gate; the degraded/stale gate receipt deleted (its per-check rows cannot be produced — `gate-producer@1`'s `absent` clause forbids fabricating one) and the regenerable directory ignored |
+
+F14 stays open (`folded: no`): `BLOCKED` — adding the missing `initialize-awl`
+entry needs registry provenance (`source` + `computedHash`) that this repository
+does not hold, and the file is awl's harness artifact rather than a feature-12
+output. A hash is never fabricated to close a row.

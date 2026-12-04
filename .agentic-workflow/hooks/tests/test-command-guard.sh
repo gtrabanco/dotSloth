@@ -5,11 +5,14 @@ set -u
 test_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 guard=$(CDPATH='' cd -- "$test_dir/.." && pwd)/guard-command.sh
 failures=0
+allowed=0
+blocked=0
 
 expect_allow() {
   label=$1
   shift
-  if ! "$guard" "$@" >/dev/null 2>&1; then
+  allowed=$((allowed + 1))
+  if ! "$guard" "$@" > /dev/null 2>&1; then
     printf 'FAIL allow: %s\n' "$label" >&2
     failures=$((failures + 1))
   fi
@@ -18,7 +21,8 @@ expect_allow() {
 expect_block() {
   label=$1
   shift
-  if "$guard" "$@" >/dev/null 2>&1; then
+  blocked=$((blocked + 1))
+  if "$guard" "$@" > /dev/null 2>&1; then
     printf 'FAIL block: %s\n' "$label" >&2
     failures=$((failures + 1))
   fi
@@ -31,6 +35,18 @@ expect_allow "export word in filename" --command "node scripts/export-report.mjs
 expect_allow "merge-base is not merge" --command "git merge-base main HEAD"
 expect_allow "fullauto wrapper" --command "bash .agentic-workflow/hooks/fullauto-merge.sh --pr 12"
 expect_allow "variable-indirection merge (documented boundary)" --command 'cmd=gh; $cmd pr merge 12'
+expect_allow "env-assignment of dotfile path" --command "env DOTFILES_PATH=/srv/app.rc npm test"
+expect_allow "dotfile rc path" --command "env XDG_CONFIG_HOME=/srv/app.rc npm test"
+expect_block "non-dot env secrets file" --command "cat config.env"
+expect_block "envrc read-tool path" --path /srv/app/.envrc
+
+expect_block "escaped-space PR merge" --command "gh\\ pr\\ merge 12 --squash"
+expect_block "escaped-space git merge" --command "git\\ merge feature"
+expect_block "escaped-space MR merge" --command "glab\\ mr\\ merge 12"
+expect_block "escaped-space env read" --command "cat .\\env"
+expect_block "prefixed env secrets file" --command "cat secrets.env"
+expect_block "grep prefixed env secrets file" --command "grep TOKEN credentials.env"
+expect_block "envrc read" --command "cat .envrc"
 
 expect_block "export listing" --command "export"
 expect_block "export -p" --command "export -p"
@@ -66,37 +82,37 @@ expect_block "copy env read" --command "cp .env /tmp/env.backup"
 expect_block "python env read" --command "python -c 'open(\".env\").read()'"
 expect_block "read-tool env path" --path "/srv/app/.env.local"
 
-if command -v jq >/dev/null 2>&1; then
+if command -v jq > /dev/null 2>&1; then
   adapter=$(CDPATH='' cd -- "$test_dir/../adapters" && pwd)/pre-tool-guard.sh
   copilot=$(CDPATH='' cd -- "$test_dir/../adapters" && pwd)/copilot-guard.sh
-  if printf '%s' '{"tool_input":{"command":"gh pr merge 12"}}' | "$adapter" >/dev/null 2>&1; then
+  if printf '%s' '{"tool_input":{"command":"gh pr merge 12"}}' | "$adapter" > /dev/null 2>&1; then
     printf 'FAIL block: normalized Claude/Cursor adapter\n' >&2
     failures=$((failures + 1))
   fi
   copilot_output=$(printf '%s' '{"tool_input":{"file_path":".env"}}' | "$copilot")
-  printf '%s' "$copilot_output" | jq -e '.continue == false and (.stopReason | contains("Blocked"))' >/dev/null || {
+  printf '%s' "$copilot_output" | jq -e '.continue == false and (.stopReason | contains("Blocked"))' > /dev/null || {
     printf 'FAIL block: Copilot adapter\n' >&2
     failures=$((failures + 1))
   }
-  if printf '%s' '{not-json' | "$adapter" >/dev/null 2>&1; then
+  if printf '%s' '{not-json' | "$adapter" > /dev/null 2>&1; then
     printf 'FAIL block: malformed Claude/Cursor payload\n' >&2
     failures=$((failures + 1))
   fi
-  if printf '%s' '{}' | "$adapter" >/dev/null 2>&1; then
+  if printf '%s' '{}' | "$adapter" > /dev/null 2>&1; then
     printf 'FAIL block: unrecognized Claude/Cursor payload\n' >&2
     failures=$((failures + 1))
   fi
   newline_payload='{"tool_input":{"command":"echo safe\ngh pr merge 12"}}'
-  if printf '%s' "$newline_payload" | "$adapter" >/dev/null 2>&1; then
+  if printf '%s' "$newline_payload" | "$adapter" > /dev/null 2>&1; then
     printf 'FAIL block: newline merge payload\n' >&2
     failures=$((failures + 1))
   fi
   copilot_output=$(printf '%s' '{not-json' | "$copilot")
-  printf '%s' "$copilot_output" | jq -e '.continue == false and (.stopReason | contains("invalid hook payload"))' >/dev/null || {
+  printf '%s' "$copilot_output" | jq -e '.continue == false and (.stopReason | contains("invalid hook payload"))' > /dev/null || {
     printf 'FAIL block: malformed Copilot payload\n' >&2
     failures=$((failures + 1))
   }
 fi
 
 [ "$failures" -eq 0 ] || exit 1
-printf 'PASS command guard: 7 allowed, 27 blocked, adapters normalized\n'
+printf 'PASS command guard: %s allowed, %s blocked, adapters normalized\n' "$allowed" "$blocked"

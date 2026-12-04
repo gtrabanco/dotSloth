@@ -5,3 +5,4 @@ docs/features/.ship-run.log
 .loop
 node_modules
 .env
+.agentic-workflow/gate/

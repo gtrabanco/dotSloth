@@ -32,7 +32,7 @@ The single source of truth for what every agentic-workflow skill does first and 
 
 **Git workflow:** worktrees — parallel units in separate checkouts. Every skill that creates a branch uses `git worktree add` to isolate work; the working tree is always the unit you're on. Worktrees are created under `../dotSloth-<branch-name>` (sibling of the repo root).
 
-**Agent safety hooks:** Claude Code and OpenCode. Repository adapters call `.agentic-workflow/hooks/guard-command.sh` before shell/read tools. Direct environment dumps, `.env` reads, and merge commands are blocked. Hooks are defense-in-depth; forge branch protection remains required.
+**Agent safety hooks:** Claude Code and Copilot. Repository adapters call `.agentic-workflow/hooks/guard-command.sh` before shell/read tools. Direct environment dumps, `.env` reads, and merge commands are blocked. Hooks are defense-in-depth; forge branch protection remains required.
 
 **Hard rules (always honored).**
 

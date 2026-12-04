@@ -8,12 +8,18 @@ file_path=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --command)
-      [ "$#" -ge 2 ] || { echo "agentic-workflow guard: --command needs a value" >&2; exit 2; }
+      [ "$#" -ge 2 ] || {
+        echo "agentic-workflow guard: --command needs a value" >&2
+        exit 2
+      }
       command_text=$2
       shift 2
       ;;
     --path)
-      [ "$#" -ge 2 ] || { echo "agentic-workflow guard: --path needs a value" >&2; exit 2; }
+      [ "$#" -ge 2 ] || {
+        echo "agentic-workflow guard: --path needs a value" >&2
+        exit 2
+      }
       file_path=$2
       shift 2
       ;;
@@ -29,11 +35,38 @@ deny() {
   exit 2
 }
 
-is_env_path() {
-  printf '%s\n' "$1" | grep -Eqi '(^|/)(\.env($|\.)|[^/]*\.env($|\.))'
+# Patterns live in quoted variables so bash reads them as regexes, never as
+# conditional-expression syntax. The scanned text is capped (see below): an
+# uncapped command lets a single long argument drive regex backtracking on the
+# per-call path, which is the difference between milliseconds and seconds.
+start='(^|[;&|()[:space:]])'
+cmd_start='(^|[^[:alnum:]_/-])'
+binary='([^[:space:];&|()]+/)?'
+args='([[:space:]]+[^;&|()[:space:]]+)'
+tail='([;&|)]|$)'
+
+# A secret environment file is `.env`, an `.env.<suffix>` variant, `.envrc`, or
+# a `*.env` file (`secrets.env`). Ordinary dotfiles (`app.rc`) and words that
+# only contain `env` (`app.envelope`, `export-report.mjs`) are not. The name is
+# judged by basename, so quotes and shell punctuation around it do not matter.
+is_env_name() {
+  local token base
+  local IFS=$' \t'
+  set -f
+  for token in $1; do
+    base=${token##*/}
+    case $base in
+      .env | .envrc | .env.* | *.env) return 0 ;;
+    esac
+    # Quoted or wrapped by an interpreter call: `open(".env")`, `'open(".env").read()'`.
+    case $base in
+      *\(*"*.env"*\)* | *\(*\'*.env\'*\)* | *\"*.env\"* | *\'*.env\'*) return 0 ;;
+    esac
+  done
+  return 1
 }
 
-if [ -n "$file_path" ] && is_env_path "$file_path"; then
+if [ -n "$file_path" ] && is_env_name "$file_path"; then
   deny "reading environment files may disclose secrets"
 fi
 
@@ -41,42 +74,48 @@ if [ -z "$command_text" ]; then
   exit 0
 fi
 
+# Backslash escapes and line continuations are syntax, not data: normalize them
+# so `gh\ pr\ merge` is the same command as `gh pr merge`.
+command_text=${command_text//\\/}
+command_text=${command_text//$'\n'/ }
+
+# Only the head of a command decides its policy; the cap keeps matching linear
+# while covering every realistic invocation.
+max_scan=4096
+[ "${#command_text}" -le "$max_scan" ] || command_text=${command_text:0:$max_scan}
+
 # Direct merges stay blocked. Automated merges use fullauto-merge.sh, whose
 # child process is outside the agent tool boundary and has its own fail-closed
 # checks. There is intentionally no persistent allow marker for these patterns.
 # The literal-token match is a deliberate boundary: variable-indirection
 # (`cmd=gh; $cmd pr merge`) is out of scope by design, so do not rely on this
 # guard as a sandbox — the forge branch rule / CI is the enforcement boundary.
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[^[:alnum:]_/-])([^[:space:];&|()[:space:]]*/)?gh([[:space:]]+[^;&|()[:space:]]+){0,8}[[:space:]]+pr[[:space:]]+merge([^[:alnum:]_-]|$)'; then
-  deny "direct pull-request merge; use ship-roadmap --fullauto"
-fi
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[^[:alnum:]_/-])glab([[:space:]]+[^;&|()[:space:]]+){0,8}[[:space:]]+mr[[:space:]]+merge([^[:alnum:]_-]|$)'; then
-  deny "direct merge-request merge; use ship-roadmap --fullauto"
-fi
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[^[:alnum:]_/-])([^[:space:];&|()[:space:]]*/)?git([[:space:]]+[^;&|()[:space:]]+){0,8}[[:space:]]+merge([^[:alnum:]_-]|$)'; then
-  deny "direct git merge"
-fi
-if printf '%s\n' "$command_text" | grep -Eqi 'mergePullRequest|/pulls/[0-9]+/merge([?[:space:]]|$)'; then
-  deny "merge through a forge API"
+if [[ $command_text =~ ${cmd_start}${binary}gh${args}{0,8}[[:space:]]+pr[[:space:]]+merge([^[:alnum:]_-]|$) ]] ||
+  [[ $command_text =~ ${cmd_start}${binary}glab${args}{0,8}[[:space:]]+mr[[:space:]]+merge([^[:alnum:]_-]|$) ]] ||
+  [[ $command_text =~ ${cmd_start}${binary}git${args}{0,8}[[:space:]]+merge([^[:alnum:]_-]|$) ]] ||
+  [[ $command_text =~ mergePullRequest|/pulls/[0-9]+/merge([?[:space:]]|$) ]]; then
+  deny "direct merge; use ship-roadmap --fullauto"
 fi
 
 # Block disclosure commands, not legitimate assignments such as
 # `export NODE_ENV=test` or `env NODE_ENV=test command`.
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])([^;&|()[:space:]]*/)?printenv([[:space:]]|$)' \
-  || printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])([^;&|()[:space:]]*/)?(declare|typeset)[[:space:]]+-x([[:space:]]|$)'; then
+if [[ $command_text =~ ${start}${binary}printenv([[:space:]]|$) ]] ||
+  [[ $command_text =~ ${start}${binary}(declare|typeset)[[:space:]]+-x([[:space:]]|$) ]] ||
+  [[ $command_text =~ ${start}export([[:space:]]+-p)?[[:space:]]*${tail} ]]; then
   deny "environment-variable disclosure"
 fi
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])export([[:space:]]+-p)?[[:space:]]*($|[;&|)])'; then
-  deny "environment export listing"
-fi
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])([^;&|()[:space:]]*/)?env([[:space:]]+(-0|--null))?[[:space:]]*($|[;&|)])' \
-  || printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])([^;&|()[:space:]]*/)?env([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]+)+[[:space:]]*($|[;&|)])' \
-  || printf '%s\n' "$command_text" | grep -Eqi '(^|[;&|()[:space:]])([^;&|()[:space:]]*/)?set[[:space:]]*($|[;&|)])'; then
+
+# `env` discloses only when it lists: no operands, `-0`/`--null`, or nothing but
+# `NAME=value` assignments. Assignment values stop at shell separators, so a long
+# argument costs one linear scan.
+if [[ $command_text =~ ${start}${binary}env([[:space:]]+(-0|--null))?[[:space:]]*${tail} ]] ||
+  [[ $command_text =~ ${start}${binary}env([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|()]+)+[[:space:]]*${tail} ]] ||
+  [[ $command_text =~ ${start}${binary}set[[:space:]]*${tail} ]]; then
   deny "environment-variable disclosure"
 fi
 
 # Shell reads are covered even on platforms that expose only a shell hook.
-if printf '%s\n' "$command_text" | grep -Eqi '(^|[^[:alnum:]_])\.env([[:alnum:]_.-]*)([^[:alnum:]_]|$)'; then
+if is_env_name "$command_text"; then
   deny "reading environment files may disclose secrets"
 fi
 
