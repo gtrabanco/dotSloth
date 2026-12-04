@@ -51,9 +51,14 @@ recorded project-wide disposition; L1–L8 remain open proposals.
 ### Findings (cycle 2)
 
 | id | file:line | axis | severity | class | route | folded |
-| N1 | .agentic-workflow/hooks/tests/test-fullauto-merge.sh (cause: .agentic-workflow/hooks/fullauto-merge.sh:42-43) | review-verify | medium | source | fix-now | no |
-| N2 | .agentic-workflow/hooks/tests/test-opencode-guard.sh:6 | review-verify | medium | source | fix-now | no |
-| N3 | .agentic-workflow/hooks/tests/test-init-workspace-contract.sh:8,20-25,76 | review-verify | medium | source | fix-now | no |
+| N1 | .agentic-workflow/hooks/tests/test-fullauto-merge.sh (cause: .agentic-workflow/hooks/fullauto-merge.sh:42-43) | review-verify | medium | source | fix-now | yes |
+| N2 | .agentic-workflow/hooks/tests/test-opencode-guard.sh:6 | review-verify | medium | source | fix-now (delete) | yes |
+| N3 | .agentic-workflow/hooks/tests/test-init-workspace-contract.sh:8,20-25,76 | review-verify | medium | source | fix-now (delete) | yes |
+
+> Fold note (cycle 2): N2/N3 are deletion findings — their protected surfaces are confirmed gone
+> (.opencode plugin removed at 4dfae02; template/ + skills/init-workspace/ never existed in dotSloth).
+> The rows were initially typed plain `fix-now`; the route is corrected to `fix-now (delete)` per
+> test-deletion-authority@1 so the fold executes the evidenced deletion (ground: dead-surface).
 
 **N1 — regression of B1.** Fold 1f2aedd replaced jq extraction with `gh repo view --json … -q …`;
 the test's fake gh ignores `-q` and returns the full JSON blob → `default_base` becomes the blob →

@@ -57,14 +57,40 @@ if [ "$1 $2" = "pr view" ]; then
     status="[{\"conclusion\":\"$checks\"}]"
   fi
   if printf '%s\n' "$*" | grep -q 'mergeCommit'; then
-    printf '{"number":12,"url":"https://example.invalid/pr/12","state":"%s","baseRefName":"%s","headRefOid":"__HEAD__","mergeable":"MERGEABLE","statusCheckRollup":%s,"comments":%s,"mergeCommit":{"oid":"abc1234"}}\n' "$state" "$base" "$status" "$bodies"
+    blob=$(printf '{"number":12,"url":"https://example.invalid/pr/12","state":"%s","baseRefName":"%s","headRefOid":"__HEAD__","mergeable":"MERGEABLE","statusCheckRollup":%s,"comments":%s,"mergeCommit":{"oid":"abc1234"}}\n' "$state" "$base" "$status" "$bodies")
   else
-    printf '{"number":12,"url":"https://example.invalid/pr/12","state":"%s","baseRefName":"%s","headRefOid":"__HEAD__","mergeable":"MERGEABLE","statusCheckRollup":%s,"comments":%s}\n' "$state" "$base" "$status" "$bodies"
+    blob=$(printf '{"number":12,"url":"https://example.invalid/pr/12","state":"%s","baseRefName":"%s","headRefOid":"__HEAD__","mergeable":"MERGEABLE","statusCheckRollup":%s,"comments":%s}\n' "$state" "$base" "$status" "$bodies")
+  fi
+  filter=""
+  prev=""
+  for arg in "$@"; do
+    case "$prev" in
+      -q|--jq) filter="$arg" ;;
+    esac
+    prev="$arg"
+  done
+  if [ -n "$filter" ]; then
+    printf '%s' "$blob" | jq -r "$filter"
+  else
+    printf '%s\n' "$blob"
   fi
   exit 0
 fi
 if [ "$1 $2" = "repo view" ]; then
-  printf '{"nameWithOwner":"acme/app","defaultBranchRef":{"name":"main"}}\n'
+  full='{"nameWithOwner":"acme/app","defaultBranchRef":{"name":"main"}}'
+  filter=""
+  prev=""
+  for arg in "$@"; do
+    case "$prev" in
+      -q|--jq) filter="$arg" ;;
+    esac
+    prev="$arg"
+  done
+  if [ -n "$filter" ]; then
+    printf '%s' "$full" | jq -r "$filter"
+  else
+    printf '%s\n' "$full"
+  fi
   exit 0
 fi
 if [ "$1" = "api" ]; then
