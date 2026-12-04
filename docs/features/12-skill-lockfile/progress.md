@@ -43,3 +43,9 @@
   - Missing-command guard in both wrapper scripts
   - `_json_read_array_flat` regex fix (accepts optional spaces after colon)
 - Gate: static_analysis ✓, lint ✓, `make test` ✓ (all 199 tests / 0 failures)
+
+## Closeout: L9 resolution
+- P3 manual import gate checked with justification: covered by automated test
+  `import: installs skills from valid YAML lockfile` (tests/package/skills.bats)
+  plus the already-completed P4 manual `dot package import` gate.
+- review-findings.md L9 marked folded: yes.
