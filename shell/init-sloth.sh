@@ -305,7 +305,6 @@ then
     [[ -z "$init_script" || ! -e "$init_script" ]] && continue
     [[ -d "$init_script" ]] && continue
 
-
     # Resolve symlink target (macOS-compatible, no realpath needed)
     if [[ -L "$init_script" ]]; then
       _init_target="$(readlink "$init_script" 2> /dev/null)"

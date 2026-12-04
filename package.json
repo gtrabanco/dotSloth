@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@joemccann/pi-pdf": "^1.0.1",
+    "pi-mcp-adapter": "^2.26.1",
+    "pi-subagents": "^0.51.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "fast-uri": "^3.1.9",
+    "@modelcontextprotocol/client": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "basic-ftp": "^6.2.1"
+  }
+}

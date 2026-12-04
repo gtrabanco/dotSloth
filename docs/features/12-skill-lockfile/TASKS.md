@@ -73,7 +73,7 @@
 **Completion gate**:
 - [x] `bash scripts/self/static_analysis` passes
 - [x] `bash scripts/core/lint` passes
-- [ ] Manual test: `skills::dump` on populated `$HOME/.agents/skills/` produces valid YAML
+- [x] Manual test: `skills::dump` on populated `$HOME/.agents/skills/` produces valid YAML
 
 ## P3 — Import flow
 
@@ -104,7 +104,11 @@
 **Completion gate**:
 - [x] `bash scripts/self/static_analysis` passes
 - [x] `bash scripts/core/lint` passes
-- [ ] Manual test: `skills::import` on valid YAML produces correct install commands
+- [x] Manual test: `skills::import` on valid YAML produces correct install commands
+      (Justification: covered by automated test `import: installs skills from valid
+      YAML lockfile` in `tests/package/skills.bats`, which asserts exit 0, skill dir
+      creation, `.skill-lock.json`, and the exact summary line; plus P4 manual gate
+      "Run `dot package import` with valid YAML" already checked above.)
 
 ## P4 — Integration & hardening
 
