@@ -259,3 +259,23 @@ output. A hash is never fabricated to close a row.
 | F17 | folded — `overrides` pin the flagged packages to patched versions; the advisory pass reports 0 blocking rows (was 25) |
 | F18 | blocked — `docs/workflow/REPOSITORY_STATE.md` is a frozen receipt whose only writer is `/resolve-repository-state`; `runner repository-state` refuses it (`missing-table: no snapshot table under "## Snapshot"`), so the row cannot be closed by hand-editing here |
 | F19 | folded — the carrier is legacy (no `## Findings`, side ledger present), so the `swept:` declarations land in `progress.md`, the legacy-shaped receipt; all three reproduce (0, 0, 7) |
+
+## audit-pr re-audit — BLOCKED verdict (2026-12-04)
+
+Verdict `BLOCKED` at head `1d348675c241b67658b1c44898f989fa6dbf7d8d` (PR #340).
+Rows persisted per audit-pr process step 6 (outcome `fail` only). The
+acceptance-coverage and architectural-invariants results ride on F20 (both are
+receipt-carried fields with no receipt at head); the docs-updated gate rides on
+open row F18 (same evidence, not duplicated); the closure gate is a non-blocking
+`design-debt` warning (no `Capability closure` heading in SPEC.md — block
+predates the rule), not a finding.
+
+| id | file:line | axis | severity | class | route | folded |
+|---|---|---|---|---|---|---|
+| F20 | gate: Review receipt — `runner review-receipt verify --pr 340` → exit 3, `status: absent` (no `review-change:pass` marker); newest repair receipt at this head answers `repairJudge.current=false` ("receipt class ceremony, re-derived behaviour-bearing", route RE-REVIEW-REQUIRED) | Review receipt | BLOCKER | fix-now | /review-change | no |
+| F21 | .agentic-workflow/gate/gate-receipt.json — `runner gate-receipt verify` → exit 4, `status: stale`, `verdict: fail` (changed since receipt: bun.lock, progress.md, review-findings.md, package.json) | gate-receipt | BLOCKER | fix-now | runner gate-receipt run | no |
+| F22 | gh run 47409863531 @1d34867 — run conclusion `failure`; required check `🚀 Build (macos-latest)` (branch protection, strict) CANCELLED alongside Format/Tests macos-latest | ci | BLOCKER | fix-now | re-run/fix CI on branch | no |
+| F23 | `runner unit-lineage --unit 12-skill-lockfile` → LINEAGE BLOCKED (triage re-derivation failed: lane-era mandatory sections missing; no legacy `## Pre-execution review receipt v1 — plan` in progress.md) | Pre-execution lineage | BLOCKER | fix-now | /unit-lane 12-skill-lockfile --retriage | no |
+| F24 | docs/features/12-skill-lockfile/SPEC.md:## Acceptance criteria — 9 ACs, all unchecked, none links a demonstration; PR body renders no AC section (ACCEPTANCE.md AC1 likewise links none) | acceptance-coverage | BLOCKER | fix-now | execute-phase — link one demonstration per AC, rendered in the PR body | no |
+| F25 | PR #340 body — `closingIssuesReferences` → `nodes: []` for #330 (state OPEN); the only `Closes #330` is backticked inside a changes bullet (F2 was folded but the GitHub-side effect never landed) | traceability | BLOCKER | fix-now | add a bare `Closes #330` line to the PR body | no |
+| F26 | git diff main...HEAD — 30 of 39 changed paths outside SPEC 12 scope (.agentic-workflow/hooks, .agents/skills, .engram/.mcp/.serena/.claude config, bun.lock/package.json, Makefile, REPOSITORY_STATE, MEMORY_POLICY, opencode.jsonc removal); no unit doc, SPEC amendment, or issue governs them | scope-creep | BLOCKER | fix-now | split out-of-scope work into its own unit/PR, or record user-approved scope in SPEC 12, then re-audit | no |
