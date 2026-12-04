@@ -99,8 +99,8 @@ fi
 
 # Block disclosure commands, not legitimate assignments such as
 # `export NODE_ENV=test` or `env NODE_ENV=test command`.
-if [[ $command_text =~ ${start}${binary}printenv([[:space:]]|$) ]] ||
-  [[ $command_text =~ ${start}${binary}(declare|typeset)[[:space:]]+-x([[:space:]]|$) ]] ||
+if [[ $command_text =~ ${start}${binary}printenv([^[:alnum:]_-]|$) ]] ||
+  [[ $command_text =~ ${start}${binary}(declare|typeset)[[:space:]]+-x([^[:alnum:]_-]|$) ]] ||
   [[ $command_text =~ ${start}export([[:space:]]+-p)?[[:space:]]*${tail} ]]; then
   deny "environment-variable disclosure"
 fi
@@ -117,6 +117,15 @@ fi
 # Shell reads are covered even on platforms that expose only a shell hook.
 if is_env_name "$command_text"; then
   deny "reading environment files may disclose secrets"
+fi
+
+# The automerge authority reads a SHA-bound audit marker out of the PR comments
+# (fullauto-merge.sh). Publication of that marker is the auditor's act, so a tool
+# call that writes it is never a forged approval path: `audit-pr-gate comment`
+# posts it idempotently after verifying the head. Comment bodies are matched on
+# the marker text itself, whatever flag or transport carries it.
+if [[ $command_text =~ audit-pr:merge-ready ]]; then
+  deny "audit markers are posted by audit-pr-gate comment, never by hand"
 fi
 
 exit 0

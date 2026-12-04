@@ -50,7 +50,6 @@ sync_counts=$(git rev-list --left-right --count "$upstream...HEAD")
 
 pr_json=$(gh pr view "$pr" --json number,url,state,baseRefName,headRefOid,mergeable,statusCheckRollup,comments,headRepository,headRefName)
 head_sha=$(printf '%s' "$pr_json" | jq -r '.headRefOid')
-remote_head=$(printf '%s' "$pr_json" | jq -r '.headRefOid')
 remote_base=$(printf '%s' "$pr_json" | jq -r '.baseRefName')
 remote_state=$(printf '%s' "$pr_json" | jq -r '.state')
 pr_url=$(printf '%s' "$pr_json" | jq -r '.url')
@@ -58,7 +57,6 @@ repo_owner=$(gh repo view --json nameWithOwner -q '.nameWithOwner')
 default_base=$(gh repo view --json defaultBranchRef -q '.defaultBranchRef.name')
 [ -n "$head_sha" ] && [ "$head_sha" != "null" ] || fail "PR head is unavailable"
 [ "$remote_base" = "$default_base" ] || fail "PR base is not the forge default branch"
-[ "$remote_head" = "$head_sha" ] || fail "PR head changed during validation"
 
 audit_marker="<!-- audit-pr:merge-ready sha=$head_sha -->"
 marker="<!-- agentic-workflow:automerge head=$head_sha -->"
@@ -76,7 +74,6 @@ decision_text=$(printf '%s' "$decision_json" | jq -r '.content // empty' | tr -d
 printf '%s' "$decision_text" | grep -Eqi '^merge:[[:space:]]*fullauto[[:space:]]*$' ||
   fail "PR head does not authorize merge: fullauto"
 
-[ "$remote_head" = "$head_sha" ] || fail "remote head does not match the audited SHA"
 comment_exists() {
   printf '%s' "$1" | jq -e --arg marker "$marker" '[.comments[]?.body | contains($marker)] | any' > /dev/null
 }
@@ -111,7 +108,6 @@ fi
 
 fresh_head=$(gh pr view "$pr" --json headRefOid -q '.headRefOid')
 [ "$fresh_head" = "$head_sha" ] || fail "PR head changed during validation (was $head_sha, now $fresh_head)"
-remote_head="$fresh_head"
 
 check_count=$(printf '%s' "$pr_json" | jq '.statusCheckRollup | length')
 if [ "$check_count" -eq 0 ]; then

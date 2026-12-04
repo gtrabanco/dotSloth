@@ -49,3 +49,15 @@
   `import: installs skills from valid YAML lockfile` (tests/package/skills.bats)
   plus the already-completed P4 manual `dot package import` gate.
 - review-findings.md L9 marked folded: yes.
+
+## Fold 5 — review cycle 4 findings (F15–F17) sweep declarations
+
+Claim-shaped surfaces this fold changed: the guard's disclosure patterns and its
+audit-marker policy, and the hooks README's automated-merge claim. Each stale
+form's survivor count outside the surfaces that legitimately keep it (the
+ledger's own quote of the finding, the fixtures that must carry the marker to
+exercise the guard) is declared here.
+
+swept: /printenv\(\[\[:space:\]\]\|\$\)/ → expected 0 in .agentic-workflow/hooks/
+swept: /declare\|typeset\)\[\[:space:\]\]\+-x\(\[\[:space:\]\]\|\$\)/ → expected 0 in .agentic-workflow/hooks/
+swept: /audit-pr:merge-ready/ → expected 7 in .agentic-workflow/hooks/

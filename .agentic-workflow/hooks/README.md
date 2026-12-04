@@ -30,5 +30,12 @@ SHA-bound audit. The wrapper creates a transient marker under the git common
 directory, removes it on every exit, and posts an idempotent audit comment on
 the merged PR. It never creates a persistent `.automerge` permission.
 
+The audit evidence is a SHA-bound comment on the PR, so the guard also blocks
+hand-written `audit-pr:merge-ready` markers: the only sanctioned writer is
+`audit-pr-gate comment`, which posts it after re-reading the head. This covers
+the command surface the hook sees; an agent driving the forge API directly
+(`curl`, a raw REST client) bypasses any command-level policy, which is why
+the branch ruleset stays the enforcement boundary this file cannot be.
+
 These hooks are defense-in-depth, not a sandbox. Keep secret-manager controls
 and forge branch protection/rulesets enabled.

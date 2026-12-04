@@ -160,11 +160,11 @@ Next: the cycle-3 fold record below is intact and precedes cycle-4's rows.
 ### Findings (cycle 4) — fix-now rows
 
 | id | file:line | axis | severity | class | route | folded |
-| F15 | .agentic-workflow/hooks/guard-command.sh:102-103 | code+security | WARNING | fix-now | fix-now | no |
-| F16 | .agentic-workflow/hooks/fullauto-merge.sh:72-75 | security | WARNING | fix-now | fix-now | no |
-| F17 | bun.lock:96,102,190,248,312,482 | package/security | CRITICAL | fix-now | fix-now | no |
+| F15 | .agentic-workflow/hooks/guard-command.sh:102-103 | code+security | WARNING | fix-now | fix-now | yes |
+| F16 | .agentic-workflow/hooks/fullauto-merge.sh:72-75 | security | WARNING | fix-now | fix-now | yes |
+| F17 | bun.lock:96,102,190,248,312,482 | package/security | CRITICAL | fix-now | fix-now | yes |
 | F18 | docs/workflow/REPOSITORY_STATE.md:62 (+54-55,91,93,178,181,205) | workflow (docs evidence) | WARNING | fix-now | resolve-repository-state | no |
-| F19 | docs/features/12-skill-lockfile (a `## Log` entry with per-pattern swept declarations) | workflow | WARNING | fix-now | fold | no |
+| F19 | docs/features/12-skill-lockfile (a `## Log` entry with per-pattern swept declarations) | workflow | WARNING | fix-now | fold | yes |
 
 F15 — printenv/declare/typeset disclosure patterns use tail `([[:space:]]|$)` instead of the
 separator-aware tail the env/export patterns use: `printenv;`, `printenv|grep TOKEN`,
@@ -249,3 +249,13 @@ F14 stays open (`folded: no`): `BLOCKED` — adding the missing `initialize-awl`
 entry needs registry provenance (`source` + `computedHash`) that this repository
 does not hold, and the file is awl's harness artifact rather than a feature-12
 output. A hash is never fabricated to close a row.
+
+### Fold 5 outcome (cycle 4 rows)
+
+| id | verdict |
+|---|---|
+| F15 | folded — guard disclosure tails now use `([^[:alnum:]_-]|$)`; 4 expect_block cases added |
+| F16 | folded — the guard denies any command carrying the audit marker text, with its sanctioned writer named; README discloses the seam the command policy cannot reach |
+| F17 | folded — `overrides` pin the flagged packages to patched versions; the advisory pass reports 0 blocking rows (was 25) |
+| F18 | blocked — `docs/workflow/REPOSITORY_STATE.md` is a frozen receipt whose only writer is `/resolve-repository-state`; `runner repository-state` refuses it (`missing-table: no snapshot table under "## Snapshot"`), so the row cannot be closed by hand-editing here |
+| F19 | folded — the carrier is legacy (no `## Findings`, side ledger present), so the `swept:` declarations land in `progress.md`, the legacy-shaped receipt; all three reproduce (0, 0, 7) |
