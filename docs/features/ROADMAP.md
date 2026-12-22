@@ -8,9 +8,9 @@ every row must have a corresponding folder.
 
 | # | Slug | Status | Depends on | Description | Issue |
 |---|------|--------|------------|-------------|-------|
-| 01 | `rust-tooling` | planned | — | Migrar docpars/docopts a tooling propio en Rust con clap-rs · [#204](https://github.com/gtrabanco/dotSloth/pull/204) | [#203](https://github.com/gtrabanco/dotSloth/issues/203) |
-| 02 | `rust-dot-cli` | planned | 01 | Migrar comando `dot` a Rust con clap-rs para parsing robusto · [#205](https://github.com/gtrabanco/dotSloth/pull/205) | [#206](https://github.com/gtrabanco/dotSloth/issues/206) |
-| 03 | `rust-up-cli` | planned | 01 | Migrar comando `up` a Rust con manejo robusto, timeouts, feedback · [#207](https://github.com/gtrabanco/dotSloth/pull/207) | [#208](https://github.com/gtrabanco/dotSloth/issues/208) |
+| 01 | `rust-tooling` | in-progress | — | Rust CLI tooling workspace: docparser replaces docpars/docopts, shared clap-rs basis for `dot`/`up` migration | [#236](https://github.com/gtrabanco/dotSloth/issues/236) |
+| 02 | `rust-dot-cli` | planned | 01 | Migrar comando `dot` a Rust con clap-rs para parsing robusto | [#237](https://github.com/gtrabanco/dotSloth/issues/237) |
+| 03 | `rust-up-cli` | planned | 01 | Migrar comando `up` a Rust con manejo robusto, timeouts, feedback | [#238](https://github.com/gtrabanco/dotSloth/issues/238) |
 | 04 | `upstream-sync` | done | — | Sincronizar mejoras upstream de CodelyTV/dotly · [#215](https://github.com/gtrabanco/dotSloth/pull/215) | [#214](https://github.com/gtrabanco/dotSloth/issues/214) |
 | 05 | `testing-framework` | done | — | Implementar sistema de testing completo con bats-core · [#251](https://github.com/gtrabanco/dotSloth/pull/251) | [#250](https://github.com/gtrabanco/dotSloth/issues/250) |
 | 06 | `pm-timeouts` | done | — | Mejorar sistema de package managers con timeouts configurables · [#294](https://github.com/gtrabanco/dotSloth/pull/294) | [#292](https://github.com/gtrabanco/dotSloth/issues/292) |

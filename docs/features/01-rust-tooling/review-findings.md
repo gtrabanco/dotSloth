@@ -5,8 +5,8 @@ Schema: `| id | file:line | axis | severity | class | route | folded |`.
 
 | id | file:line | axis | severity | class | route | folded |
 |---|---|---|---|---|---|---|
-| F1 | docs/features/ROADMAP.md:11-13 | docs-coherence | medium | fix-now | fix-now | no |
-| F2 | docs/ROADMAP.md:45 | docs-coherence | low | fix-now | fix-now | no |
+| [F1](#finding-detail) | docs/features/ROADMAP.md:11-13 | docs-coherence | medium | fix-now | fix-now | yes |
+| [F2](#finding-detail) | docs/ROADMAP.md:45 | docs-coherence | low | fix-now | fix-now | no (refuted) |
 
 ## Finding detail
 
@@ -27,6 +27,22 @@ Schema: `| id | file:line | axis | severity | class | route | folded |`.
   in the **Depends on** column (PR reference landed in the dependency cell).
   Move the PR link into the Description cell or a Status suffix consistent
   with the features rows' `done · [#PR]` convention.
+  - **Step-0 disposition (2026-12-22, correction leg 6): refuted (wrong
+  citation, FOLD_PROCESS step 0.4) — no cycle consumed.** The stale form the
+  row describes does not exist at the reviewed head (`762e314`) nor anywhere
+  in history: `git log --all -p --follow -- docs/ROADMAP.md` contains exactly
+  one variant of the row — `| 268 | \`268-restorer-installer-tests\` | done ·
+  [#324](https://github.com/gtrabanco/dotSloth/pull/324) | — | tests for
+  restorer and installer bootstrap | … |` — with the PR link in the **Status**
+  cell and `—` in Depends on, which is the end-state the finding prescribes.
+  The real line 28 (not :45; line 45 is `## Conventions`) mirrors
+  `docs/fix/README.md:17`. Cross-checked the snapshot the reviewer read
+  (`docs/workflow/REPOSITORY_STATE.md:131-135`, fix-268 last row): its Status
+  column shows bare `done · [#324]` and its Issue column bare `#268`; reading
+  that dumb strip against ROADMAP.md's live header (last header before line
+  28 is **Features**) reproduces the reviewer's misread. Classification
+  untouched (call record). The task's "all rows green" guard scans these
+  blocks as a fairness check only.
 
 ## Non-blocking observations (recorded, no fix in this unit)
 
@@ -60,3 +76,25 @@ surface). Attempt 1 of 3 used. Next: apply F1+F2 in a correction leg (this
 review stays independent — it does not edit), then a fresh post-correction
 review (attempt 2) folds the rows and approves if no new in-scope blocker
 emerges.
+
+## Fold record — correction leg 6 (2026-12-22)
+
+- **F1 — FOLDED** · fold 902861a in `docs/features/ROADMAP.md` —
+  rows 01-03 synced to the tasks' declared
+  end-state (carried verbatim from the corrected consolidated rows of
+  `docs/ROADMAP.md`, the tasks' end-state cut; B literal = fold-citation@1
+  "spelled bare, backticks tolerated", sha backfilled in place before
+  commit per FOLD_PROCESS step 6). Root cause: the branch shipped the
+  corrected consolidated index created in P1 without syncing the legacy
+  discovery roadmap the tasks declared as their docs-index surface. Row 01
+  → `in-progress` (PR #343 open — the tasks' end-state; mirrors
+  `docs/ROADMAP.md`, row stays in-progress until merge per policy). Rows
+  02/03 → corrected consolidated rows 1:1 (`[#237]`, `[#238]`, Spanish
+  descriptions per user instruction). Old-link placements swept: PR links
+  (`#204`/#205/#207) out of Description cells, issue links (`#203`/#206/#208)
+  into the Issue column. No regeneration, no governance call taken (F3/D3
+  owner).
+- **F2 — REFUTED (step-0, wrong citation — see the disposition note under
+  the finding above; no cycle consumed, no diff exists).**
+- Class escalation (S1): checked — one folded row (F1, docs-coherence); F2
+  was refuted at step 0, so no mechanism+axis pair remains to escalate.
