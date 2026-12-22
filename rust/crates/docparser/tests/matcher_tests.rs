@@ -13,9 +13,8 @@ fn spec(text: &str) -> UsageSpec {
 fn option_table_flags_match_without_usage_patterns() {
     // A flag declared in Options works even on a line that doesn't list it —
     // standard docopt semantics.
-    let s = spec(
-        "##? prog\n##?\n##? Usage:\n##?   prog\n##? Options:\n##?   -h --help  Show help\n",
-    );
+    let s =
+        spec("##? prog\n##?\n##? Usage:\n##?   prog\n##? Options:\n##?   -h --help  Show help\n");
     let argv = vec!["-h".to_string()];
     let r = match_argv(&s, &argv);
     assert!(matches!(r, Ok(MatchResult::Match { .. })));
@@ -65,12 +64,12 @@ fn ambiguous_two_positionals_followed_by_repeat_matches_greedily() {
     let r = match_argv(&s, &argv);
     assert!(matches!(r, Ok(MatchResult::Match { .. })));
     if let Ok(MatchResult::Match { bindings, .. }) = r {
-        assert_eq!(bindings.get("<context>").and_then(|b| b.as_str()), Some("a"));
-        assert_eq!(bindings.get("<script>").and_then(|b| b.as_str()), Some("b"));
         assert_eq!(
-            bindings.get("<args>"),
-            Some(&serde_json::json!(["c"]))
+            bindings.get("<context>").and_then(|b| b.as_str()),
+            Some("a")
         );
+        assert_eq!(bindings.get("<script>").and_then(|b| b.as_str()), Some("b"));
+        assert_eq!(bindings.get("<args>"), Some(&serde_json::json!(["c"])));
     }
 }
 
@@ -96,11 +95,17 @@ fn option_with_value_binds_its_value() {
     let s = spec(
         "##? prog\n##?\n##? Usage:\n##?   prog [--pkgmgr <manager>]\n##? Options:\n##?      --pkgmgr <manager>  Force a package manager\n",
     );
-    let argv: Vec<String> = ["--pkgmgr", "cargo"].iter().map(|s| s.to_string()).collect();
+    let argv: Vec<String> = ["--pkgmgr", "cargo"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     let r = match_argv(&s, &argv);
     assert!(matches!(r, Ok(MatchResult::Match { .. })));
     if let Ok(MatchResult::Match { bindings, .. }) = r {
-        assert_eq!(bindings.get("<manager>").and_then(|b| b.as_str()), Some("cargo"));
+        assert_eq!(
+            bindings.get("<manager>").and_then(|b| b.as_str()),
+            Some("cargo")
+        );
     }
 }
 
@@ -119,7 +124,10 @@ fn optional_flag_pair_bracket_group() {
     let s = spec("##? prog\n##?\n##? Usage:\n##?   prog [-h | --help]\n");
     for arg in ["-h", "--help"] {
         let argv = vec![arg.to_string()];
-        assert!(matches!(match_argv(&s, &argv), Ok(MatchResult::Match { .. })));
+        assert!(matches!(
+            match_argv(&s, &argv),
+            Ok(MatchResult::Match { .. })
+        ));
     }
 }
 
@@ -157,9 +165,7 @@ fn unknown_top_level_flag_gives_unknown_flag_error() {
 #[test]
 fn partial_among_multiple_patterns_first_match_wins() {
     // Two patterns; first that fits wins (docopt "first match" semantics).
-    let s = spec(
-        "##? prog\n##?\n##? Usage:\n##?   prog <x>\n##?   prog <x> <y>\n",
-    );
+    let s = spec("##? prog\n##?\n##? Usage:\n##?   prog <x>\n##?   prog <x> <y>\n");
     let argv: Vec<String> = ["1", "2"].iter().map(|s| s.to_string()).collect();
     let r = match_argv(&s, &argv);
     assert!(matches!(r, Ok(MatchResult::Match { .. })));
@@ -172,12 +178,14 @@ fn partial_among_multiple_patterns_first_match_wins() {
 #[test]
 fn repeat_count_for_repeated_flags() {
     // Real fixture shape: `brew cleanup [-p | --prompt | --never-prompt | -n] [<path>]`
-    let s = spec("##? prog\n##?\n##? Usage:\n##?   prog cleanup [-p | --prompt | --never-prompt | -n] [<path>]\n");
-    let argv: Vec<String> = ["cleanup", "-n"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
-    assert!(matches!(match_argv(&s, &argv), Ok(MatchResult::Match { .. })));
+    let s = spec(
+        "##? prog\n##?\n##? Usage:\n##?   prog cleanup [-p | --prompt | --never-prompt | -n] [<path>]\n",
+    );
+    let argv: Vec<String> = ["cleanup", "-n"].iter().map(|s| s.to_string()).collect();
+    assert!(matches!(
+        match_argv(&s, &argv),
+        Ok(MatchResult::Match { .. })
+    ));
 }
 
 #[test]
@@ -203,9 +211,7 @@ fn option_equivalents_bound_by_canonical_key() {
 
 #[test]
 fn usage_lines_may_share_positional_names_across_patterns() {
-    let s = spec(
-        "##? prog\n##?\n##? Usage:\n##?   prog <x> <y>\n##?   prog <x>\n",
-    );
+    let s = spec("##? prog\n##?\n##? Usage:\n##?   prog <x> <y>\n##?   prog <x>\n");
     let argv = vec!["1".to_string()];
     assert!(matches!(
         match_argv(&s, &argv),

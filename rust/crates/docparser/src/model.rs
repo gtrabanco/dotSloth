@@ -27,15 +27,16 @@ pub struct Pattern {
 /// One element of a usage pattern.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Element {
-    /// The program token, normalized from `a/b` forms.
+    /// The program token or a literal word (`a...` carries a repeat suffix).
     Program(String),
     /// A positional argument, e.g. `<context>`.
     Positional { name: String, repeat: bool },
-    /// A flag: `-h`, `--help` (pairs are split by the line parser).
+    /// A flag: `-h`, `--help` (`-v...` carries a repeat suffix).
     Flag(String),
     /// A group: bracketed (optional) or parenthesized (required).
     Group {
         optional: bool,
+        repeat: bool,
         alternatives: Vec<Vec<Element>>,
     },
 }
@@ -45,8 +46,9 @@ pub enum Element {
 pub struct OptionDef {
     pub short: Option<String>,
     pub long: Option<String>,
+    /// The `<arg>` this option takes, when declared with a value.
     pub arg: Option<String>,
-    /// Option stamp (`v1.2.3`), not the shell version.
+    /// Option stamp (`v1.2.3`), never the shell version.
     #[serde(skip)]
     pub version: Option<String>,
 }
@@ -55,7 +57,7 @@ pub struct OptionDef {
 #[derive(Debug, Clone)]
 pub struct Usage {
     pub spec: UsageSpec,
-    /// Body line of the `first section` description, if present.
+    /// Body line of the leading description section, if present.
     pub description: Option<String>,
 }
 

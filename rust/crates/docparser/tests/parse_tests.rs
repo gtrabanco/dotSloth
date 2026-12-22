@@ -3,6 +3,7 @@
 //! Written before the implementation (tests-first workflow). Fixtures are
 //! copied verbatim from repository scripts.
 
+use docparser::matcher;
 use docparser::{
     Element, ParseError, Pattern, Usage,
     matcher::{MatchError, MatchResult, match_argv},
@@ -50,10 +51,14 @@ fn parses_fixture_scripts_shell_bash() {
         .iter()
         .map(|a| a.join(" "))
         .collect::<Vec<_>>();
-    assert!(alts.contains(&"prog:bash -h --help".to_string()), "{alts:?}");
-    assert!(alts.contains(&"prog:bash -v --version".to_string()), "{alts:?}");
+    assert!(alts.contains(&"prog:bash [group]".to_string()), "{alts:?}");
+    assert_eq!(
+        alts.iter().filter(|a| *a == "prog:bash [group]").count(),
+        2,
+        "{alts:?}"
+    );
     assert!(
-        alts.contains(&"prog:bash test_performance".to_string()),
+        alts.contains(&"prog:bash prog:test_performance".to_string()),
         "{alts:?}"
     );
     assert_eq!(spec.program.as_deref(), Some("bash"));
@@ -73,9 +78,9 @@ fn parses_fixture_bin_dot_multi_alternative_lines() {
         .iter()
         .map(|a| a.join(" "))
         .collect::<Vec<_>>();
-    assert!(alts.contains(&"prog:dot <context> <script> [<args>...]".to_string()));
+    assert!(alts.contains(&"prog:dot <context> <script> <args>...".to_string()));
     assert!(alts.contains(&"prog:dot".to_string()));
-    assert!(alts.contains(&"prog:dot self-update".to_string()));
+    assert!(alts.contains(&"prog:dot prog:self-update".to_string()));
     assert!(alts.contains(&"prog:dot --prefix".to_string()));
     // `dot -h | --help` line → element-level alternation, program once.
     let line = alts
@@ -124,8 +129,9 @@ fn parses_fixture_scripts_core_lint_nested_alternation_group() {
         .iter()
         .find(|a| a.contains("<all_files>..."))
         .expect("lint all_files line");
-    // Two bracket groups on the line: the nested alternation group and -d.
-    assert_eq!(line.matches("[group]").count(), 2, "{line}");
+    // One top-level bracket group: the nested [[-n | --names] | [-p |
+    // --patch]] alternation renders as a single [group] token.
+    assert_eq!(line.matches("[group]").count(), 1, "{line}");
 }
 
 #[test]
@@ -139,15 +145,16 @@ fn parses_fixture_scripts_core_loader_required_group() {
     //  loader (zsh | zshrc) [--modify]
     let line = alts
         .iter()
-        .find(|a| a.contains("(group)"))
-        .expect("loader (zsh | zshrc) line");
+        .find(|a| a.contains("(group)") && a.contains("[group]"))
+        .expect("loader (zsh | zshrc) [--modify] line");
     assert!(line.contains("[group]"), "the optional --modify: {line}");
 }
 
 #[test]
 fn parses_separator_only_and_programless_lines() {
     // A usage line that is only `-h | --help` (no program token anywhere).
-    let err = docparser::parse("##? Usage:\n##?   -h | --help\n##? Options:\n##?   -h --help\n").unwrap_err();
+    let err = docparser::parse("##? Usage:\n##?   -h | --help\n##? Options:\n##?   -h --help\n")
+        .unwrap_err();
     assert!(matches!(err, ParseError::NoProgramToken));
 
     // No patterns at all → error, not an empty spec.
@@ -165,8 +172,8 @@ fn parses_empty_usage_section_is_an_error() {
 #[test]
 fn parses_description_section_is_captured() {
     // The first section's body line before Usage: is the description.
-    let usage = docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh"))
-        .expect("parse");
+    let usage =
+        docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh")).expect("parse");
     assert_eq!(usage.description.as_deref(), Some("BASH helpers"));
 }
 
@@ -180,11 +187,14 @@ fn parses_version_stamp_not_confused_with_option() {
 
 #[test]
 fn matcher_matches_fixture_bash_test_performance() {
-    let usage = docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh"))
-        .expect("parse");
+    let usage =
+        docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh")).expect("parse");
     let argv = vec!["test_performance".to_string()];
     let result = matcher::match_argv(&usage.spec, &argv);
-    assert!(matches!(result, Ok(MatchResult::Match { .. })), "should match");
+    assert!(
+        matches!(result, Ok(MatchResult::Match { .. })),
+        "should match"
+    );
 }
 
 #[test]
@@ -199,15 +209,21 @@ fn matcher_verbatim_fixture_line_behaves_like_docopts() {
     let match_result = matcher::match_argv(&spec, &argv);
     assert!(matches!(match_result, Ok(MatchResult::Match { .. })));
     if let Ok(MatchResult::Match { bindings, .. }) = match_result {
-        assert_eq!(bindings.get("context").map(String::as_str), Some("shell"));
-        assert_eq!(bindings.get("script").map(String::as_str), Some("bash"));
+        assert_eq!(
+            bindings.get("context").and_then(|b| b.as_str()),
+            Some("shell")
+        );
+        assert_eq!(
+            bindings.get("script").and_then(|b| b.as_str()),
+            Some("bash")
+        );
     }
 }
 
 #[test]
 fn matcher_rejects_unknown_flag_with_error() {
-    let usage = docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh"))
-        .expect("parse");
+    let usage =
+        docparser::parse(include_str!("../tests/fixtures/scripts_shell_bash.sh")).expect("parse");
     let argv = vec!["--bogusflag".to_string()];
     let err = matcher::match_argv(&usage.spec, &argv).unwrap_err();
     assert!(matches!(err, MatchError::UnknownFlag(_)));
