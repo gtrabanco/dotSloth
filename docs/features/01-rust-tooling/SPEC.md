@@ -262,10 +262,10 @@ triage paste as the historical record.)
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | SPEC AC1 | clean-checkout build produces working binary | P1 | scaffold task | lane | `cargo build --release` exit 0 | E line + digest | planned |
-| O2 | SPEC AC3 | matched argv yields JSON match; bogus argv yields exit-1 no_match | P2 | CLI surface | lane | fixture commands in AC3 | E line + digest | planned |
+| O1 | SPEC AC1 | clean-checkout build produces working binary | P1 | scaffold task | lane | `cargo build --release` exit 0 | E line + digest | verified |
+| O2 | SPEC AC3 | matched argv yields JSON match; bogus argv yields exit-1 no_match | P2 | CLI surface | lane | fixture commands in AC3 | E line + digest | verified |
 | O3 | SPEC AC5 | repository verification gate stays green | P4 | PR task | lane | gate exit 0 | G line | planned |
-| O4 | SPEC AC6 | fmt+clippy clean | P3 | hardening | lane | `cargo fmt --check` · `cargo clippy -- -D warnings` exit 0 | G lines | planned |
+| O4 | SPEC AC6 | fmt+clippy clean | P3 | hardening | lane | `cargo fmt --check` · `cargo clippy -- -D warnings` exit 0 | G lines | verified |
 
 ## Triaged steps
 
@@ -363,13 +363,47 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   repo gate `./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis`
   · exit 0 (E9 env). Runner: `phase-lint` PASS (4/4, fingerprint 0c38152d…) ·
   `unit-route 01` → next P3 · `scaffold-contract` SCAFFOLD OK.
+- **P4** — 2026-12-22 18:05-18:55 (UTC), relay leg 3 / phase P3 (renumbered cut,
+  task P3 row = hardening + docs): hardening tests FIRST (red e2ae5a4:
+  `ParseError::ProgramMismatch` absent, compile error) then green (185f4b1):
+  program-mismatch rejection between usage patterns, bare `...` and
+  multi-element group repeats rejected as `UnhandledConstruct`, and `[-v]...` /
+  `(-v | -q)...` ellipsis-after-group now parses as a repeating flag group via
+  `take_group_repeat` — the previous encoding smuggled a dangling `...` into a
+  fake `Program("...")` element; no assertion weakened, the semantic was
+  corrected to the model's `Group.repeat` field. `rust/README.md` (9a84e7e):
+  build/test steps + `docparser parse` contract documented 1:1 from
+  `src/main.rs` (JSON shapes, exit 0/1/2, `--` pass-through, binding policy)
+  for consumer units 02/03.
+- **E16** — 2026-12-22, `cargo test --test hardening_tests` (red commit
+  e2ae5a4) · exit 101 — compile error E0599: no variant `ProgramMismatch` in
+  `ParseError` (API absent; 10 hardening tests written before
+  implementation) · tests-first proof, restored green at 185f4b1.
+- **E17** — 2026-12-22, `cargo test` · exit 0 · 50 passed (11 cli_tests,
+  10 hardening_tests, 17 matcher_tests, 12 parse_tests) at 185f4b1.
+- **E18** — 2026-12-22, `cargo fmt --check` · exit 0 · `cargo clippy
+  --all-targets -- -D warnings` · exit 0 · `cargo build --release` · exit 0
+  (5.69 s) at 185f4b1.
+- **E19** — 2026-12-22, AC receipt commands on `target/release/docparser`
+  (185f4b1): `parse --help` prints usage, exit 0 (AC2); `parse --usage-file
+  tests/fixtures/scripts_shell_bash.sh test_performance` → `{"bindings":{},
+  "matched":"pattern 2","ok":true,"pattern_index":2}`, exit 0 (AC3);
+  `--bogusflag` → `{"error":"no_match","message":"unknown flag:
+  --bogusflag…"}` on stderr, exit 1 (AC3); `-f` short spelling + repeated-flag
+  receipts: `-v -v` → `{"--version":2,"-v":2}` exit 0. NFR perf: end-to-end
+  `parse` 0.004 s ≤ 50 ms.
+- **E20** — 2026-12-22, repo gate `./scripts/core/lint` · exit 0 ·
+  `./scripts/core/static_analysis` · exit 0 (E9 env). Runner: `phase-lint`
+  PASS (4/4, fingerprint 0c38152d…, unchanged) · `unit-route 01` → next P4
+  (fingerprint 4cc05ea1…) · `scaffold-contract` SCAFFOLD OK · `ceremony tier
+  classify --paths rust/README.md` → passive (readback).
 
 ## Next
 
-Phases P3 (hardening + `rust/README.md`) and P4 (PR against main) remain;
-then the relay's coherence-review leg. Relay seam already answered (legs);
-this file's `## Next` is stale vestige from lane open — superseded by the
-relay baton (`.agentic-workflow/relays/01-rust-tooling/status.md`).
+Phase P4 (PR against main) remains; then the relay's coherence-review leg.
+Relay seam already answered (legs); this file's `## Next` is stale vestige
+from lane open — superseded by the relay baton
+(`.agentic-workflow/relays/01-rust-tooling/status.md`).
 
 ## References
 
