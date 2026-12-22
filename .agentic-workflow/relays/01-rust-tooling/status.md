@@ -4,7 +4,7 @@ State: Active
 Legs: 4 done → 5
 Phase: P4 done (renumbered cut P1-P4 all landed; PR open) — remaining: PR CI
 verdict + coherence-review leg
-Location: branch `feat/01-rust-tooling` @ 7e35a53 (pushed to origin, tracking)
+Location: branch `feat/01-rust-tooling` @ 9f3f82c (pushed to origin, tracking)
 PR: #343 https://github.com/gtrabanco/dotSloth/pull/343 (base `main`, head
 `feat/01-rust-tooling`, MERGEABLE, 24 commits, +1135 −26, body carries
 `Closes #236` + AI signature)
@@ -43,14 +43,15 @@ Progress:
   clap builder API, not derive (matches the P1 pin E11).
 
 Remaining gaps:
-- PR #343 CI verdict: run 51131987520 first attempt — ubuntu 5/5 pass, macOS 3
-  jobs cancelled (hosted-runner capacity: "not acquired by Runner of type
-  hosted", arm64 queue-timeout notice); `gh run rerun --failed` issued,
-  macOS jobs re-queued at leg end. Successor: read the verdict (log P5/E22
-  notes the run id); if green, PR state = CI-clean, mergeable (human merge
-  decision stays with the owner — never merge without explicit permission).
-  If macOS cancels again, it is environment (annotations name capacity), not
-  code — one more rerun is reasonable, otherwise surface to the owner.
+- PR #343 CI verdict: run 51131987520 attempt 1 — ubuntu 5/5 pass, macOS 3
+  jobs cancelled at 15 m (hosted-runner capacity: "not acquired by Runner of
+  type hosted", arm64 queue-timeout notice); rerun (attempt 2) repeated the
+  same macOS cancellations before handoff — environment, not code (full
+  ubuntu matrix green). Successor: read the verdict at
+  <https://github.com/gtrabanco/dotSloth/actions/runs/51131987520>; if macOS
+  ever lands green, PR state = CI-clean + mergeable. If macOS cancels again
+  on a later push, it is the same environment — surface to the owner rather
+  than rerun-looping; the ubuntu matrix is the code-accurate signal.
 - Coherence-review leg (charter): whole-relay final review, then close-out.
 - Close-out ladder after review: roadmap row 01 stays in-progress until merge;
   merging #343 is the owner's call (merge gate per CLAUDE.md).

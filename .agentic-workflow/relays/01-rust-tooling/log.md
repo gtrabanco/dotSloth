@@ -119,8 +119,13 @@
   pre-existing template mismatches via `scaffold-contract check` form —
   `_TEMPLATE/SPEC.md` shape, not this unit's doc; `authoring` form is the
   receipt used since G1.)
+- 2026-12-22 — CI addendum before handoff: rerun attempt 2 repeats the
+  environment pattern (Build macos-latest queued; Tests/Format macos-latest
+  completed/cancelled again — same hosted-runner acquisition failure). Full
+  ubuntu matrix stays green. Successor guidance in baton stands; evidence cap
+  reached for this leg.
 - Commits: 7e35a53 (SPEC evidence P5/E21/E22/G4, O3 → verified, #343 link in
-  References) and the leg-record commit carrying this log + baton. Forge:
+  References), 35cfe8b (relay leg-4 record), 9f3f82c (runner receipts). Forge:
   pushed branch, PR #343 created, one `rerun --failed`.
 - Next: relay handoff leg 5 dispatched — CI verdict + coherence review;
   merging #343 stays with the owner.
