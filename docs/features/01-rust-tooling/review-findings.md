@@ -79,7 +79,7 @@ emerges.
 
 ## Fold record — correction leg 6 (2026-12-22)
 
-- **F1 — FOLDED** · fold 902861a in `docs/features/ROADMAP.md` —
+- **F1 — FOLDED** · fold 191bbc554d9267f7b89603e368b1cdc72516e172 in `docs/features/ROADMAP.md` —
   rows 01-03 synced to the tasks' declared
   end-state (carried verbatim from the corrected consolidated rows of
   `docs/ROADMAP.md`, the tasks' end-state cut; B literal = fold-citation@1
