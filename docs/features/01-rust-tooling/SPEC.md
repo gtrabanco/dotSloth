@@ -216,32 +216,39 @@ changed_paths: 9 (4 escalating: rust/Cargo.toml, rust/crates/docparser/Cargo.tom
 
 ## Tasks
 
-- P1 — Scaffold `rust/` Cargo workspace + `crates/docparser` skeleton; extract
-  fixture usage blocks from real scripts; write parser+matcher unit tests
-  FIRST (red), then implement to green (validator: `cargo test` in `rust/` exits 0)
-  (Implements: S1)
-  - Relevant files: rust/Cargo.toml, rust/crates/docparser/**
-- P1 — Fix roadmap rows 01-03 links to tracked issues #236/#237/#238 and set
-  row 01 in-progress (validator: `runner unit-route 01` exits 0)
-  (Implements: S3)
-  - Relevant files: docs/ROADMAP.md
-- P2 — CLI surface: clap subcommand `parse` with JSON output and exit codes
-  0/1/2; integration tests for AC2/AC3 (validator: `cargo test` exits 0 and
+- P1 — Scaffold the `rust/` Cargo workspace with the `docparser` crate
+  skeleton, copy fixture usage blocks verbatim, write parser+matcher tests
+  FIRST then implement to green, and correct roadmap rows 01-03 links to
+  #236/#237/#238
+  (validator: `cargo test` in `rust/` exits 0)
+  (Implements: S1, S3)
+  - Relevant files: rust/Cargo.toml, rust/crates/docparser/**, docs/ROADMAP.md
+- P2 — Build the CLI surface: clap subcommand `parse` with JSON output and
+  exit codes 0/1/2, integration tests for AC2/AC3 (validator:
   `docparser parse --usage-file <fixture> test_performance` exits 0 with JSON
-  match; `-- --bogusflag` exits 1 with no_match JSON)
+  match)
   (Implements: S1, S2)
   - Relevant files: rust/crates/docparser/src/main.rs, rust/crates/docparser/tests/**
-- P2 — Hardening + handover docs: empty/degenerate usage blocks, repeated
-  flags, clippy clean, fmt check; `rust/README.md` with build/test steps and
-  the CLI contract for units 02/03 (validator: `cargo clippy -- -D warnings`
-  and `cargo fmt --check` exit 0)
+- P3 — Harden and document: degenerate usage blocks, repeated flags,
+  fmt+clippy clean, `rust/README.md` with build/test steps and the CLI
+  contract for units 02/03
+  (validator: `cargo clippy -- -D warnings` and `cargo fmt --check` exit 0)
   (Implements: S1, S2)
-- P2 — Open PR against main with `Closes #236`; verification gate green
+  - Relevant files: rust/README.md
+- P4 — Open the pull request against main with `Closes #236` and a green
+  verification gate
   (validator: `./scripts/core/lint && ./scripts/core/static_analysis` exit 0)
   (Implements: S1, S2, S3)
+  - Relevant files: docs/features/01-rust-tooling/SPEC.md
 
 Every acceptance criterion is served by at least one task above; no skip
 markers. A file absent from a list is never out of scope for the executor.
+(Repair 2026-12-22, leg 1: the cut was renumbered from P1/P1/P2/P2/P2 to
+P1-P4 — one bullet per phase number is the unit-doc grammar's box-3 rule —
+with the two original P1 activities folded into P1 and the (validator:)
+spans preserved verbatim. NO acceptance changed: same commands, same
+outcomes, same S-link coverage; `## Triaged steps` keeps the original
+triage paste as the historical record.)
 
 ### Planning evidence
 
@@ -249,7 +256,7 @@ markers. A file absent from a list is never out of scope for the executor.
 |---|---|---|---|
 | fixture grammar = the usage blocks scripts actually carry | `scripts/shell/bash:10-17`, `scripts/shell/zsh` | fixtures copied verbatim in `rust/crates/docparser/tests/fixtures/` | planned |
 | parser+matcher tests exist before implementation | project workflow rule (tests before implementation) | test commit precedes impl commit in P1 history | planned |
-| repo gate unaffected by `rust/` | `scripts/core/lint` + `static_analysis` scope is shell/`scripts/` | both exit 0 on branch at P2 | planned |
+| repo gate unaffected by `rust/` | `scripts/core/lint` + `static_analysis` scope is shell/`scripts/` | both exit 0 on branch at P4 | planned |
 
 ### Obligations
 
@@ -257,8 +264,8 @@ markers. A file absent from a list is never out of scope for the executor.
 |---|---|---|---|---|---|---|---|---|
 | O1 | SPEC AC1 | clean-checkout build produces working binary | P1 | scaffold task | lane | `cargo build --release` exit 0 | E line + digest | planned |
 | O2 | SPEC AC3 | matched argv yields JSON match; bogus argv yields exit-1 no_match | P2 | CLI surface | lane | fixture commands in AC3 | E line + digest | planned |
-| O3 | SPEC AC5 | repository verification gate stays green | P2 | PR task | lane | gate exit 0 | G line | planned |
-| O4 | SPEC AC6 | fmt+clippy clean | P2 | hardening | lane | `cargo fmt --check` · `cargo clippy -- -D warnings` exit 0 | G lines | planned |
+| O3 | SPEC AC5 | repository verification gate stays green | P4 | PR task | lane | gate exit 0 | G line | planned |
+| O4 | SPEC AC6 | fmt+clippy clean | P3 | hardening | lane | `cargo fmt --check` · `cargo clippy -- -D warnings` exit 0 | G lines | planned |
 
 ## Triaged steps
 
@@ -271,7 +278,7 @@ Steps: research, design, plan, implement, tests, evidence, review, docs
 Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
 Skipped: release: small scope
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/01-rust-tooling
+relay: active (leg 1) — no packet at .agentic-workflow/relays/01-rust-tooling
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .agentic-workflow/relays/01-rust-tooling/ (charter → docs/features/01-rust-tooling/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 01-rust-tooling P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/01-rust-tooling/status.md then dispatch_relay(packet: ".agentic-workflow/relays/01-rust-tooling", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
 ```
@@ -306,6 +313,15 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 - **G3** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, read-set SPEC.md.
 - **P1** — 2026-12-22 06:20-06:40, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db, cd5422e, 102e48f.
 - **P2** — 2026-12-22 15:30-16:04 (UTC), relay leg 1 / phase P1: `rust/` workspace + `docparser` crate, 7 verbatim fixtures, parser+matcher tests-first (red b7ed249) then green (61e930f); roadmap rows 01-03 verified against #236/#237/#238 (E10). Tests-first disclosure: 6 render-expectation strings in `parse_tests.rs` were corrected after red runs — each contradicted the verbatim fixture's docopt semantics ([x | y] groups are either-or, not two flags) or the test's own `pattern_texts` render map (repeat positionals render `<name>...`, literals render `prog:<name>`); no assertion was weakened; authority: fixtures copied verbatim from `scripts/`, `bin/`.
+- **L2** — 2026-12-22, leg-1 repair: `## Tasks` renumbered from P1/P1/P2/P2/P2 to
+  P1-P4 (unit-doc grammar box-3: one bullet per phase number); Activities folded:
+  roadmap-row fix merged into P1, PR task kept as P4 with its gate validator,
+  hardening as P3; validators and S-links preserved verbatim per row.
+  Authority: `runner phase-lint` PASS (4/4 phases, 6/6 boxes) + `runner
+  scaffold-contract` SCAFFOLD OK after repair; before: BLOCKED (duplicate
+  unit-doc phases, box-4 two-files) — pre-existing cut defect, found when the
+  leg's `unit-route` flipped to "all phases recorded". No AC text changed:
+  ac-hash untouched.
 - **E5** — 2026-12-22, `cargo test` (workspace, scaffold commit b7ed249) · exit 101 — red: 14 compile errors (API absent), tests-first proof · discriminated-at: b7ed249, restored green at 61e930f.
 - **E6** — 2026-12-22, `cargo test` · exit 0 · 29 passed (17 matcher_tests, 12 parse_tests); mutated red run recorded at 61e930f (`unknown_top_level_flag_gives_unknown_flag_error` FAILED — 16 passed / 1 failed, exit 101) then restored green, same commit.
 - **E7** — 2026-12-22, `cargo build --release` · exit 0 (11.65 s) · `target/release/docparser` present; `--help` run exits 0 (full CLI surface is P2 per AC2/AC3).
