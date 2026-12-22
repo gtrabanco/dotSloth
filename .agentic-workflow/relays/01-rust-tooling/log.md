@@ -268,3 +268,62 @@
 step-0); F3 (decision-required, owner) remains for the owner, not this
 relay. Attempt 2 of 3 (fresh leg 7) re-reviews the corrected rows and can
 approve → close-out; merge of #343 stays the owner's call.
+
+## Leg 7 — post-correction coherence review attempt 2 (APPROVED; review closed)
+
+- Slice: the charter's review ladder — attempt 2 of 3, fresh context per the
+  leg-6 REPAIR-RECEIPT `Branch: RE-REVIEW-REQUIRED (delta)`. Corrections were
+  authored by leg 6, so leg 7 reviewed as an independent reviewer and edited
+  only receipts (no delivery surface).
+- Delta re-review (fold 191bbc5 + record commits 4c082f1/3d12953/4c29eca,
+  baseline HEAD 4c29eca):
+  - **F1 verified independently** — word-diff deltas confined to rows 01-03
+    (`planned`→`in-progress`, [#203]→[#236], [#206]→[#237], [#208]→[#238],
+    PR links removed); corrected cells byte-match `docs/ROADMAP.md` rows
+    11-13; rows 04-12 + governance prose byte-untouched; 0 stale-link
+    survivors; `folded: yes` in the same commit; post-fold record commits
+    touch only relay packet + SPEC log lines.
+  - **F2 refutation upheld at HEAD** — row 268 at `docs/ROADMAP.md:28`)
+    carries `done · [#324]` in the Status cell with `—` in Depends on (the
+    prescribed end-state); `:45` is a `## Conventions` bullet; single row
+    variant across all history (`git log --all -p --follow`). Misread source
+    confirmed: `REPOSITORY_STATE.md` snapshot strips (features strip
+    ~131-135, fix-268 strip ~140) reproduce the reviewer's column confusion.
+  - **D4 items classified (D5, informational/non-blocking, owner scope):**
+    (1) REPOSITORY_STATE double-strip observation — confirmed, frozen file
+    untouched; (2) `unit-doc validate` `ok:false — Half-migrated section:
+    Objective` — pre-existing since lane open (`## Objective` at line 56 at
+    762e314 and HEAD; template shapes use `## Goal`), binding shape
+    authorities green (phase-lint PASS 4/4 fp 0c38152d…, scaffold-contract
+    SCAFFOLD OK), canary 20261222.2 exits 0 while reporting ok:false
+    (validator skew). Rename rejected — evidence-chain churn for zero
+    charter value; owner's runner-canary migration scope.
+  - **Evidence correction recorded honestly:** leg-6 claim-table numstat
+    `2 2` actually reads `3 3` (three rows changed — same confinement
+    conclusion; transcription error in the receipt, fold verified correct).
+- Whole-relay battery at HEAD (E26, full detail in SPEC Log E26 +
+  `review-findings.md` attempt-2 record): AC1-AC6 green (`cargo test` 50/50,
+  fixture match pattern 2 exit 0, `--bogusflag` no_match exit 1, `--help` 0,
+  unknown flag/subcommand 2, clap misuse 2, io_error 2, release build, repo
+  gate exit 0 with E9 env, fmt + clippy -D warnings clean) · ac-hash
+  cfbbfa97… reproduces at HEAD and freeze commit, AC rows byte-identical
+  cd5422e→HEAD · code surface byte-unchanged since 1934097 · non-goals: 0
+  files under `.github/`, `scripts/`, `shell/`, `bin/` · commit hygiene
+  clean (no AI stamps) · phase-lint PASS 4/4 fp 0c38152d… · scaffold-
+  contract SCAFFOLD OK · unit-route correctly refuses close-out pre-merge ·
+  CI: completed runs all show ubuntu matrix 5/5 success; macOS ×3
+  `cancelled` (hosted-capacity, E22 pattern — confirmed on 51185851845 @
+  cede2a9); PR #343 MERGEABLE, BLOCKED only by queued doc-push runs.
+- **Verdict: APPROVED** — no concrete, evidence-backed in-scope blocker
+  remains. Review budget closed at 2 of 3; no attempt 3. Receipts:
+  `review-findings.md` attempt-2 record + SPEC P7/E26 + decisions.md D5,
+  committed 8fa656e and pushed.
+- Close-out state: charter finish line met — SPEC delivered, PR #343 open
+  (MERGEABLE), coherence review approved 2-of-3. Remaining work is not the
+  relay's: merging #343 is the owner's explicit call (repo hard rule); row 01
+  settles `done` at merge. Owner-scoped follow-ups (non-blocking): F3/D3
+  roadmap governance, REPOSITORY_STATE snapshot strips + canary validator
+  skew (D5), macOS hosted-capacity pattern (E22).
+- Next: relay complete — stop, no successor dispatched (a dispatch would be
+  a search for extra work, which the relay skill forbids at the finish
+  line).
