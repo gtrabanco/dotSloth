@@ -297,6 +297,14 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   (unit-lane pickup of roadmap row 01; owner's standing pick-up instruction
   recorded in `docs/LOGS.md` fm0 2026-12-22: "proceed with roadmap units 01-03
   in Rust when picked up")
+- **E1** — 2026-12-22, `runner memory probe` (setup-env verified bun 1.5.1/uv/serena/engram/pi ok) · exit 0 · verdict: degraded (session-ambiguity only; engram 3.8.0 answering) — degradation recorded per MEMORY.md, lane continues.
+- **E2** — 2026-12-22, `runner unit-route --triage 01` · exit 0 · block pasted verbatim in ## Triaged steps.
+- **E3** — 2026-12-22, `runner ceremony tier classify --paths …` · exit 0 · tier=standard, signals=[] (pasted in ## Risk tier).
+- **E4** — 2026-12-22, `bun -e sectionText(…,'Acceptance criteria')` sha256 · exit 0 · ac-hash cfbbfa97073fc18116e20a0ced93625370120b56028eaaaf3a3c313648042843 (frontmatter).
+- **G1** — 2026-12-22, `runner scaffold-contract authoring docs/features/01-rust-tooling/SPEC.md --workspace .` · exit 0 · verdict SCAFFOLD OK (ACCEPTANCE ABSENT = legacy-carrier note, informational).
+- **G2** — 2026-12-22, `runner needs-input docs/features/01-rust-tooling` · exit 0 · open-questions@1 Pending: none.
+- **G3** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, read-set SPEC.md.
+- **P1** — 2026-12-22 06:20-06:35, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db.
 
 ## Next
 

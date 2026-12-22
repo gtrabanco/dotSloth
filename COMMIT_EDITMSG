@@ -1,7 +1,4 @@
-docs(01-rust-tooling): unit doc, sources ledger, decisions ledger + consolidated docs/ROADMAP.md
+docs(01-rust-tooling): decisions ledger to the open-questions@1 parseable shape
 
-- unit-doc@2 SPEC with frozen ACs (ac-hash), triage block, computed risk tier
-- claim ledger (sources.md) + questions ledger (decisions.md, questions: none)
-- docs/ROADMAP.md: consolidated Features+Fixes index (crate requirement);
-  rows 01-03 corrected to real tracked issues #236/#237/#238 (old rows
-  linked unrelated bugfixes #203-#208); row 01 -> in-progress
+The needs-input sensor reads the ledger's span strictly: header column row as
+live lines, prose outside sibling-block spans. Zero open questions stand.
