@@ -450,6 +450,24 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   pre-merge. CI receipts: PR #343 runs 51131987520 + 51139615706 — ubuntu
   matrix 5/5 pass; macOS hosted-runner capacity (cancelled run 1 / queued run
   2), environment not code; PR MERGEABLE.
+- **F1-fold** — 2026-12-22, relay leg 6 (correction leg): F1 FOLDED · fold
+  191bbc554d9267f7b89603e368b1cdc72516e172 in `docs/features/ROADMAP.md` —
+  legacy rows 01-03 synced to the corrected consolidated rows (01
+  `in-progress` + [#236]; rows 02/03 Spanish descriptions + [#237]/[#238];
+  PR links #204/#205/#207 and issues #203/#206/#208 removed). F2 REFUTED
+  at step 0 (wrong citation: `docs/ROADMAP.md:45` = Conventions header;
+  row 268 at line 28 already carries the PR link in the Status cell — the
+  prescribed end-state; single row variant across all history; source of
+  the misread = `REPOSITORY_STATE.md:131-135` Routes snapshot). Consumer:
+  review attempt 2 = fresh leg 7. Full receipt: `review-findings.md` Fold
+  record + relay log leg 6.
+- **E25** — 2026-12-22, relay leg 6 battery (all run, receipts in relay log
+  leg 6 + `review-findings.md` claim table): repo gate lint +
+  static_analysis exit 0 (E9 env) at the fold batch · phase-lint PASS
+  4/4 fp 0c38152d… unchanged · path-guard P4/base 762e314 → degraded pass
+  (missing-config quoted) · claim-evidence C1-C5 all ✓ (verbatim rows, 0
+  stale-form survivors, rows 04-12 untouched, uniform 6-cell structure,
+  word-diff deltas confined to rows 01-03).
 
 ## Next
 

@@ -169,3 +169,102 @@
   folded: yes rows) — then post-correction review (attempt 2, fresh leg 7)
   folds remaining rows and can approve; attempt budget 1 of 3 used. Merge of
   #343 remains the owner's call.
+
+## Leg 6 — correction leg: fold F1+F2 (coherence corrections)
+
+- Slice: fold the fix-now rows from review attempt 1 — never reclassifying,
+  per fold-findings. Probe results before any edit: `runner unit-route 01`
+  exit 1 (correct pre-merge refusal), `runner phase-lint` PASS 4/4
+  (fingerprint 0c38152d… unchanged), `runner review-state check` no state;
+  path-protection checkpoint `bun <agentic-workflow crate>/bin/path-guard.mjs
+  --unit 01-rust-tooling --phase P4 --base 762e314` → `PATH-GUARD fail —
+  malformed-declaration` / `DEGRADED — missing-config: shipped defaults in
+  force` = the one degraded pass (no path-protection-plan declared; fold
+  proceeds). `runner gate-receipt run --gate ./scripts/core/lint` probe →
+  degraded receipt (gate ran under the wrong runtime; hand-written ledger
+  unavailable) — consumed NOTHING, artifacts removed; per gate-producer@1
+  `absent` field the declared gate ran directly (`./scripts/core/lint &&
+  ./scripts/core/static_analysis`, SLOTH_PATH/DOTFILES_PATH env) → both exit
+  0 (shfmt 3.12.0, shellcheck 0.10.0 in ~/.local/bin toolstate).
+- **F1 — FOLDED** · fold 191bbc554d9267f7b89603e368b1cdc72516e172 in
+  `docs/features/ROADMAP.md` — legacy roadmap rows 01-03 synced 1:1 to the
+  corrected consolidated rows (01 `in-progress` + Rust description +
+  [#236]; rows 02/03 rewritten with Spanish descriptions preserved and
+  issues [#237]/[#238], PR links #204/#205/#207 and issues #203/#206/#208
+  removed). Root cause: P1 created the corrected consolidated index
+  `docs/ROADMAP.md` without applying it to the legacy file the tasks'
+  docs-index surface named. Governance prose ("The single source of
+  truth") untouched — rows 04-12 verbatim (claim-evidence C4), no
+  regeneration (F3/D3 owner decision recorded in unit decisions.md).
+  folded: yes (row flipped in the same commit).
+- **F2 — REFUTED at step 0 (FOLD_PROCESS step 0.4, wrong
+  citation — no cycle consumed).** The finding's cited `file:line` verified
+  against the working tree before processing (evidence-bound check, S10)
+  and does not hold: `docs/ROADMAP.md:45` is the `## Conventions` prose
+  header, not the row; the row sits at line 28 and contains the PR link
+  `done · [#324]` in the **Status** cell with `—` in Depends on, exactly
+  the end-state the finding prescribes; the working-tree snippet did not
+  match the claim. History confirms it was never different — single row
+  variant in `git log --all -p --follow -- docs/ROADMAP.md`, mirroring
+  `docs/fix/README.md` (id/file/topic/status/depends-on schema line 15). No
+  diff applied for F2 (fold=fix root cause, and the cited file:line exists
+  unchanged at its fixed state — never move/lift it), classification
+  untouched (frozen — evidence-based REFUTED does not rewrite), row left
+  `folded: no` with a step-0 disposition note. The likely misread traces
+  to `docs/workflow/REPOSITORY_STATE.md`'s Routes snapshot (cols
+  id/file/topic/status; last row `268-restorer-installer-tests`, Status
+  `done · [#324]`) — no fold surface inside that snapshot; the post-
+  correction review leg resolves the claim.
+
+- Commit shape (fold-fix commit = 1; the second commit is the receipt
+  carrier, ledger-ownership@1 single-write preserved in the batch): the
+  fold-fix commit landed as 191bbc5 (fix + folded-yes tick + REFUTED note,
+  before the fold receipt's claim table). The receipt (claim table, S1
+  escalation, tally, REPAIR-RECEIPT) rides the second commit
+  `docs(01-rust-tooling): repair-receipt leg 6 (F1+F2 disposition proof)`.
+  Fine-print: no /tmp scheme — path protection blocks out-of-root moves;
+  `git commit --amend` never touches the cited batch; the receipt belongs
+  to the log, then the SPEC turn.
+- Next: post-correction coherence review = attempt 2 of 3 — fresh leg 7.
+
+### Claim-evidence table (all rows run in leg 6, pre-commit)
+
+| claim | command | output | status |
+|---|---|---|---|
+| rows 01-03 now read the corrected consolidated rows | `sed -n '11,13p' docs/features/ROADMAP.md` | row 01 `in-progress` / [#236]; row 02 `planned`, dep 01 / [#237]; row 03 `planned`, dep 01 / [#238] | ✓ |
+| old-link stale-form survivor count = 0 | `rg -c '"#[0-9]{3,4}.*\|.*\|' docs/features/ROADMAP.md` | exit 1 — no matches | ✓ |
+| old issue links #203-#208 survivor count = 0 | `rg -n '#20[3-8]' docs/features/ROADMAP.md` | exit 1 — no matches | ✓ |
+| governance prose untouched | `sed -n '1,4p' docs/features/ROADMAP.md` | "The single source of truth for feature numbering…" intact | ✓ |
+| only rows 01-03 changed | `git diff --numstat 762e314 191bbc5 -- docs/features/ROADMAP.md` | `2  2  docs/features/ROADMAP.md` | ✓ |
+| table structure preserved | `awk -F'|' '/^\| [0-9]/ {print NF}' docs/features/ROADMAP.md \| sort -u` | `8` (uniform 6 content cells) | ✓ |
+| batch diff whitespace-clean | `git diff --check` | exit 0 | ✓ |
+| repo gate green at the batch | `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint && ./scripts/core/static_analysis` | lint exit 0 · static_analysis exit 0 | ✓ |
+| phase-lint green, fingerprint unchanged | `runner phase-lint docs/features/01-rust-tooling/SPEC.md` | `verdict PASS` · fp `0c38152da9c90dd7f8240ce57e9100c56132f0d5c472f29a9b89ab188e190a85` | ✓ |
+| no governance lines touched by the fold | `git diff --word-diff=plain 762e314 191bbc5 -- docs/features/ROADMAP.md` | deltas only in rows 01-03 (`planned`→`in-progress`, [#203]→[#236], [#206]→[#237], [#208]→[#238], PR links removed) | ✓ |
+| F2 stale form absent everywhere | `git log --all -p --follow -- docs/ROADMAP.md \| rg -c '^\+.*\| 268 \|'` (distinct) | single identical row variant across all history — PR link in Status cell, `—` in Depends on | ✓ |
+
+### REPAIR-RECEIPT (correction leg 6)
+
+- Repaired: F1 (VF-1)
+- Refuted/open: F2
+- Gate: `./scripts/core/lint && ./scripts/core/static_analysis` → exit 0 ·
+  0 at head 191bbc554d9267f7b89603e368b1cdc72516e172 ·
+  `scripts/local-gate.ts` absent — gate run directly per gate-producer@1
+  `absent` field (the `runner gate-receipt run` probe against the shell
+  gate produced a degraded receipt: consumed nothing, artifacts removed,
+  never folded)
+- Path guard: `PATH-GUARD fail — malformed-declaration` at `P4` ·
+  freeze-after `n/a` · offenders: none · `DEGRADED — missing-config:
+  shipped defaults in force` — quoted degraded verdict, fold proceeds per
+  fold-path-checkpoint@1
+- Batch class: `all-repair-in-place`
+- Closure: complete
+- Fold diff: `2 files changed, 43 insertions(+), 5 deletions(-)`
+- Branch: RE-REVIEW-REQUIRED (delta) — a folded medium row on a docs-only
+  surface; consumer = charter-ordered post-correction coherence review =
+  relay review attempt 2 (fresh leg 7).
+
+→ Next: F1 + F2 + F3 — F1+F2 dispositioned (F1 folded 191bbc5, F2 refuted
+step-0); F3 (decision-required, owner) remains for the owner, not this
+relay. Attempt 2 of 3 (fresh leg 7) re-reviews the corrected rows and can
+approve → close-out; merge of #343 stays the owner's call.
