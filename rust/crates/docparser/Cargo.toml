@@ -1,0 +1,19 @@
+[package]
+name = "docparser"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Parse docopt-style ##? usage blocks and match argv against them"
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+
+[[bin]]
+name = "docparser"
+path = "src/main.rs"
