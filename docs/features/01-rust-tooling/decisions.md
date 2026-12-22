@@ -1,0 +1,60 @@
+# Decisions — 01-rust-tooling
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | decision | closed-by | scope
+— | — | open-question-count | none | — | — | — | none | — | —
+```
+
+`questions: none — no questions: every claim was settled by provenance or research`
+(the request, the tree, the forge thread, and the owner's 2026-12-22 verdict
+answered everything the design needed; see sources.md rows INV-001…INV-013).
+
+## Decisions
+
+- **D1** (2026-12-22, decide-for-me, scope: unit-only) — Unit 01 delivers the
+  workspace + `docparser` crate only; `dot-cli`/`up-cli` crates belong to
+  units 02/03. Reason: `docs/ROADMAP.md` dependency column (02, 03 depend on
+  01) implies 01 owns the shared base; issue #236's component list names
+  docparser as the parsing foundation. Discarded: building all three crates
+  here (scope creep against the roadmap split).
+- **D2** (2026-12-22, decide-for-me, scope: unit-only with cross-unit
+  consequence recorded) — Unit 01 stays additive: no bash-side wiring change,
+  no `docopts` recipe removal, no `docs::parse` replacement. Reason: the branch
+  stays independently mergeable; the removal sweep belongs to the units that
+  land consumers (02/03). The retirements (docopts recipe, install legs,
+  IGNORE_DOCOPT handling) are recorded in SPEC `## Future cost` as bindings on
+  02/03.
+
+## Ask history
+
+- Asked: none. The only design-tier candidate (stack choice) is
+  authority-closed by the owner: issue #236 comment thread (clap-rs named with
+  an alternatives table) and the 2026-12-22 Bun-eval verdict (`docs/LOGS.md`:
+  "Roadmap units 01-03 stay Rust"). Re-asking would re-ask an answered question.
+
+## Assumptions
+
+- **A1** (assumed 2026-12-22) — Workspace at `rust/`, crate named `docparser`.
+  Source: issue #236 body proposes this component name; no consumer exists
+  yet, so renaming later is cheap. Correctable by the owner.
+- **A2** (assumed 2026-12-22) — clap 4 (derive), serde/serde_json for JSON,
+  edition 2024. Exact versions are pinned in `rust/Cargo.toml` at P1 with the
+  receipt recorded in the unit Log; a bump is a normal dependency PR.
+- **A3** (assumed 2026-12-22) — Integration-test harness: `assert_cmd` +
+  `predicates` dev-dependencies if spawn ergonomics demand it, else plain
+  `std::process` in `tests/`. Decided at P2; either satisfies AC2/AC3.
+
+## Residual promises
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+docparser-cli | unit:02-rust-dot-cli | 2026-12-22 | unit-lane
+docparser-cli | unit:03-rust-up-cli | 2026-12-22 | unit-lane
+rust-workspace | unit:02-rust-dot-cli | 2026-12-22 | unit-lane
+docs-index | unit:02-rust-dot-cli | 2026-12-22 | unit-lane
+```
+
+Every surface the unit lands resolves a named planned consumer (units 02/03)
+— no `orphan` state is created.
