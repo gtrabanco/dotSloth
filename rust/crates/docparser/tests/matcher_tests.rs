@@ -24,7 +24,7 @@ fn option_table_flags_match_without_usage_patterns() {
 fn option_table_flags_may_appear_on_a_usage_line_without_declaration() {
     // Standard docopt semantic: usage line alone is enough for flags.
     let s = spec("##? prog\n##?\n##? Usage:\n##?   prog --debug\n");
-    let r = match_argv(&s, &vec!["--debug".to_string()]);
+    let r = match_argv(&s, &["--debug".to_string()]);
     assert!(matches!(r, Ok(MatchResult::Match { .. })));
 }
 

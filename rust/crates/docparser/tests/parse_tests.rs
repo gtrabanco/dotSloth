@@ -5,8 +5,8 @@
 
 use docparser::matcher;
 use docparser::{
-    Element, ParseError, Pattern, Usage,
-    matcher::{MatchError, MatchResult, match_argv},
+    Element, ParseError,
+    matcher::{MatchError, MatchResult},
 };
 
 fn spec_of(text: &str) -> docparser::UsageSpec {
