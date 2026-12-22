@@ -1,0 +1,62 @@
+# Review findings — 01-rust-tooling (coherence review attempt 1, relay leg 5)
+
+Whole-relay final review vs charter + CLAUDE.md, at 762e314 (PR #343 head).
+Schema: `| id | file:line | axis | severity | class | route | folded |`.
+
+| id | file:line | axis | severity | class | route | folded |
+|---|---|---|---|---|---|---|
+| F1 | docs/features/ROADMAP.md:11-13 | docs-coherence | medium | fix-now | fix-now | no |
+| F2 | docs/ROADMAP.md:45 | docs-coherence | low | fix-now | fix-now | no |
+
+## Finding detail
+
+- **F1** — Legacy `docs/features/ROADMAP.md` still shows rows 01-03 as
+  `planned` with the pre-unit links (#203/#204, #205/#206, #207/#208) and the
+  old docpars-migration wording, while the corrected index `docs/ROADMAP.md`
+  (rows `in-progress`, links #236/#237/#238) ships in this branch. CLAUDE.md
+  designates `docs/features/ROADMAP.md` as the roadmap read at discovery and
+  "the source of truth for numbering, order, and dependencies", so the branch
+  as-is leaves the two roadmaps in direct contradiction about this very unit —
+  a future agent following CLAUDE.md discovery would read unit 01 as not
+  started. The unit's own Impact claim ("roadmap rows 01-03 corrected to their
+  real tracked issues") is only half-true as delivered. Fix: sync rows 01-03
+  in `docs/features/ROADMAP.md` to the corrected consolidated rows (status,
+  description, issue links) — the unit's declared `docs-index` surface; do not
+  touch rows 04-12 or the file's governance role (that is F3, owner scope).
+- **F2** — In `docs/ROADMAP.md` Fixes table, row 268 carries `done · [#324]`
+  in the **Depends on** column (PR reference landed in the dependency cell).
+  Move the PR link into the Description cell or a Status suffix consistent
+  with the features rows' `done · [#PR]` convention.
+
+## Non-blocking observations (recorded, no fix in this unit)
+
+- **F3 / D3 (decision-required, owner)** — Two files both open with "The
+  single source of truth" (docs/ROADMAP.md added by this unit;
+  docs/features/ROADMAP.md pre-existing, last touched on main 2026-08-20).
+  Rows 04-12 already diverge cosmetically (e.g. row 12 PR-cell). Governance —
+  consolidate on `docs/ROADMAP.md` (the runner's pin and unit-route read it)
+  vs keep `features/ROADMAP.md` authoritative and regenerate the index from
+  it — is a repo-wide documentation decision outside unit 01. Recorded as D3
+  in the unit decisions ledger; `audit-docs` will keep flagging drift while
+  both persist.
+- **CI (not a finding)** — PR #343 checks run 51131987520 attempt 1 and the
+  doc-push run 51139615706: ubuntu matrix 5/5 pass both times; macOS jobs
+  cancelled (run 1, hosted-runner capacity annotation) / queued at check time
+  (run 2, created 18:43:55Z, still queued 19:03Z). Environment pattern per
+  E22, not code. PR `mergeable=MERGEABLE`, BLOCKED only by queued checks.
+  Merge is the owner's call (repo hard rule).
+- Clean bill elsewhere: AC1-AC6 re-verified green on HEAD; ac-hash intact
+  (SPEC E23); non-goals diff-scan clean (no `.github/`, `scripts/`, `shell/`,
+  `bin/` changes); no panics/`unwrap` on user input in library code; README
+  examples reproduce byte-for-byte; commit hygiene clean (no AI stamps);
+  runner validators green (phase-lint PASS 4/4 fp 0c38152d…, unit-doc
+  validate ok, scaffold-contract SCAFFOLD OK; unit-route correctly refuses
+  close-out while row 01 is `in-progress` pre-merge).
+
+## Verdict
+
+APPROVAL WITHHELD — 1 in-scope fix-now blocker (F1, F2 bundled, same file
+surface). Attempt 1 of 3 used. Next: apply F1+F2 in a correction leg (this
+review stays independent — it does not edit), then a fresh post-correction
+review (attempt 2) folds the rows and approves if no new in-scope blocker
+emerges.
