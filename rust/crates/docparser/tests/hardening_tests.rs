@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process::Command;
 
 use assert_cmd::assert::OutputAssertExt;
-use docparser::matcher::MatchResult;
 use docparser::ParseError;
+use docparser::matcher::MatchResult;
 use serde_json::{Value, json};
 
 fn spec_of(text: &str) -> docparser::UsageSpec {
@@ -45,10 +45,9 @@ fn stderr_json(output: &std::process::Output) -> Value {
 /// rejected with a clear error, never matched.
 #[test]
 fn degenerate_program_mismatch_between_patterns_is_rejected() {
-    let err = docparser::parse(
-        "##? prog\n##?\n##? Usage:\n##?   prog run\n##?   other stop\n##?\n",
-    )
-    .unwrap_err();
+    let err =
+        docparser::parse("##? prog\n##?\n##? Usage:\n##?   prog run\n##?   other stop\n##?\n")
+            .unwrap_err();
     assert!(
         matches!(err, ParseError::ProgramMismatch { .. }),
         "expected ProgramMismatch, got: {err}"
@@ -120,7 +119,12 @@ fn repeated_value_flag_last_value_wins() {
 #[test]
 fn short_f_flag_loads_usage_file() {
     let output = bin()
-        .args(["parse", "-f", &fixture_path("scripts_shell_bash.sh"), "test_performance"])
+        .args([
+            "parse",
+            "-f",
+            &fixture_path("scripts_shell_bash.sh"),
+            "test_performance",
+        ])
         .output()
         .unwrap();
     let json = stdout_json(&output);

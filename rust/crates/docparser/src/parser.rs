@@ -14,8 +14,10 @@ use crate::model::{Element, OptionDef, Pattern, UsageSpec};
 pub enum ParseError {
     /// No usage pattern could be extracted from the block.
     NoUsagePatterns,
-    /// A usage line carries no program token (not even `a/b`).
+    /// A usage pattern asserts no program token (not even `a/b`).
     NoProgramToken,
+    /// Usage patterns assert different program tokens (degenerate block).
+    ProgramMismatch { program: String, other: String },
     /// A token the fixture grammar does not cover (syntax, not semantics).
     UnhandledConstruct { line: String, token: String },
 }
@@ -25,6 +27,9 @@ impl std::fmt::Display for ParseError {
         match self {
             ParseError::NoUsagePatterns => write!(f, "no usage patterns found in block"),
             ParseError::NoProgramToken => write!(f, "usage pattern without a program token"),
+            ParseError::ProgramMismatch { program, other } => {
+                write!(f, "conflicting program tokens {program:?} and {other:?}")
+            }
             ParseError::UnhandledConstruct { line, token } => {
                 write!(f, "unhandled construct {token:?} in usage line {line:?}")
             }
@@ -96,15 +101,26 @@ pub fn parse_block(lines: &[&str]) -> Result<UsageSpec, ParseError> {
         }
     }
 
-    // Every pattern must assert the same program token.
-    let first = patterns[0]
-        .alternatives
-        .first()
-        .and_then(|seq| seq.first().cloned());
-    let program = match first {
-        Some(Element::Program(p)) => p,
-        _ => return Err(ParseError::NoProgramToken),
-    };
+    // Every pattern must assert the same program token; a degenerate block
+    // (missing or conflicting programs) is rejected, never matched.
+    let mut program: Option<String> = None;
+    for pattern in &patterns {
+        let first = pattern.alternatives.first().and_then(|seq| seq.first());
+        match first {
+            Some(Element::Program(p)) => match &program {
+                Some(prev) if prev != p => {
+                    return Err(ParseError::ProgramMismatch {
+                        program: prev.clone(),
+                        other: p.clone(),
+                    });
+                }
+                Some(_) => {}
+                None => program = Some(p.clone()),
+            },
+            _ => return Err(ParseError::NoProgramToken),
+        }
+    }
+    let program = program.take().unwrap_or_default();
 
     Ok(UsageSpec {
         program: Some(program),
@@ -197,14 +213,20 @@ fn parse_element_sequence(text: &str, full_line: &str) -> Result<Vec<Element>, P
             if repeated {
                 // [<x>...] / [-f...]: a single repeatable element.
                 push_repeated(&mut elements, &alternatives, inner, full_line)?;
-            } else {
-                elements.push(Element::Group {
-                    optional: true,
-                    repeat: false,
-                    alternatives,
-                });
+                rest = tail;
+                continue;
             }
-            rest = tail;
+
+            // `[-v]...`: the ellipsis after the group repeats it. Only
+            // single-flag branches are in the fixture grammar; anything else
+            // is an unhandled construct, not a silent repeat.
+            let (repeat, rest_after) = take_group_repeat(tail, &alternatives, full_line)?;
+            elements.push(Element::Group {
+                optional: true,
+                repeat,
+                alternatives,
+            });
+            rest = rest_after;
             continue;
         }
 
@@ -212,12 +234,16 @@ fn parse_element_sequence(text: &str, full_line: &str) -> Result<Vec<Element>, P
             let (group, tail) = take_group(stripped, '(', ')', full_line)?;
             let inner = group.trim();
             let alternatives = parse_group_alternatives(inner, full_line)?;
+
+            // `(-v | -q)...`: repeating required group, same restriction as
+            // the bracket form.
+            let (repeat, rest_after) = take_group_repeat(tail, &alternatives, full_line)?;
             elements.push(Element::Group {
                 optional: false,
-                repeat: false,
+                repeat,
                 alternatives,
             });
-            rest = tail;
+            rest = rest_after;
             continue;
         }
 
@@ -285,8 +311,15 @@ fn parse_group_alternatives(inner: &str, full_line: &str) -> Result<Vec<Vec<Elem
 fn append_plain(
     elements: &mut Vec<Element>,
     token: &str,
-    _full_line: &str,
+    full_line: &str,
 ) -> Result<(), ParseError> {
+    // A bare ellipsis binds to nothing: degenerate, never a literal.
+    if token == "..." {
+        return Err(ParseError::UnhandledConstruct {
+            line: full_line.to_string(),
+            token: token.to_string(),
+        });
+    }
     if let Some(name) = token
         .strip_prefix('<')
         .and_then(|t| t.strip_suffix("..."))
@@ -343,6 +376,31 @@ fn take_group<'a>(
         line: full_line.to_string(),
         token: open.to_string(),
     })
+}
+
+/// Detect and consume a `...` repetition suffix after a group's closing
+/// bracket. Returns whether the group repeats and the remaining text.
+///
+/// Only single-flag branches repeat in the fixture grammar (`[-v]...`);
+/// anything else is an unhandled construct, never a silent repeat.
+fn take_group_repeat<'a>(
+    tail: &'a str,
+    alternatives: &[Vec<Element>],
+    full_line: &str,
+) -> Result<(bool, &'a str), ParseError> {
+    let trimmed = tail.trim_start();
+    if !trimmed.starts_with("...") {
+        return Ok((false, tail));
+    }
+    for alt in alternatives {
+        if alt.len() != 1 || !matches!(alt[0], Element::Flag(_)) {
+            return Err(ParseError::UnhandledConstruct {
+                line: full_line.to_string(),
+                token: trimmed.trim_end_matches("...").to_string(),
+            });
+        }
+    }
+    Ok((true, &trimmed[3..]))
 }
 
 /// Split on `|` at bracket depth 0 (top-level alternation only).
