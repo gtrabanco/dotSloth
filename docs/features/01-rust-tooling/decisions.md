@@ -1,14 +1,16 @@
 # Decisions — 01-rust-tooling
 
-```text
 open-questions@1
-id | date | type | question | blocks | search-receipt | options | decision | closed-by | scope
-— | — | open-question-count | none | — | — | — | none | — | —
-```
+id | date | type | question | blocks | search-receipt | options | route
+
+## Open-question count
 
 `questions: none — no questions: every claim was settled by provenance or research`
 (the request, the tree, the forge thread, and the owner's 2026-12-22 verdict
 answered everything the design needed; see sources.md rows INV-001…INV-013).
+No open question was raised at lane open — the ledger carries zero entries;
+the `## Open-question count` heading above closes the ledger's span so the
+prose stays out of its grammar.
 
 ## Decisions
 
@@ -55,6 +57,8 @@ docparser-cli | unit:03-rust-up-cli | 2026-12-22 | unit-lane
 rust-workspace | unit:02-rust-dot-cli | 2026-12-22 | unit-lane
 docs-index | unit:02-rust-dot-cli | 2026-12-22 | unit-lane
 ```
+
+## Residual promise note
 
 Every surface the unit lands resolves a named planned consumer (units 02/03)
 — no `orphan` state is created.
