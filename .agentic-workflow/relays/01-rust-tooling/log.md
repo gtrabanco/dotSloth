@@ -107,8 +107,18 @@
 - 2026-12-22 — Repo verification gate re-run at the spec-evidence commit
   (G4): `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` ·
   exit 0 · `./scripts/core/static_analysis` · exit 0 (E9 toolstate).
-- 2026-12-22 — Runner validators still pending this leg (battery same as
-  E20; run after the record commit along with phase-ratchet if accepted).
+- 2026-12-22 — Runner validators (post-record commit): `phase-lint` PASS 4/4
+  (6/6 boxes per phase, per-phase fingerprints) · `unit-doc 01-rust-tooling
+  validate` ok, no violations · `scaffold-contract authoring
+  docs/features/01-rust-tooling/SPEC.md --workspace .` → SCAFFOLD OK
+  (ACCEPTANCE ABSENT note, informational — matches E20's receipt form) ·
+  `unit-route 01` exit 1: "all phases recorded but status is 'in-progress'
+  (not 'done') — settle the index or roadmap status before routing to
+  close-out" — semantically correct while PR #343 is unmerged; the index row
+  settles at merge, not before. (First `unit-route` attempt also flagged the
+  pre-existing template mismatches via `scaffold-contract check` form —
+  `_TEMPLATE/SPEC.md` shape, not this unit's doc; `authoring` form is the
+  receipt used since G1.)
 - Commits: 7e35a53 (SPEC evidence P5/E21/E22/G4, O3 → verified, #343 link in
   References) and the leg-record commit carrying this log + baton. Forge:
   pushed branch, PR #343 created, one `rerun --failed`.
