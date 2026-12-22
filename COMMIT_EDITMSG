@@ -1,4 +1,0 @@
-docs(01-rust-tooling): decisions ledger to the open-questions@1 parseable shape
-
-The needs-input sensor reads the ledger's span strictly: header column row as
-live lines, prose outside sibling-block spans. Zero open questions stand.

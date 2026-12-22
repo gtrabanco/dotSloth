@@ -16,3 +16,6 @@ node_modules
 /index.lock
 /logs/
 /refs/
+
+# git commit-message scratch (created by commit runs inside this worktree)
+/COMMIT_EDITMSG
