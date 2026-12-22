@@ -338,11 +338,38 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 - **E9** — 2026-12-22, repo gate `./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis` · exit 0 (env `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles`; shfmt 3.12.0 + shellcheck 0.10.0 provisioned in `~/.local/bin` for the run — toolstate, not tree).
 - **E10** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, next P2 (fingerprint a6f877e0…).
 - **E11** — 2026-12-22, dependency pin receipt (assumption A2): clap 4.6.10 (std/help/error-context/usage), serde 1.0.230 (derive), serde_json 1.0.157, edition 2024, resolver 3 — workspace `rust/Cargo.toml`.
+- **P3** — 2026-12-22 16:15-17:10 (UTC), relay leg 2 / phase P2 (renumbered cut,
+  task P2 row = CLI surface): `docparser parse` subcommand, tests-first
+  (red 3845b10: 11 CLI tests, exit 101) then green (2572bcd). clap builder
+  API per pinned feature set (A2 correction below); `--usage-file`/`-f`
+  required, `[ARGS]...` trailing+allow-hyphen so argv flags reach the matcher
+  (unknown-flag triage keeps exit 1; `--` still passes literal `-h`). JSON
+  contract on one stdout (match) / one stderr (error) document; exit 0/1/2 =
+  match/no_match (triage in `error`:`no_match`, `message`) / clap+input
+  (`io_error`, `parse_error`). A2 correction recorded (derive → builder).
+- **E12** — 2026-12-22, `cargo test --test cli_tests` (commit 3845b10) · exit
+  101 — red: 11/11 CLI tests fail against the `fn main() {}` stub; tests-first
+  proof · restored green at 2572bcd.
+- **E13** — 2026-12-22, `cargo test` · exit 0 · 40 passed (11 cli_tests, 17
+  matcher_tests, 12 parse_tests) at 2572bcd.
+- **E14** — 2026-12-22, AC receipt commands on `target/release/docparser` ·
+  `parse --help` prints usage, exit 0 (AC2); `parse --usage-file
+  tests/fixtures/scripts_shell_bash.sh test_performance` → `{"bindings":{},
+  "matched":"pattern 2","ok":true,"pattern_index":2}`, exit 0 (AC3); `--
+  bogusflag` → `{"error":"no_match","message":"unknown flag: --bogusflag…"}`
+  on stderr, exit 1 (AC3). NFR perf: end-to-end `parse` 0.002 s ≤ 50 ms.
+- **E15** — 2026-12-22, `cargo clippy --all-targets -- -D warnings` · exit 0 ·
+  `cargo fmt --check` · exit 0 · `cargo build --release` · exit 0 (2.54 s);
+  repo gate `./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis`
+  · exit 0 (E9 env). Runner: `phase-lint` PASS (4/4, fingerprint 0c38152d…) ·
+  `unit-route 01` → next P3 · `scaffold-contract` SCAFFOLD OK.
 
 ## Next
 
-Owner seam answer pending: relay legs or inline `/execute-phase 01-rust-tooling
-P1` (relay-seam: ask). Without a packet the lane prints the ask and stops.
+Phases P3 (hardening + `rust/README.md`) and P4 (PR against main) remain;
+then the relay's coherence-review leg. Relay seam already answered (legs);
+this file's `## Next` is stale vestige from lane open — superseded by the
+relay baton (`.agentic-workflow/relays/01-rust-tooling/status.md`).
 
 ## References
 

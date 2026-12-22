@@ -40,7 +40,9 @@ prose stays out of its grammar.
 - **A1** (assumed 2026-12-22) — Workspace at `rust/`, crate named `docparser`.
   Source: issue #236 body proposes this component name; no consumer exists
   yet, so renaming later is cheap. Correctable by the owner.
-- **A2** (assumed 2026-12-22) — clap 4 (derive), serde/serde_json for JSON,
+- **A2** — clap 4 (builder API — corrected 2026-12-22, leg 2: the P1 dependency
+  pin E11 carries no derive feature, and main.rs uses the builder form;
+  original "derive" assumption superseded), serde/serde_json for JSON,
   edition 2024. Exact versions are pinned in `rust/Cargo.toml` at P1 with the
   receipt recorded in the unit Log; a bump is a normal dependency PR.
 - **A3** (assumed 2026-12-22) — Integration-test harness: `assert_cmd` +
