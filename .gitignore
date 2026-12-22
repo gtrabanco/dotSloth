@@ -23,3 +23,7 @@ node_modules
 # toolstate scratch (relay leg session markers, serena drift)
 /aw-session.json
 /.serena/
+
+# pi toolstate (session invocation markers, telemetry scratch, daemon fetch head)
+/.pi/
+/FETCH_HEAD
