@@ -19,3 +19,7 @@ node_modules
 
 # git commit-message scratch (created by commit runs inside this worktree)
 /COMMIT_EDITMSG
+
+# toolstate scratch (relay leg session markers, serena drift)
+/aw-session.json
+/.serena/
