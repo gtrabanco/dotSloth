@@ -4,7 +4,11 @@ State: Active
 Legs: 5 done → 6
 Phase: coherence review attempt 1 done (APPROVAL WITHHELD — F1+F2 fix-now) —
 next: correction leg 6 (fold F1+F2), then post-correction review (attempt 2)
-Location: branch `feat/01-rust-tooling` @ 14c2bd2 (push: pending — see gaps)
+Location: branch `feat/01-rust-tooling` @ 4681111 (pushed to origin; head
+commits: 14c2bd2 review-findings, 84f73d7 relay record + baton, 4681111
+SPEC/decisions receipts; origin also carries concurrent owner-automation
+commits ac8608f, 82896a4, 71c4a1f — LOGS bookkeeping + pi-toolstate gitignore
+only, left intact)
 PR: #343 https://github.com/gtrabanco/dotSloth/pull/343 (base `main`, head
 `feat/01-rust-tooling`, MERGEABLE, ubuntu CI matrix 5/5 green on runs
 51131987520 + 51139615706; macOS jobs cancelled/queued — hosted-runner
@@ -49,11 +53,8 @@ Remaining gaps:
   folded rows and can approve → close-out.
 - Close-out ladder after review approval: roadmap row 01 stays in-progress
   until merge; merging #343 is the owner's call (merge gate per CLAUDE.md).
-- Push: leg-5 commit 14c2bd2 is local-only (branch was pushed through
-  9b3f82c/762e314 by leg 4). Next leg pushes before/at the correction commit.
 
-Checks (leg-5 evidence; earlier at LEGS 3/4 batons):
-- Review battery E24: `cargo build --release` · `parse --help` · unknown-flag
+Checks (leg-5 evidence; earlier at LEGS 3/4 batons):- Review battery E24: `cargo build --release` · `parse --help` · unknown-flag
   exit 2 · fixture test_performance → pattern 2 · --bogusflag → no_match
   exit 1 · `cargo test` 50/50 · repo gate lint+static_analysis exit 0 ·
   `cargo fmt --check` + `cargo clippy --all-targets -- -D warnings` exit 0 —
