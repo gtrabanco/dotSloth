@@ -304,7 +304,7 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 - **G1** — 2026-12-22, `runner scaffold-contract authoring docs/features/01-rust-tooling/SPEC.md --workspace .` · exit 0 · verdict SCAFFOLD OK (ACCEPTANCE ABSENT = legacy-carrier note, informational).
 - **G2** — 2026-12-22, `runner needs-input docs/features/01-rust-tooling` · exit 0 · open-questions@1 Pending: none.
 - **G3** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, read-set SPEC.md.
-- **P1** — 2026-12-22 06:20-06:35, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db.
+- **P1** — 2026-12-22 06:20-06:40, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db, cd5422e, 102e48f.
 
 ## Next
 
