@@ -1,9 +1,13 @@
 # Baton — 01-rust-tooling
 
 State: Active
-Legs: 3 done → 4
-Phase: P3 done (renumbered cut: P1-P3 of 4; P4 = PR next)
-Location: branch `feat/01-rust-tooling` @ ce8db09
+Legs: 4 done → 5
+Phase: P4 done (renumbered cut P1-P4 all landed; PR open) — remaining: PR CI
+verdict + coherence-review leg
+Location: branch `feat/01-rust-tooling` @ 7e35a53 (pushed to origin, tracking)
+PR: #343 https://github.com/gtrabanco/dotSloth/pull/343 (base `main`, head
+`feat/01-rust-tooling`, MERGEABLE, 24 commits, +1135 −26, body carries
+`Closes #236` + AI signature)
 Worktree: /home/agent/projects/dotSloth/.git/worktrees/feat-01-rust-tooling
 
 Progress:
@@ -28,30 +32,45 @@ Progress:
   `rust/README.md` documents the `docparser parse` contract 1:1 from
   `src/main.rs` (JSON shapes, exit 0/1/2, `--` pass-through, binding policy)
   for units 02/03. 50 workspace tests.
+- SPEC P4 landed (leg 4): branch pushed (1934097) and PR #343 opened against
+  `main` with `Closes #236` — body via `--body-file`, rendered body verified;
+  #236 closed by owner 2026-07-08 (commits 29f8d77/6aeaceb) so the keyword is
+  inert, kept per P4 task/repo convention. Repo gate green pre-create (G4);
+  obligations O1-O4 all `verified`. No merge performed (repo hard rule).
 - Roadmap rows 01-03 correct (#236/#237/#238, row 01 in-progress) — S3
   satisfied.
 - A2 correction recorded in `docs/features/01-rust-tooling/decisions.md`:
   clap builder API, not derive (matches the P1 pin E11).
 
-Remaining gaps (renumbered cut):
-- P4 — PR against main with `Closes #236`; gate receipt (O3 is the one
-  obligation still `planned`; push + `gh pr create --body-file`, repo gate
-  green pre-create).
-- Then: coherence-review leg, close-out ladder.
+Remaining gaps:
+- PR #343 CI verdict: run 51131987520 first attempt — ubuntu 5/5 pass, macOS 3
+  jobs cancelled (hosted-runner capacity: "not acquired by Runner of type
+  hosted", arm64 queue-timeout notice); `gh run rerun --failed` issued,
+  macOS jobs re-queued at leg end. Successor: read the verdict (log P5/E22
+  notes the run id); if green, PR state = CI-clean, mergeable (human merge
+  decision stays with the owner — never merge without explicit permission).
+  If macOS cancels again, it is environment (annotations name capacity), not
+  code — one more rerun is reasonable, otherwise surface to the owner.
+- Coherence-review leg (charter): whole-relay final review, then close-out.
+- Close-out ladder after review: roadmap row 01 stays in-progress until merge;
+  merging #343 is the owner's call (merge gate per CLAUDE.md).
 
-Checks (all exit 0 at ce8db09 unless noted):
-`cargo test` (50/50: 11 cli, 10 hardening, 17 matcher, 12 parse) ·
-`cargo clippy --all-targets -- -D warnings` · `cargo fmt --check` ·
-`cargo build --release` · AC receipts E19 (`parse --help` exit 0; fixture
-`test_performance` → JSON match exit 0; `--bogusflag` → no_match JSON exit 1;
-NFR perf 0.004 s ≤ 50 ms) · repo gate lint + static_analysis ·
-`runner phase-lint` PASS 4/4 (fingerprint 0c38152d…) · `runner unit-route 01`
-(next P4) · `runner unit-doc 01-rust-tooling validate` ok ·
-`runner scaffold-contract` SCAFFOLD OK
+Checks (recent leg-4 evidence; earlier at LEGS 3 baton of ce8db09):
+Pre-PR at 1934097: `cargo test` 50/50 (11 cli, 10 hardening, 17 matcher,
+12 parse) · `cargo fmt --check` · `cargo clippy --all-targets -- -D warnings`
+· `cargo build --release` — all exit 0 (E21). Repo gate `SLOTH_PATH=$PWD
+DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` + `static_analysis` exit 0
+(G4, E9 toolstate: shfmt 3.12.0 + shellcheck 0.10.0 in ~/.local/bin). AC
+receipts live at E19. Post-push PR #343 checks run 51131987520: ubuntu
+Format/Build/Lint/Static analysis/Tests pass; macOS cancelled by capacity →
+rerun issued (E22). Runner at ce8db09: `phase-lint` PASS 4/4 (fingerprint
+0c38152d…) · `unit-route 01` next P4 · `unit-doc 01-rust-tooling validate`
+ok · `scaffold-contract` SCAFFOLD OK.
 
 Environment notes:
 - Repo gate needs `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles` and
   shfmt+shellcheck on PATH (provisioned in ~/.local/bin; toolstate).
+- cargo commands run from `rust/` (workspace manifest), repo gate from root.
 - `runner <sub>` in pi sessions = codemode `agentic_workflow_run` with
   `{subcommand, args[]}` (bare `args` string is rejected by validation). The
   bunx-published package (5.0.x) lacks the `lane` family — do not switch the
@@ -60,9 +79,13 @@ Environment notes:
   cosmetic; packet + dispatch_relay carry leg identity.
 - Obligation ledger statuses use the closed vocabulary (`verified`); the
   plan-done guard rejects free-form wording like `done — E…`.
+- `gh` CLI emits verbose hint blocks on many calls; they are noise, not
+  errors — check exit codes and JSON payloads.
 
-Evidence: docs/features/01-rust-tooling/SPEC.md `## Log` lines P4, E16-E20
-(plus leg-1 E5-E11, leg-2 E12-E15, L2); A2 correction in decisions.md.
+Evidence: docs/features/01-rust-tooling/SPEC.md `## Log` lines P1-P5, E1-E22,
+G1-G4, L1/L2 (PR receipts: P5, E21, E22, G4; references carry the #343 link);
+A2 correction in decisions.md.
 
-Review: pending (final review after P4 per relay-runner budget)
+Review: pending (coherence-review leg is next; final-review budget: 0 of 3
+attempts used)
 Blockers: none

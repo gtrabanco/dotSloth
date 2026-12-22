@@ -75,3 +75,42 @@
   the plan-done guard, flipped to the closed `verified` vocabulary instead).
 - Next: relay handoff leg 4 dispatched (P4 = PR against main with
   `Closes #236`).
+
+## Leg 4 — P4 (push, PR #343 against main with `Closes #236`, gate receipt)
+
+- 2026-12-22 — Slice chosen: SPEC P4, the last task row (`unit-route 01`
+  next P4; O3 the one remaining obligation, status `planned`). All ACs were
+  re-verified green before any forge action (E21) so the PR lands with every
+  receipt fresh.
+- 2026-12-22 — Reality check: `origin/main` (f01a6ec) == merge-base, so the
+  24-commit branch is cleanly mergeable; no PR existed for the head; `gh`
+  authenticated as gtrabanco.
+- 2026-12-22 — Branch pushed (`git push -u origin feat/01-rust-tooling`, HEAD
+  1934097 → origin). PR #343 opened against `main`: title
+  `feat(01-rust-tooling): Rust CLI tooling workspace — docparser (Closes
+  #236)`; body written to a mktemp Markdown file, passed via `--body-file`
+  (never shell-escaped), rendered body verified after creation — signature
+  line present, `Closes #236` verbatim, AC receipt table E to G. Body discloses
+  honestly: #236 was closed by the owner 2026-07-08 (referencing commits
+  29f8d77/6aeaceb), so the auto-close keyword is inert; kept verbatim per the
+  P4 task. No merge performed — repo hard rule: merging requires explicit
+  human permission.
+- 2026-12-22 — CI receipt, run 51131987520 attempt 1: ubuntu matrix 5/5 pass
+  (Format 12 s, Lint 22 s, Static analysis 10 s, Build 50 s, Tests 28 s);
+  macOS jobs completed/cancelled at 15 m — check-run annotations: "The job
+  was not acquired by Runner of type hosted even after multiple attempts" and
+  notice "Due to capacity constraints, jobs targeting macOS arm64 runners may
+  experience longer queue times" → hosted-runner capacity, not code. Diagnosed
+  before recording; `gh run rerun 51131987520 --failed` issued; macOS jobs
+  re-queued at leg end. `mergeable=MERGEABLE` throughout; mergeState BLOCKED
+  pending re-queued checks only.
+- 2026-12-22 — Repo verification gate re-run at the spec-evidence commit
+  (G4): `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` ·
+  exit 0 · `./scripts/core/static_analysis` · exit 0 (E9 toolstate).
+- 2026-12-22 — Runner validators still pending this leg (battery same as
+  E20; run after the record commit along with phase-ratchet if accepted).
+- Commits: 7e35a53 (SPEC evidence P5/E21/E22/G4, O3 → verified, #343 link in
+  References) and the leg-record commit carrying this log + baton. Forge:
+  pushed branch, PR #343 created, one `rerun --failed`.
+- Next: relay handoff leg 5 dispatched — CI verdict + coherence review;
+  merging #343 stays with the owner.
