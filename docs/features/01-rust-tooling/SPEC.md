@@ -423,14 +423,42 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   receipt): `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles
   ./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis` · exit 0
   (E9 toolstate: shfmt 3.12.0, shellcheck 0.10.0).
+- **P6** — 2026-12-22, relay leg 5 / coherence review (attempt 1 of 3):
+  whole-relay final review vs charter + CLAUDE.md at 762e314 — approval
+  withheld on F1+F2 (docs-coherence, fix-now, route fix-now), both persisted
+  in `review-findings.md`; D2 governance finding recorded as D3
+  (decision-required, owner, non-blocking). Corrections land in a separate
+  correction leg; post-correction review = attempt 2. Full evidence: E23, E24.
+- **E23** — 2026-12-22, ac-hash integrity re-check leg 5: sha256 over the
+  `## Acceptance criteria` section (content-after-header → next-header−2 +
+  "\n\n", the E4 recipe) · computed cfbbfa97073fc18116e20a0ced93625370120b56028eaaaf3a3c313648042843
+  == declared frontmatter hash · AC text byte-identical to the E4 commit
+  (cd5422e). Reviewer's first naive section slice mismatched — recipe
+  reproduced before any evidence claim, no AC change ever occurred.
+- **E24** — 2026-12-22, coherence battery at 762e314 (review receipts):
+  `cargo build --release` exit 0 · `docparser parse --help` exit 0 · unknown
+  top-level flag exit 2 · fixture `test_performance` → pattern 2 exit 0 ·
+  `--bogusflag` → no_match exit 1 · `cargo test` 50/50 · repo gate lint +
+  static_analysis exit 0 (E9 env) · `cargo fmt --check` + `cargo clippy
+  --all-targets -- -D warnings` exit 0 · README examples reproduce verbatim
+  (`-v -v` → `{"--version":2,"-v":2}`, `-- -h` passthrough, empty-argv
+  optional-only) · non-goals diff-scan: 0 files under `.github/`, `scripts/`,
+  `shell/`, `bin/` · no AI stamps in branch commits · runner: `phase-lint`
+  PASS 4/4 (fingerprint 0c38152d…, unchanged) · `unit-doc 01-rust-tooling
+  validate` ok, no violations · `scaffold-contract` SCAFFOLD OK · `unit-route
+  01` exit 1: all phases recorded, status in-progress — correct refusal
+  pre-merge. CI receipts: PR #343 runs 51131987520 + 51139615706 — ubuntu
+  matrix 5/5 pass; macOS hosted-runner capacity (cancelled run 1 / queued run
+  2), environment not code; PR MERGEABLE.
 
 ## Next
 
-Tasks P1-P4 all landed — PR #343 open (Log P5/E21/E22/G4). Remaining: PR CI
-verdict (macOS jobs re-queued after hosted-runner capacity cancellations) and
-the relay coherence-review leg. Relay seam already answered (legs); this
-file's `## Next` stays a vestige pointer — superseded by the relay baton
-(`.agentic-workflow/relays/01-rust-tooling/status.md`).
+Tasks P1-P4 all landed; PR #343 open. Coherence review attempt 1 complete
+(P6/E23/E24): approval withheld on F1+F2 (`review-findings.md` — fix-now,
+next leg folds them); CI verdict: ubuntu matrix green, macOS hosted-capacity
+environment pattern (E22, E24); merging #343 stays the owner's call (repo
+hard rule). This file's `## Next` stays a vestige pointer — superseded by the
+relay baton (`.agentic-workflow/relays/01-rust-tooling/status.md`).
 
 ## References
 

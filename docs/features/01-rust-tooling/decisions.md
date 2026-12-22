@@ -27,6 +27,15 @@ prose stays out of its grammar.
   land consumers (02/03). The retirements (docopts recipe, install legs,
   IGNORE_DOCOPT handling) are recorded in SPEC `## Future cost` as bindings on
   02/03.
+- **D3** (2026-12-22, review leg 5, decision-required — recorded for owner,
+  non-blocking) — Two roadmap files both claim "The single source of truth":
+  `docs/ROADMAP.md` (added by this unit; read by the runner's unit-route pin
+  and updated with rows 01-03) and `docs/features/ROADMAP.md` (pre-existing on
+  main, last touched 2026-08-20, named by CLAUDE.md discovery). Governance —
+  consolidate on `docs/ROADMAP.md` vs regenerate the legacy file — is
+  repo-wide, outside unit 01's scope. `audit-docs` will keep flagging drift
+  while both persist. Unit 01's in-scope duty (rows 01-03 consistency) is
+  tracked as finding F1 in `review-findings.md`.
 
 ## Ask history
 
