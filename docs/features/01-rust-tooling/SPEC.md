@@ -305,6 +305,14 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 - **G2** — 2026-12-22, `runner needs-input docs/features/01-rust-tooling` · exit 0 · open-questions@1 Pending: none.
 - **G3** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, read-set SPEC.md.
 - **P1** — 2026-12-22 06:20-06:40, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db, cd5422e, 102e48f.
+- **P2** — 2026-12-22 15:30-16:04 (UTC), relay leg 1 / phase P1: `rust/` workspace + `docparser` crate, 7 verbatim fixtures, parser+matcher tests-first (red b7ed249) then green (61e930f); roadmap rows 01-03 verified against #236/#237/#238 (E10). Tests-first disclosure: 6 render-expectation strings in `parse_tests.rs` were corrected after red runs — each contradicted the verbatim fixture's docopt semantics ([x | y] groups are either-or, not two flags) or the test's own `pattern_texts` render map (repeat positionals render `<name>...`, literals render `prog:<name>`); no assertion was weakened; authority: fixtures copied verbatim from `scripts/`, `bin/`.
+- **E5** — 2026-12-22, `cargo test` (workspace, scaffold commit b7ed249) · exit 101 — red: 14 compile errors (API absent), tests-first proof · discriminated-at: b7ed249, restored green at 61e930f.
+- **E6** — 2026-12-22, `cargo test` · exit 0 · 29 passed (17 matcher_tests, 12 parse_tests); mutated red run recorded at 61e930f (`unknown_top_level_flag_gives_unknown_flag_error` FAILED — 16 passed / 1 failed, exit 101) then restored green, same commit.
+- **E7** — 2026-12-22, `cargo build --release` · exit 0 (11.65 s) · `target/release/docparser` present; `--help` run exits 0 (full CLI surface is P2 per AC2/AC3).
+- **E8** — 2026-12-22, `cargo clippy -- -D warnings` · exit 0 · `cargo fmt --check` · exit 0 (workspace).
+- **E9** — 2026-12-22, repo gate `./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis` · exit 0 (env `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles`; shfmt 3.12.0 + shellcheck 0.10.0 provisioned in `~/.local/bin` for the run — toolstate, not tree).
+- **E10** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, next P2 (fingerprint a6f877e0…).
+- **E11** — 2026-12-22, dependency pin receipt (assumption A2): clap 4.6.10 (std/help/error-context/usage), serde 1.0.230 (derive), serde_json 1.0.157, edition 2024, resolver 3 — workspace `rust/Cargo.toml`.
 
 ## Next
 
