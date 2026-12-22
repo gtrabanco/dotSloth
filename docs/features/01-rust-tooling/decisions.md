@@ -36,6 +36,20 @@ prose stays out of its grammar.
   repo-wide, outside unit 01's scope. `audit-docs` will keep flagging drift
   while both persist. Unit 01's in-scope duty (rows 01-03 consistency) is
   tracked as finding F1 in `review-findings.md`.
+- **D4** (2026-12-22, correction leg 6) — F2 dispositioned `refuted` at
+  fold step 0 (wrong citation, FOLD_PROCESS 0.4): the cited stale form
+  never existed in `docs/ROADMAP.md` history (single row variant, PR link
+  in the Status cell = prescribed end-state; line 45 is `## Conventions`);
+  probable misread source = the Routes snapshot strip in
+  `docs/workflow/REPOSITORY_STATE.md:131-135`. `REPOSITORY_STATE.md` was
+  deliberately NOT touched: discovery facts stay frozen and the snapshot
+  honestly mirrors `docs/fix/README.md`; unit 01 in-scope duty is the
+  consolidated index + the legacy file (fix-now F1, folded 191bbc5).
+  Classification of F2 untouched. Also recorded: `runner unit-doc validate`
+  (canary 20261222.2) reports `ok:false — Half-migrated section: Objective`
+  at HEAD and at reviewed head 762e314 (pre-existing; leg-5 records say
+  validate ok — canary-skew suspect). Left to review attempt 2 to classify;
+  the fold never fixes un-queued items.
 
 ## Ask history
 
