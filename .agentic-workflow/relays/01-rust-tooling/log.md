@@ -30,3 +30,48 @@
 - 2026-12-22 — Runner validators (E15): `phase-lint` PASS 4/4 (fingerprint 0c38152d…) · `unit-route 01` next P3 · `scaffold-contract` SCAFFOLD OK. Note: bunx-published agentic-workflow (5.0.0/5.0.3) lacks the `lane` family — runner calls go through the session's codemode `agentic_workflow_*` tools, which resolve the pinned runner.
 - Commits: 3845b10, 2572bcd, 82e26a6 (docs: SPEC Log P3/E12-E15 + decisions A2 correction). Cargo.lock unchanged.
 - Next: relay handoff leg 3 dispatched.
+
+## Leg 3 — P3 (hardening: degenerate blocks + repeated flags; `rust/README.md`)
+
+- 2026-12-22 — Slice chosen: SPEC P3 (renumbered cut — hardening + README), the
+  only remaining pre-PR gap (`unit-route 01` next P4; `rust/README.md` absent).
+- 2026-12-22 — Tests FIRST (red commit e2ae5a4): `tests/hardening_tests.rs`
+  (10 tests): 5 degenerate-block rejections (program mismatch between usage
+  lines → new `ParseError::ProgramMismatch`; pattern without program token →
+  `NoProgramToken`; unbalanced bracket, lone `...`, multi-element repeated
+  group `[−f foo]...` → `UnhandledConstruct`) + binding-contract pins (repeated
+  value flag keeps last value under all three keys) + CLI hardening (`-f`
+  short spelling; repeated flag binds count; degenerate block → `parse_error`
+  exit 2; empty argv vs all-required-flags block → `no_match` exit 1). Red:
+  `cargo test` compile error E0599 (`ProgramMismatch` absent) — tests-first
+  proof.
+- 2026-12-22 — Green commit 185f4b1: parser `ProgramMismatch` variant +
+  program-consistency loop replacing first-pattern extraction; `append_plain`
+  rejects bare `...`; new `take_group_repeat` handles `[-v]...` /
+  `(-v | -q)...` ellipsis-after-group as a repeating flag group (single-flag
+  branches only — anything else stays `UnhandledConstruct`). Finding en route:
+  `repeated_flag_lands_in_the_repeated_key` regressed — the old parser
+  smuggled the dangling `...` of `[-v]...` into a fake `Program("...")`
+  element it never noticed; fixed to the model's `Group.repeat` field (no
+  assertion weakened; semantics corrected to the fixture grammar). All gates
+  green: `cargo test` 50/50 (11 cli + 10 hardening + 17 matcher + 12 parse),
+  fmt/clippy/release clean (E17/E18).
+- 2026-12-22 — `rust/README.md` (docs commit 9a84e7e): build/test steps;
+  `docparser parse` contract documented 1:1 from `src/main.rs` — synopsis,
+  reserved options vs `[ARGS]` pass-through (`--` for literal `-h`), binding
+  policy (vocabulary, aliases, value flags last-wins, repeat counts,
+  first-match-wins, strict adjacency), output/exit-code table (0/1/2, JSON
+  shapes, clap diagnostics on misuse), examples, typed parser/matcher errors;
+  library-use snippet for units 02/03. Link typo fixed in-file (#238). Tier:
+  passive (readback).
+- 2026-12-22 — Runner validators (E20): `phase-lint` PASS 4/4 (fingerprint
+  0c38152d…, unchanged) · `unit-route 01` → next P4 · `scaffold-contract`
+  SCAFFOLD OK · `unit-doc 01-rust-tooling validate` ok, no violations · repo
+  gate lint + static_analysis exit 0 (E9 env). AC receipts re-run on the
+  release binary (E19), NFR perf 0.004 s ≤ 50 ms.
+- Commits: e2ae5a4 (red), 185f4b1 (green), 9a84e7e (README), ce8db09 (SPEC
+  evidence: P4 log line, E16-E20, obligations O1/O2/O4 → verified; ledger
+  first edit attempt used unledgered status wording `done — E…`, rejected by
+  the plan-done guard, flipped to the closed `verified` vocabulary instead).
+- Next: relay handoff leg 4 dispatched (P4 = PR against main with
+  `Closes #236`).
