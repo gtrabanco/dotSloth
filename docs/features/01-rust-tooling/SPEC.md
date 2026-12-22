@@ -312,7 +312,16 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 - **G2** — 2026-12-22, `runner needs-input docs/features/01-rust-tooling` · exit 0 · open-questions@1 Pending: none.
 - **G3** — 2026-12-22, `runner unit-route 01` · exit 0 · route=execute, status=in-progress, read-set SPEC.md.
 - **P1** — 2026-12-22 06:20-06:40, lane open: worktree+branch, index consolidation (docs/ROADMAP.md with corrected issue links #236/#237/#238), unit doc + ledgers · 3766b12, 4e58b49, 78671db, cd5422e, 102e48f.
-- **P2** — 2026-12-22 15:30-16:04 (UTC), relay leg 1 / phase P1: `rust/` workspace + `docparser` crate, 7 verbatim fixtures, parser+matcher tests-first (red b7ed249) then green (61e930f); roadmap rows 01-03 verified against #236/#237/#238 (E10). Tests-first disclosure: 6 render-expectation strings in `parse_tests.rs` were corrected after red runs — each contradicted the verbatim fixture's docopt semantics ([x | y] groups are either-or, not two flags) or the test's own `pattern_texts` render map (repeat positionals render `<name>...`, literals render `prog:<name>`); no assertion was weakened; authority: fixtures copied verbatim from `scripts/`, `bin/`.
+- **P2** — 2026-12-22 15:30-16:04 (UTC), relay leg 1 / phase P1 (renumbered
+  P1-P3 by the L2 repair; single-bullet per phase): `rust/` workspace +
+  `docparser` crate, 7 verbatim fixtures, parser+matcher tests-first
+  (red b7ed249) then green (61e930f); roadmap rows 01-03 verified against
+  #236/#237/#238 (E10). Tests-first disclosure: 6 render-expectation strings in
+  `parse_tests.rs` were corrected after red runs — each contradicted the
+  verbatim fixture's docopt semantics ([x | y] groups are either-or, not two
+  flags) or the test's own `pattern_texts` render map (repeat positionals
+  render `<name>...`, literals render `prog:<name>`); no assertion was
+  weakened; authority: fixtures copied verbatim from `scripts/`, `bin/`.
 - **L2** — 2026-12-22, leg-1 repair: `## Tasks` renumbered from P1/P1/P2/P2/P2 to
   P1-P4 (unit-doc grammar box-3: one bullet per phase number); Activities folded:
   roadmap-row fix merged into P1, PR task kept as P4 with its gate validator,
