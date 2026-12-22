@@ -264,7 +264,7 @@ triage paste as the historical record.)
 |---|---|---|---|---|---|---|---|---|
 | O1 | SPEC AC1 | clean-checkout build produces working binary | P1 | scaffold task | lane | `cargo build --release` exit 0 | E line + digest | verified |
 | O2 | SPEC AC3 | matched argv yields JSON match; bogus argv yields exit-1 no_match | P2 | CLI surface | lane | fixture commands in AC3 | E line + digest | verified |
-| O3 | SPEC AC5 | repository verification gate stays green | P4 | PR task | lane | gate exit 0 | G line | planned |
+| O3 | SPEC AC5 | repository verification gate stays green | P4 | PR task | lane | gate exit 0 | G line | verified |
 | O4 | SPEC AC6 | fmt+clippy clean | P3 | hardening | lane | `cargo fmt --check` · `cargo clippy -- -D warnings` exit 0 | G lines | verified |
 
 ## Triaged steps
@@ -397,17 +397,46 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   PASS (4/4, fingerprint 0c38152d…, unchanged) · `unit-route 01` → next P4
   (fingerprint 4cc05ea1…) · `scaffold-contract` SCAFFOLD OK · `ceremony tier
   classify --paths rust/README.md` → passive (readback).
+- **P5** — 2026-12-22 19:35-20:30 (UTC), relay leg 4 / phase P4 (PR task):
+  branch `feat/01-rust-tooling` pushed to origin (HEAD 1934097) and PR #343
+  opened against `main` with `Closes #236` —
+  https://github.com/gtrabanco/dotSloth/pull/343 (base `main`, mergeable,
+  24 commits, 10 files / +1135 −26 at open). PR body written via
+  `--body-file`, rendered body verified after creation (signature line,
+  `Closes #236`, AC receipt table). Body notes: #236 was closed by the owner
+  2026-07-08 (referencing commits 29f8d77, 6aeaceb), so the auto-close keyword
+  is inert — kept verbatim per the P4 task and repo convention. No merge:
+  repo hard rule — merging requires explicit human permission.
+- **E21** — 2026-12-22, pre-PR acceptance re-run at 1934097: `cargo test` ·
+  exit 0 · 50/50 (11 cli, 10 hardening, 17 matcher, 12 parse) · `cargo fmt
+  --check` · exit 0 · `cargo clippy --all-targets -- -D warnings` · exit 0 ·
+  `cargo build --release` · exit 0.
+- **E22** — 2026-12-22, PR #343 checks, run 51131987520 first attempt: ubuntu
+  matrix 5/5 pass (Format, Build, Lint, Static analysis, Tests); macOS 3 jobs
+  completed/**cancelled** (not failed) after failed runner acquisition —
+  annotation "The job was not acquired by Runner of type hosted even after
+  multiple attempts" + notice "Due to capacity constraints, jobs targeting
+  macOS arm64 runners may experience longer queue times" → environment, not
+  code. `gh run rerun --failed` issued same hour; macOS jobs re-queued.
+  `mergeable=MERGEABLE`; mergeState BLOCKED pending re-queued checks only.
+- **G4** — 2026-12-22, repo verification gate at 1934097 (P4 validator, O3
+  receipt): `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles
+  ./scripts/core/lint` · exit 0 · `./scripts/core/static_analysis` · exit 0
+  (E9 toolstate: shfmt 3.12.0, shellcheck 0.10.0).
 
 ## Next
 
-Phase P4 (PR against main) remains; then the relay's coherence-review leg.
-Relay seam already answered (legs); this file's `## Next` is stale vestige
-from lane open — superseded by the relay baton
+Tasks P1-P4 all landed — PR #343 open (Log P5/E21/E22/G4). Remaining: PR CI
+verdict (macOS jobs re-queued after hosted-runner capacity cancellations) and
+the relay coherence-review leg. Relay seam already answered (legs); this
+file's `## Next` stays a vestige pointer — superseded by the relay baton
 (`.agentic-workflow/relays/01-rust-tooling/status.md`).
 
 ## References
 
 - [#236 — [Feature] Migrar docpars/docopts a tooling propio en Rust](https://github.com/gtrabanco/dotSloth/issues/236) · Closes #236 at PR time
+- PR [#343](https://github.com/gtrabanco/dotSloth/pull/343) — this unit's PR
+  against `main` (`Closes #236`, inert keyword — issue closed 2026-07-08)
 - [#237](https://github.com/gtrabanco/dotSloth/issues/237), [#238](https://github.com/gtrabanco/dotSloth/issues/238) — consumer units
 - `docs/ROADMAP.md` § Features rows 01-03 · `docs/features/SHIP_DECISIONS.md` (deferral rationale) · `docs/LOGS.md` fm0 2026-12-22 (stack verdict)
 - `scripts/core/src/docs.sh:83-107` — the parsing surface this unit targets
