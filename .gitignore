@@ -6,3 +6,13 @@ docs/features/.ship-run.log
 node_modules
 .env
 .agentic-workflow/gate/
+
+# git worktree metadata (worktree lives inside .git/; git cannot self-ignore)
+/HEAD
+/ORIG_HEAD
+/commondir
+/gitdir
+/index
+/index.lock
+/logs/
+/refs/
