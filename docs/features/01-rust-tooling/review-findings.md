@@ -98,3 +98,93 @@ emerges.
   the finding above; no cycle consumed, no diff exists).**
 - Class escalation (S1): checked — one folded row (F1, docs-coherence); F2
   was refuted at step 0, so no mechanism+axis pair remains to escalate.
+
+## Review record — attempt 2 (post-correction coherence review, relay leg 7, 2026-12-22)
+
+Fresh-context re-review per the leg-6 REPAIR-RECEIPT (`Branch:
+RE-REVIEW-REQUIRED (delta)`), baseline HEAD 4c29eca (fold 191bbc5 + record
+commits). Delta under re-review: corrected rows 01-03 + F2 refutation
+evidence; corrections were made by leg 6, so this leg reviews as an
+independent reviewer and does not edit delivery surfaces.
+
+### Delta verification
+
+- **F1 (fold 191bbc5) — verified.** Independently reproduced as the fresh
+  reviewer: `git diff --word-diff=plain 762e314 191bbc5 --
+  docs/features/ROADMAP.md` deltas confined to rows 01-03 (`planned` →
+  `in-progress` on row 01, [#203]→[#236], [#206]→[#237], [#208]→[#238], PR
+  links #204/#205/#207 removed); rows 04-12 and the governance prose
+  byte-untouched. Corrected cells byte-match `docs/ROADMAP.md` rows 11-13 (the
+  corrected consolidated index). Stale-form sweep: 0 survivors of old PR/issue
+  links #203-#208 in the legacy file. `folded: yes` tick landed in the same
+  commit. Record commits after the fold (4c082f1, 4c29eca) touch only the
+  relay packet and SPEC log lines — no delivery surface.
+- **F2 (refuted step-0) — refutation upheld at HEAD.** Row 268 sits at
+  `docs/ROADMAP.md:28` with `done · [#324]` in the **Status** cell and `—` in
+  Depends on — exactly the end-state the finding prescribes; `:45` is a
+  `## Conventions` bullet; `git log --all -p --follow -- docs/ROADMAP.md`
+  carries exactly one row-268 variant across all history. Probable misread
+  source located: the snapshot strips in `docs/workflow/REPOSITORY_STATE.md`
+  (features strip ~131-135; the fix-268 strip at ~140) carry status-linked
+  cells that reproduce the reviewer's column confusion when read against
+  ROADMAP.md's live subheaders. Line cite drift only; disposition unchanged.
+
+### Evidence corrections to the leg-6 claim table (conclusion unchanged)
+
+- Claim-table row "only rows 01-03 changed" recorded `git diff --numstat
+  762e314 191bbc5 -- docs/features/ROADMAP.md` = `2  2`; the command reads
+  `3  3` — three changed rows, 01/02/03, the only value coherent with the
+  claim and the same confinement conclusion. Transcription error in the leg-6
+  receipt; the fold itself was re-verified correct.
+- `runner unit-doc validate` (canary 5.1.0-canary.20261222.2) exits 0 while
+  reporting `ok:false` — exit code and verdict disagree (validator skew)
+  recorded for the D4 item below.
+
+### D4 classification (attempt 2, per leg-6 handoff)
+
+Both D4 items classify **informational, non-blocking — owner scope, not
+queued here**:
+
+1. **REPOSITORY_STATE Routes-snapshot observation** — misread-source
+   hypothesis confirmed (see delta verification). The frozen discovery file
+   stays untouched (frozen facts, D4). Owner scope if the double-strip
+   confusion recurs in future reviews.
+2. **`runner unit-doc validate` `ok:false — Half-migrated section: Objective`
+   ** — reproduced at HEAD and at the reviewed head 762e314 (`## Objective` at
+   line 56 in both; `_TEMPLATE/SPEC.md` shapes carry `## Goal`). Pre-existing
+   since lane open: the same doc validated ok on the runner the legs 3-4
+   receipts used, and the current canary added the stricter shape rule (with
+   the exit-code/verdict mismatch noted above). The shape authorities that
+   bind this relay are green: `scaffold-contract authoring` = SCAFFOLD OK,
+   `phase-lint` PASS 4/4 (fingerprint 0c38152d… unchanged). Renaming the
+   section now would churn the reviewed evidence chain at close-out for zero
+   charter value; reshape/validator fix belongs to the owner's runner-canary
+   migration.
+
+### Whole-relay battery at HEAD 4c29eca (E26)
+
+AC1 `cargo build --release` exit 0 · AC2 `parse --help` exit 0, unknown
+subcommand exit 2 · AC3 fixture `test_performance` → `{"bindings":{},
+"matched":"pattern 2","ok":true,"pattern_index":2}` exit 0, `--bogusflag` →
+`no_match` exit 1 · AC4 `cargo test` 50/50 (11 cli + 10 hardening + 17
+matcher + 12 parse) · AC5 repo gate `./scripts/core/lint` +
+`./scripts/core/static_analysis` exit 0 (E9 env) · AC6 `cargo fmt --check`
++ `cargo clippy --all-targets -- -D warnings` exit 0 · ac-hash cfbbfa97…
+reproduces at HEAD and at the freeze commit (recipe reproduced before
+verdict; AC rows byte-identical cd5422e→HEAD) · code surface byte-unchanged
+since 1934097 (E24 battery stands) · non-goals: 0 files under `.github/`,
+`scripts/`, `shell/`, `bin/` · commit hygiene clean (no AI stamps) ·
+runners: phase-lint PASS 4/4 fp 0c38152d…, scaffold-contract SCAFFOLD OK,
+unit-route correctly refuses close-out while row 01 is `in-progress`
+pre-merge · CI: ubuntu matrix 5/5 success in every completed run (incl.
+51185851845 @ cede2a9 — its run-level "failure" is the macOS ×3
+hosted-capacity cancellation, E22 pattern); PR #343 MERGEABLE, BLOCKED only
+by queued doc-push runs.
+
+## Verdict (attempt 2)
+
+**APPROVED** — no concrete, evidence-backed in-scope blocker remains: F1
+folded and verified, F2 refutation upheld, D4 items informational. Review
+budget closed at 2 of 3 (no attempt 3). Relay close-out: roadmap row 01 stays
+`in-progress` until #343 merges; merging is the owner's call (repo hard rule
+— no merge without explicit human permission).

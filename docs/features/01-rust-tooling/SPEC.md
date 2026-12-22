@@ -468,15 +468,37 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
   (missing-config quoted) · claim-evidence C1-C5 all ✓ (verbatim rows, 0
   stale-form survivors, rows 04-12 untouched, uniform 6-cell structure,
   word-diff deltas confined to rows 01-03).
+- **P7** — 2026-12-22, relay leg 7 / coherence review attempt 2 of 3
+  (post-correction re-review, fresh context per the leg-6 REPAIR-RECEIPT
+  `RE-REVIEW-REQUIRED`): fold 191bbc5 verified independently — word-diff
+  deltas confined to rows 01-03, corrected cells byte-match `docs/ROADMAP.md`
+  rows 11-13, 0 stale-link survivors; F2 refutation upheld at HEAD (row 268
+  Status cell, `:45` Conventions bullet, single-variant history); D4 items
+  classified informational/non-blocking (owner scope); evidence correction
+  recorded (leg-6 numstat `2 2` actually reads `3 3` — same confinement
+  conclusion). Verdict **APPROVED** — review budget closed at 2 of 3. Full
+  record: `review-findings.md` attempt-2 section.
+- **E26** — 2026-12-22, attempt-2 whole-relay battery at HEAD 4c29eca:
+  AC1-AC6 all green (release build; `--help` 0/unknown flag 2; fixture match
+  pattern 2 exit 0; `--bogusflag` no_match exit 1; `cargo test` 50/50; repo
+  gate lint + static_analysis exit 0 (E9 env); fmt + clippy -D warnings
+  exit 0) · ac-hash reproduces at HEAD and freeze commit, AC rows byte-
+  identical cd5422e→HEAD · code surface unchanged since 1934097 · non-goals
+  diff-scan clean · phase-lint PASS 4/4 fp 0c38152d… · scaffold-contract
+  SCAFFOLD OK · CI ubuntu 5/5 across completed runs, macOS hosted-capacity
+  cancellations (E22 pattern); PR #343 MERGEABLE (BLOCKED by queued runs
+  only).
 
 ## Next
 
-Tasks P1-P4 all landed; PR #343 open. Coherence review attempt 1 complete
-(P6/E23/E24): approval withheld on F1+F2 (`review-findings.md` — fix-now,
-next leg folds them); CI verdict: ubuntu matrix green, macOS hosted-capacity
-environment pattern (E22, E24); merging #343 stays the owner's call (repo
-hard rule). This file's `## Next` stays a vestige pointer — superseded by the
-relay baton (`.agentic-workflow/relays/01-rust-tooling/status.md`).
+Review closed: coherence review APPROVED at attempt 2 of 3 (P7/E26,
+`review-findings.md` attempt-2 record) — F1 folded/verified 191bbc5, F2
+refuted with evidence upheld, D4 items informational (owner scope). Nothing
+remains in relay scope: PR #343 awaits the owner's explicit merge decision
+(repo hard rule); roadmap row 01 settles to `done` at merge, not before
+(unit-route confirms). This file's `## Next` stays a vestige pointer —
+superseded by the relay baton
+(`.agentic-workflow/relays/01-rust-tooling/status.md`).
 
 ## References
 

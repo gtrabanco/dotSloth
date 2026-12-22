@@ -50,6 +50,18 @@ prose stays out of its grammar.
   at HEAD and at reviewed head 762e314 (pre-existing; leg-5 records say
   validate ok — canary-skew suspect). Left to review attempt 2 to classify;
   the fold never fixes un-queued items.
+- **D5** (2026-12-22, review leg 7 / attempt 2) — Both D4 items classified
+  informational, non-blocking, owner scope: (1) REPOSITORY_STATE snapshot
+  strips confirmed as F2's misread source (frozen file stays untouched, per
+  D4); (2) `runner unit-doc validate` `ok:false — Half-migrated section:
+  Objective` is pre-existing (`## Objective` since lane open; template shape
+  uses `## Goal`) — the binding shape authorities stay green (phase-lint PASS
+  4/4 fp 0c38152d…, scaffold-contract SCAFFOLD OK), and the canary validator
+  (5.1.0-canary.20261222.2) exits 0 while reporting ok:false (exit-code/verdict
+  skew). Rename-at-close-out rejected: churns the reviewed evidence chain for
+  zero charter value; reshape belongs to the owner's runner-canary migration.
+  Verdict APPROVED at attempt 2 of 3 — no attempt 3 (receipt:
+  `review-findings.md` attempt-2 record; battery E26 in SPEC Log).
 
 ## Ask history
 
