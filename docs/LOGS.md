@@ -118,3 +118,13 @@ or "tidy" past entries — they're a record.
   4. Tasks cut repair (SPEC L2): phase-lint blocked on duplicate unit-doc phase bullets from lane open; renumbered to one bullet per phase, validators and S-links preserved, no AC text changed (ac-hash verified byte-identical `cfbbfa97…`).
   5. shfmt 3.12.0 + shellcheck 0.10.0 provisioned in `~/.local/bin` for repo gate runs (toolstate, PATH-dependent; SPEC E9 documents it for legs needing the gate receipt).
 - **Next:** Relay leg 5 (coherence review) continues as its own session: fresh-context final review of the whole relay result against the charter (final-review budget 0 of 3 used, recorded in the baton). PR #343 is OPEN, not merged; CI verdict pending. After review approval: run the repo gate receipt on the branch tip (needs shfmt/shellcheck on PATH), then audit-pr; human merge permission required before any merge (project hard rule; the agent must not merge).
+
+## 2026-12-22T18:59:21Z — feat/01-rust-tooling — narrative
+- **Commits:** 31 (`5bf4624b…82896a40`)
+- **Files:** 32 files
+- **Summary:** Session-close bookkeeping for the 01-rust-tooling relay after leg 4: last dangling turn-length log entries collapsed to one narrative per session, .gitignore now ignores pi toolstate (session markers, .pi/.telemetry, daemon fetch head) leaving only .serena/project.yml drift dirty. Reality check in the same pass: PR #343 is OPEN and MERGEABLE per `gh pr view 343`; CI runs on the branch are queued with one earlier run completed/failure — so the OPEN+MERGEABLE state stands but CI is NOT green yet, and leg 5 (coherence review) must not proceed on a green-CI assumption.
+- **Decisions:**
+  1. Session-log hygiene: repeated auto entries for the same relay session were superseded by one narrative entry carrying the whole leg 1-4 cut; the journal is append-only, supersession via the writer's `--supersedes` recipe rather than edits.
+  2. Toolstate vs tree: pi session/telemetry artifacts are environment noise, not project content — ignored via `.gitignore` instead of being committed or repeatedly discarded.
+  3. Forge-verified status words: OPEN/MERGEABLE taken from `gh pr view 343 --json state,mergeable`; CI claimed only as queued/failure from `gh run list`, never guessed green.
+- **Next:** Relay leg 5 session (fresh context): read the baton at `.agentic-workflow/relays/01-rust-tooling/status.md`, verify PR #343 CI runs finished green (`gh run list --branch feat/01-rust-tooling`; investigate the earlier failure run 51137479508 first), then run the coherence review of the whole relay result against the charter. No merge without explicit human permission.
