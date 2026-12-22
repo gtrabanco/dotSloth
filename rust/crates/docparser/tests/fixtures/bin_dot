@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+#shellcheck disable=SC2128,SC2016
+
+set -euo pipefail
+
+##### Start of Homebrew Installation Patch #####
+# export HOMEBREW_SLOTH=true
+# export SLOTH_PATH="HOMEBREW_PREFIX/opt/dot"
+##### End of Hombrew Installation Patch #####
+
+# In Linux we can do this with readlink -f but will fail in macOS and BSD OS
+if [[ -z "${SLOTH_PATH:-${DOTLY_PATH:-}}" || ! -d "${SLOTH_PATH:-${DOTLY_PATH:-}}" ]]; then
+  if [[ -z "${SLOTH_PATH:-${DOTLY_PATH:-}}" ]] && ! command -vp realpath > /dev/null 2>&1; then
+    dot_path="${BASH_SOURCE}"
+    until [[ ! -L $dot_path ]]; do
+      dot_path="$(readlink "$dot_path")"
+    done
+
+    SLOTH_PATH="$(realpath "${dot_path//\/bin\/dot/}")"
+    DOTLY_PATH="$SLOTH_PATH"
+  fi
+
+  if [[ ! -d "${SLOTH_PATH:-}" || ! -x "${SLOTH_PATH}/bin/dot" ]]; then
+    echo "Error: Could not find the .Sloth source code."
+    exit 1
+  fi
+
+  if [[ -z "${DOTFILES_PATH:-}" && -d "${HOME}/.dotfiles/scripts" ]]; then
+    export DOTFILES_PATH="$HOME/.dotfiles"
+  fi
+  unset dot_path
+  export SLOTH_PATH DOTLY_PATH
+fi
+
+[[ -z "${SLOTH_PATH:-}" ]] && echo "Error: Could not find where the .Sloth is installed." && exit 1
+
+#shellcheck disable=SC1091
+. "${SLOTH_PATH:-}/scripts/core/src/_main.sh"
+
+##? Execute lazy scripts in your dotfiles
+##?
+##? Usage:
+##?    dot self-update
+##?    dot autoupdate
+##?    dot async-update
+##?    dot -h | --help
+##?    dot -v | --version
+##?    dot -l | --latest
+##?    dot --prefix
+##?    dot <context> <script> [<args>...]
+##?    dot <context>
+##?    dot
+##?
+##? Arguments:
+##?    context  Is the subfolder in "\`\${DOTFILES_PATH}/scripts\`" or
+##?             "\`\${SLOTH_PATH:-\${DOTLY_PATH:-}}/scripts\`"
+##?    script   Is the script in "\`\${DOTFILES_PATH}/scripts/<context>\`" or
+##?             "\`\${SLOTH_PATH:-\${DOTLY_PATH:-}}/scripts/<context>\`"
+##?
+##? Options:
+##?    -h --help           Gives help to the user.
+##?    -v --version        Show the .Sloth version.
+##?    -l --latest         Show the latest .Sloth version available from .Sloth releases
+##?                        in the GitHub repository.
+##?    --prefix            Prints the path to .Sloth.
+##?    self-update         Autoupdate .Sloth. If brew was used to install use brew
+##?                        to update.
+##?    update              Same as self-update.
+##?    async-update        Same as self-update but asynchronously.
+##?
+
+# This script help
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  docs::parse "$BASH_SOURCE" "$@"
+  exit
+
+# This script version
+elif [[ "${1:-}" == "-v" || "${1:-}" == "--version" ]]; then
+  echo ".Sloth $(sloth_update::get_current_version)"
+  exit
+
+# Latest available version of .Sloth
+elif [[ "${1:-}" == "-l" || "${1:-}" == "--latest" ]]; then
+  echo ".Sloth v$(sloth_update::get_latest_stable_version)"
+  exit
+
+# Self-update of .Sloth
+elif [[ "${1:-}" == "self-update" || "${1:-}" == "update" ]] && args::total_is 1 "$@"; then
+  "${SLOTH_PATH:-}/bin/dot" core update
+  exit
+
+# Autoupdate (Async update)
+elif [[ "${1:-}" == "async-update" ]] && args::total_is 1 "$@"; then
+  "${SLOTH_PATH:-}/bin/dot" core update --async
+  exit
+
+# Get PATH to .Sloth
+elif [[ "${1:-}" == "--prefix" ]] && args::total_is 1 "$@"; then
+  echo "${SLOTH_PATH:-}"
+  exit
+
+# Get Loader ready to use with
+elif [[ "${1:-}" == "shellenv" ]] && args::total_is 1 "$@"; then
+  "${SLOTH_PATH:-}/bin/dot" core loader shellenv
+  exit
+fi
+
+fzf_prompt() {
+  local fzf_scripts fzf_context fzf_script full_script script ctx scr args
+  ! command -v fzf > /dev/null 2>&1 && return 1
+
+  for full_script in $(printf "%s\n" "$@"); do
+    [[ ! -x "$full_script" ]] && continue
+    fzf_context="$(basename "$(dirname "$full_script")")"
+    fzf_script="$(basename "$full_script")"
+    fzf_scripts+=("${fzf_context} ${fzf_script}")
+  done
+
+  script="$(printf "%s\n" "${fzf_scripts[@]}" | files::fzf --sloth-core --preview 'dot::fzf_view_doc {}' --height 100%)"
+
+  # script is "context script" (space-separated); split into two args for dispatch
+  read -r ctx scr <<< "$script"
+  [[ -n "${scr:-}" ]] || {
+    output::error "No script selected."
+    exit 1
+  }
+
+  printf "%s %s" "$ctx" "$scr"
+  read -r args
+
+  if [[ -n "$args" ]]; then
+    "${SLOTH_PATH:-}/bin/dot" "$ctx" "$scr" "$args"
+  else
+    "${SLOTH_PATH:-}/bin/dot" "$ctx" "$scr"
+  fi
+}
+
+script_exist() {
+  [[ -x "${1}/scripts/${2}/${3}" ]]
+}
+
+if args::has_no_args "$@"; then
+  fzf_prompt "$(dot::list_scripts_path)"
+elif args::total_is 1 "$@"; then
+  fzf_prompt "$(dot::list_context_scripts "${1:-}")"
+else
+  context="${1:-}"
+  script="${2:-}"
+  firstarg="${3:-}"
+  #shellcheck disable=SC2034
+  SCRIPT_NAME="${SLOTH_SCRIPT_BASE_NAME} ${context} ${script}"
+
+  [[ $# -ge 2 ]] && shift 2
+
+  script_path=""
+  [[ -n "${DOTFILES_PATH:-}" ]] && script_exist "${DOTFILES_PATH}" "${context}" "${script}" && script_path="${DOTFILES_PATH}"
+  script_exist "${SLOTH_PATH:-}" "$context" "$script" && script_path="${SLOTH_PATH:-}"
+
+  if [[ -z "$script_path" ]]; then
+    output::error "The script <$context / $script> doesn't exist"
+    exit 1
+  fi
+
+  # Full path to the calling script
+  script_full_path="${script_path}/scripts/${context}/${script}"
+
+  # Automatic --help and --version
+  if [[ ! -x "$script_full_path" ]]; then
+    output::error "The script \`$script_full_path\` does not exists"
+    exit 1
+  elif [[ "$firstarg" == "-h" || "$firstarg" == "--help" ]]; then
+    docs::parse "${script_full_path}" "--help"
+    exit
+  elif [[ "$firstarg" == "-v" || "$firstarg" == "--version" ]]; then
+    docs::parse "${script_full_path}" "--version"
+    exit
+  fi
+
+  # If old version call the script, else source it
+  if
+    grep -q "FORCE_LEGACY_EXECUTION" "${script_full_path}" ||
+      grep -q "^docs::parse$" "${script_full_path}" ||
+      grep -q "^docs::parse " "${script_full_path}" ||
+      grep -q "/scripts/core/_main.sh" "${script_full_path}" ||
+      grep -q "/scripts/core/src/_main.sh" "${script_full_path}" ||
+      grep -q "/scripts/self/_main.sh" "${script_full_path}" ||
+      grep -q "/scripts/self/src/_main.sh" "${script_full_path}"
+  then
+    #shellcheck disable=SC2098,SC2097
+    SLOTH_PATH="$SLOTH_PATH" DOTLY_PATH="${SLOTH_PATH:-}" DOTFILES_PATH="${DOTFILES_PATH:-}" "$script_full_path" "$@"
+  else
+    if ! grep -q "IGNORE_DOCOPT" "$script_full_path" || ! grep -q "IGNORE_DOCPARS" "$script_full_path"; then
+      docs::parse "$script_full_path" "$@"
+    fi
+
+    #shellcheck disable=SC1090
+    . "$script_full_path"
+  fi
+fi
