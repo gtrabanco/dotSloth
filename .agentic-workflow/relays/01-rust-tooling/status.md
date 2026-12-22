@@ -1,92 +1,85 @@
 # Baton — 01-rust-tooling
 
 State: Active
-Legs: 4 done → 5
-Phase: P4 done (renumbered cut P1-P4 all landed; PR open) — remaining: PR CI
-verdict + coherence-review leg
-Location: branch `feat/01-rust-tooling` @ 9f3f82c (pushed to origin, tracking)
+Legs: 5 done → 6
+Phase: coherence review attempt 1 done (APPROVAL WITHHELD — F1+F2 fix-now) —
+next: correction leg 6 (fold F1+F2), then post-correction review (attempt 2)
+Location: branch `feat/01-rust-tooling` @ 14c2bd2 (push: pending — see gaps)
 PR: #343 https://github.com/gtrabanco/dotSloth/pull/343 (base `main`, head
-`feat/01-rust-tooling`, MERGEABLE, 24 commits, +1135 −26, body carries
-`Closes #236` + AI signature)
+`feat/01-rust-tooling`, MERGEABLE, ubuntu CI matrix 5/5 green on runs
+51131987520 + 51139615706; macOS jobs cancelled/queued — hosted-runner
+capacity, environment not code; merge is the owner's call, repo hard rule)
 Worktree: /home/agent/projects/dotSloth/.git/worktrees/feat-01-rust-tooling
 
 Progress:
-- SPEC P1 landed and verified (leg 1): `rust/` Cargo workspace (resolver 3,
-  edition 2024), crate `docparser`; 7 verbatim usage fixtures; parser +
-  matcher tests-first. Details in SPEC E5-E11.
-- SPEC P2 landed and verified (leg 2, tests-first): clap (builder API, no
-  derive) subcommand `parse` with `--usage-file`/`-f` (required) and
-  `[ARGS]...` trailing pass-through (allow_hyphen_values) — argv flags reach
-  the matcher, so unknown-flag triage keeps exit 1; literal `-h` passes via
-  `--`. JSON contract: match → one stdout document
-  `{ok:true,pattern_index,matched,bindings}`; no_match (incl. UnknownFlag
-  triage) → one stderr document `{ok:false,error:"no_match",message}`;
-  input errors (`io_error`, `parse_error`) → stderr JSON, exit 2; clap
-  diagnostics → exit 2. 11 CLI integration tests; 40 workspace total.
-- SPEC P3 landed and verified (leg 3, tests-first): degenerate usage blocks
-  rejected — patterns with conflicting program tokens are a new
-  `ParseError::ProgramMismatch`, bare `...` and multi-element repeated groups
-  (`[-f foo]...`) are `UnhandledConstruct`; `[-v]...` / `(-v | -q)...`
-  ellipsis-after-group parses as a repeating flag group (`take_group_repeat`),
-  replacing the old smuggled `Program("...")` encoding. 10 hardening tests;
-  `rust/README.md` documents the `docparser parse` contract 1:1 from
-  `src/main.rs` (JSON shapes, exit 0/1/2, `--` pass-through, binding policy)
-  for units 02/03. 50 workspace tests.
-- SPEC P4 landed (leg 4): branch pushed (1934097) and PR #343 opened against
-  `main` with `Closes #236` — body via `--body-file`, rendered body verified;
-  #236 closed by owner 2026-07-08 (commits 29f8d77/6aeaceb) so the keyword is
-  inert, kept per P4 task/repo convention. Repo gate green pre-create (G4);
-  obligations O1-O4 all `verified`. No merge performed (repo hard rule).
-- Roadmap rows 01-03 correct (#236/#237/#238, row 01 in-progress) — S3
-  satisfied.
-- A2 correction recorded in `docs/features/01-rust-tooling/decisions.md`:
-  clap builder API, not derive (matches the P1 pin E11).
+- SPEC P1-P4 all landed (legs 1-4). Coherence review attempt 1 ran this leg
+  (status said review pending — leg 5 performed it, not a pass-on): whole
+  relay vs charter + CLAUDE.md at 762e314.
+- Review receipts (unit SPEC Log P6, E23-E24): ac-hash intact (cfbbfa97…
+  reproduces with the E4 recipe; AC text byte-identical since cd5422e);
+  AC1-AC6 all green at HEAD; README examples reproduce verbatim; library
+  code panic-free on user input; deps pinned; commit hygiene clean; runner
+  validators green (phase-lint PASS 4/4 fp 0c38152d…, unit-doc validate ok,
+  scaffold-contract SCAFFOLD OK; unit-route refusal pre-merge is correct);
+  non-goals honored (0 files under .github/, scripts/, shell/, bin/).
+- Findings persisted in `docs/features/01-rust-tooling/review-findings.md`
+  (review-change schema):
+  - F1 (medium, fix-now) — legacy `docs/features/ROADMAP.md` rows 01-03 still
+    `planned` with stale links #203/#204/#205 and docpars wording, directly
+    contradicting the corrected `docs/ROADMAP.md` (#236/#237/#238,
+    `in-progress`) this unit ships; CLAUDE.md names the legacy file the
+    discovery roadmap and source of truth. Fix: sync rows 01-03 in
+    `docs/features/ROADMAP.md` to the corrected consolidated rows — the
+    unit's declared docs-index surface. Do not touch rows 04-12 (governance
+    is F3/owner).
+  - F2 (low, fix-now) — `docs/ROADMAP.md:45` Fixes row 268: PR link [#324]
+    sits in the Depends-on column. Move to Description/status suffix.
+  - F3/D3 (decision-required, owner, non-blocking) — two files both claim
+    "single source of truth" (`docs/ROADMAP.md` vs `docs/features/ROADMAP.md`);
+    repo-wide governance call, recorded in unit decisions.md D3. Not unit-01
+    scope; do not resolve in this relay.
+- CI verdict recorded: ubuntu matrix code-accurate green (two runs); macOS
+  hosted-capacity environment pattern — surface to owner, no rerun-looping.
+- Roadmap row 01 stays `in-progress` until merge (S3 satisfied pre-merge).
 
 Remaining gaps:
-- PR #343 CI verdict: run 51131987520 attempt 1 — ubuntu 5/5 pass, macOS 3
-  jobs cancelled at 15 m (hosted-runner capacity: "not acquired by Runner of
-  type hosted", arm64 queue-timeout notice); rerun (attempt 2) repeated the
-  same macOS cancellations before handoff — environment, not code (full
-  ubuntu matrix green). Successor: read the verdict at
-  <https://github.com/gtrabanco/dotSloth/actions/runs/51131987520>; if macOS
-  ever lands green, PR state = CI-clean + mergeable. If macOS cancels again
-  on a later push, it is the same environment — surface to the owner rather
-  than rerun-looping; the ubuntu matrix is the code-accurate signal.
-- Coherence-review leg (charter): whole-relay final review, then close-out.
-- Close-out ladder after review: roadmap row 01 stays in-progress until merge;
-  merging #343 is the owner's call (merge gate per CLAUDE.md).
+- Correction leg 6: fold F1+F2 (`fold-findings` route — root-cause fix, gate
+  green, commit/push, `folded: yes` rows; never reclassify). Then post-
+  correction coherence review (fresh leg 7, attempt 2 of 3) verifies the
+  folded rows and can approve → close-out.
+- Close-out ladder after review approval: roadmap row 01 stays in-progress
+  until merge; merging #343 is the owner's call (merge gate per CLAUDE.md).
+- Push: leg-5 commit 14c2bd2 is local-only (branch was pushed through
+  9b3f82c/762e314 by leg 4). Next leg pushes before/at the correction commit.
 
-Checks (recent leg-4 evidence; earlier at LEGS 3 baton of ce8db09):
-Pre-PR at 1934097: `cargo test` 50/50 (11 cli, 10 hardening, 17 matcher,
-12 parse) · `cargo fmt --check` · `cargo clippy --all-targets -- -D warnings`
-· `cargo build --release` — all exit 0 (E21). Repo gate `SLOTH_PATH=$PWD
-DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` + `static_analysis` exit 0
-(G4, E9 toolstate: shfmt 3.12.0 + shellcheck 0.10.0 in ~/.local/bin). AC
-receipts live at E19. Post-push PR #343 checks run 51131987520: ubuntu
-Format/Build/Lint/Static analysis/Tests pass; macOS cancelled by capacity →
-rerun issued (E22). Runner at ce8db09: `phase-lint` PASS 4/4 (fingerprint
-0c38152d…) · `unit-route 01` next P4 · `unit-doc 01-rust-tooling validate`
-ok · `scaffold-contract` SCAFFOLD OK.
+Checks (leg-5 evidence; earlier at LEGS 3/4 batons):
+- Review battery E24: `cargo build --release` · `parse --help` · unknown-flag
+  exit 2 · fixture test_performance → pattern 2 · --bogusflag → no_match
+  exit 1 · `cargo test` 50/50 · repo gate lint+static_analysis exit 0 ·
+  `cargo fmt --check` + `cargo clippy --all-targets -- -D warnings` exit 0 —
+  all green at HEAD. ac-hash E23 reproduces (freeze recipe). phase-lint PASS
+  4/4 fp 0c38152d… · unit-doc validate ok · scaffold-contract SCAFFOLD OK ·
+  unit-route exit 1 (correct pre-merge refusal). PR CI: ubuntu 8/8 job matrix
+  green across runs 51131987520 + 51139615706; macOS hosted-capacity
+  (E22/E24). Post-record repo gate re-run at 14c2bd2: lint + static_analysis
+  exit 0.
 
-Environment notes:
+Environment notes (carried):
 - Repo gate needs `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles` and
-  shfmt+shellcheck on PATH (provisioned in ~/.local/bin; toolstate).
-- cargo commands run from `rust/` (workspace manifest), repo gate from root.
-- `runner <sub>` in pi sessions = codemode `agentic_workflow_run` with
-  `{subcommand, args[]}` (bare `args` string is rejected by validation). The
-  bunx-published package (5.0.x) lacks the `lane` family — do not switch the
-  runner pin for it.
-- `runner unit-route` prints `relay: active (leg )` with empty leg id —
-  cosmetic; packet + dispatch_relay carry leg identity.
-- Obligation ledger statuses use the closed vocabulary (`verified`); the
-  plan-done guard rejects free-form wording like `done — E…`.
-- `gh` CLI emits verbose hint blocks on many calls; they are noise, not
-  errors — check exit codes and JSON payloads.
+  shfmt+shellcheck on PATH (~/.local/bin toolstate).
+- Cargo commands from `rust/`; repo gate from root.
+- `runner <sub>` = codemode `agentic_workflow_run` with `{subcommand, args[]}`;
+  `phase-lint` takes the plan path (`docs/features/01-rust-tooling/SPEC.md`)
+  — passing a bare unit id yields a missing-plan BLOCKED with empty-slate
+  fingerprint e3b0c44…; `unit-doc` op order is `<unit> <op>`.
+- `gh` hint blocks are noise; check exit codes and JSON payloads.
+- macOS CI: hosted-capacity environment pattern; ubuntu matrix is the
+  code-accurate signal; surface to owner rather than rerun-looping.
 
-Evidence: docs/features/01-rust-tooling/SPEC.md `## Log` lines P1-P5, E1-E22,
-G1-G4, L1/L2 (PR receipts: P5, E21, E22, G4; references carry the #343 link);
-A2 correction in decisions.md.
+Evidence: unit SPEC Log P6, E23-E24; review-findings.md (F1/F2/F3, verdict);
+relay log leg 5; decisions.md D3. Prior legs: SPEC E1-E22, G1-G4.
 
-Review: pending (coherence-review leg is next; final-review budget: 0 of 3
-attempts used)
-Blockers: none
+Review: attempt 1 done, APPROVAL WITHHELD (budget 1 of 3 used) — next leg
+corrects F1+F2, then attempt 2 (fresh leg) verifies folds; only concrete
+corrections re-review.
+Blockers: none (review verdict is the expected correction loop, not a stall)

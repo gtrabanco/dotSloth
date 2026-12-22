@@ -129,3 +129,43 @@
   pushed branch, PR #343 created, one `rerun --failed`.
 - Next: relay handoff leg 5 dispatched — CI verdict + coherence review;
   merging #343 stays with the owner.
+
+## Leg 5 — coherence review attempt 1 (whole relay, 0→1 of 3 review budget)
+
+- 2026-12-22 — Slice chosen: the charter's coherence-review leg (status said
+  review pending, so leg 5 performs it). CI verdict read first: PR #343 run
+  51139615706 (triggered by leg-4 doc pushes) — ubuntu matrix 5/5 pass;
+  macOS 3 jobs queued at check time (not cancelled this attempt), same
+  hosted-capacity environment pattern per E22; PR MERGEABLE. No rerun-loop —
+  ubuntu is the code-accurate signal; record only.
+- 2026-12-22 — ac-hash integrity re-verified (E23): declared cfbbfa97…
+  reproduces at HEAD and at the freeze commit (cd5422e) with the E4 recipe
+  (content-after-header → next-header−2 + "\n\n"); AC text byte-identical
+  across the relay. First naive slice mismatched — recipe replication before
+  verdict, no AC change ever occurred.
+- 2026-12-22 — Coherence battery on HEAD (E24): AC1-AC6 all green (build,
+  --help, unknown-flag exit 2, fixture match pattern 2, --bogusflag no_match
+  exit 1, cargo test 50/50, repo gate, fmt, clippy -D warnings); README
+  examples reproduce verbatim; no panics/unwrap on user input in library
+  code (main.rs expect/unreachable are clap-structure-guaranteed); deps
+  pinned in workspace manifest; commit hygiene clean (no AI stamps); runner
+  validators: phase-lint PASS 4/4 (fp 0c38152d…), unit-doc validate ok,
+  scaffold-contract SCAFFOLD OK, unit-route correctly refuses close-out
+  pre-merge; non-goals honored (0 files under .github/, scripts/, shell/,
+  bin/).
+- 2026-12-22 — Verdict APPROVAL WITHHELD: F1 (medium, fix-now) — legacy
+  `docs/features/ROADMAP.md` rows 01-03 still `planned` with stale links
+  #203/#204/#205, contradicting the corrected `docs/ROADMAP.md` and the
+  unit's own Impact claim; CLAUDE.md names the legacy file the discovery
+  roadmap. F2 (low, fix-now) — `docs/ROADMAP.md:45` fix row 268 has `done ·
+  [#324]` in the Depends-on column. Both persisted in
+  `docs/features/01-rust-tooling/review-findings.md` (fix-now route). F3/D3
+  (decision-required, owner): two files both claim
+  "single source of truth" — governance decision outside unit 01, recorded in
+  unit decisions.md as D3. Corrections stay out of this review to keep it
+  independent (relay skill).
+- Commits: 14c2bd2 (review-findings.md + SPEC P6/E23/E24 + D3). Gate green.
+- Next: correction leg 6 folds F1+F2 (root-cause fix, gate, commit/push,
+  folded: yes rows) — then post-correction review (attempt 2, fresh leg 7)
+  folds remaining rows and can approve; attempt budget 1 of 3 used. Merge of
+  #343 remains the owner's call.
