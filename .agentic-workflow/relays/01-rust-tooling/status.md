@@ -1,49 +1,56 @@
 # Baton — 01-rust-tooling
 
 State: Active
-Legs: 1 done → 2
-Phase: P1 done (renumbered cut: P1-P3 of 4; P2 CLI next)
-Location: branch `feat/01-rust-tooling` @ 9b8c58d
+Legs: 2 done → 3
+Phase: P2 done (renumbered cut: P1-P3 of 4; P3 hardening next)
+Location: branch `feat/01-rust-tooling` @ 82e26a6
 Worktree: /home/agent/projects/dotSloth/.git/worktrees/feat-01-rust-tooling
 
 Progress:
-- SPEC P1 landed and verified. `rust/` Cargo workspace (resolver 3, edition
-  2024) with crate `docparser`; 7 verbatim usage fixtures from real scripts;
-  parser + matcher implemented tests-first (red b7ed249 → green 61e930f,
-  discriminating run recorded in SPEC Log E5/E6). 29 tests green; clippy
-  `-D warnings` and `fmt --check` clean; `cargo build --release` exit 0.
+- SPEC P1 landed and verified (leg 1): `rust/` Cargo workspace (resolver 3,
+  edition 2024), crate `docparser`; 7 verbatim usage fixtures; parser +
+  matcher tests-first. Details in SPEC E5-E11.
+- SPEC P2 landed and verified (leg 2, tests-first): clap (builder API, no
+  derive) subcommand `parse` with `--usage-file`/`-f` (required) and
+  `[ARGS]...` trailing pass-through (allow_hyphen_values) — argv flags reach
+  the matcher, so unknown-flag triage keeps exit 1; literal `-h` passes via
+  `--`. JSON contract: match → one stdout document
+  `{ok:true,pattern_index,matched,bindings}`; no_match (incl. UnknownFlag
+  triage) → one stderr document `{ok:false,error:"no_match",message}`;
+  input errors (`io_error`, `parse_error`) → stderr JSON, exit 2; clap
+  diagnostics → exit 2. 11 CLI integration tests; 40 workspace total.
 - Roadmap rows 01-03 correct (#236/#237/#238, row 01 in-progress) — S3
   satisfied.
-- Repo gate (AC5) verified green this leg: `./scripts/core/lint` and
-  `./scripts/core/static_analysis` exit 0 (SPEC E9).
-- Unit-doc Tasks renumbered to one-bullet-per-phase (P1-P4) after phase-lint
-  blocked on the pre-existing duplicate-phase cut; validators and S-links
-  preserved; SPEC L2 records the repair with receipts.
+- A2 correction recorded in `docs/features/01-rust-tooling/decisions.md`:
+  clap builder API, not derive (matches the P1 pin E11).
 
 Remaining gaps (renumbered cut):
-- P2 — CLI surface: clap subcommand `parse`, JSON match/error shape, exit
-  codes 0/1/2, integration tests for AC2/AC3 (assert_cmd/predicates already
-  in dev-deps; main.rs is a stub).
 - P3 — hardening + `rust/README.md` (build/test steps; `docparser parse`
-  contract for units 02/03; degenerate blocks, repeated flags).
+  contract for units 02/03 — the JSON shape is now implemented, document it
+  1:1 from src/main.rs; degenerate blocks, repeated flags).
 - P4 — PR against main with `Closes #236`; gate receipt.
 - Then: coherence-review leg, close-out ladder.
 
-Checks (all exit 0 at 9b8c58d unless noted):
-`cargo test` (29/29) · `cargo clippy -- -D warnings` · `cargo fmt --check` ·
-`cargo build --release` · `runner phase-lint docs/features/01-rust-tooling/SPEC.md`
-(4/4 PASS) · `runner scaffold-contract` SCAFFOLD OK · `runner unit-route 01`
-(next P3, relay: active leg 1) · repo gate lint + static_analysis
+Checks (all exit 0 at 82e26a6 unless noted):
+`cargo test` (40/40: 11 cli, 17 matcher, 12 parse) ·
+`cargo clippy --all-targets -- -D warnings` · `cargo fmt --check` ·
+`cargo build --release` · AC receipts E14 (`parse --help` exit 0; fixture
+`test_performance` → JSON match exit 0; `--bogusflag` → no_match JSON exit 1;
+NFR perf 0.002 s ≤ 50 ms) · repo gate lint + static_analysis ·
+`runner phase-lint` PASS 4/4 (fingerprint 0c38152d…) · `runner unit-route 01`
+(next P3) · `runner scaffold-contract` SCAFFOLD OK
 
 Environment notes:
 - Repo gate needs `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles` and
-  shfmt+shellcheck on PATH (E9; gate auto-install is interactive — provision
-  in ~/.local/bin or equivalent before running P4's gate receipt).
-- crate API: `docparser::parse(text) -> Usage { spec, description }`,
-  `matcher::match_argv(&spec, argv) -> Result<MatchResult::Match{bindings}, MatchError>`.
+  shfmt+shellcheck on PATH (provisioned in ~/.local/bin; toolstate).
+- `runner <sub>` in pi sessions = codemode `agentic_workflow_run` /
+  `agentic_workflow_phase_lint` tools. The bunx-published package (5.0.x)
+  lacks the `lane` family — do not switch the runner pin for it.
+- `runner unit-route` prints `relay: active (leg )` with empty leg id —
+  cosmetic; packet + dispatch_relay carry leg identity.
 
-Evidence: docs/features/01-rust-tooling/SPEC.md `## Log` lines L2, P2, E5-E11
-(decisions D1/D2, assumptions A1-A3 in decisions.md remain current).
+Evidence: docs/features/01-rust-tooling/SPEC.md `## Log` lines P3, E12-E15
+(plus leg-1 E5-E11, L2); A2 correction in decisions.md.
 
 Review: pending (final review after P4 per relay-runner budget)
 Blockers: none
