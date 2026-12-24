@@ -1,9 +1,10 @@
-# docparser
+# docparser and dot-cli
 
 Parse docopt-style `##?` usage blocks and match argv against them — the Rust
 replacement for the abandoned `docpars`/`docopts` tools that dotSloth's
-`docs::parse` shells out to. First crate of the `rust/` tooling workspace and
-the parsing foundation for the `dot`/`up` CLI migration (units 02/03, issues
+`docs::parse` shells out to — and the native `dot` CLI that consumes it. First
+crates of the `rust/` tooling workspace and the foundation for the `dot`/`up`
+CLI migration (units 03/04, issues
 [#237](https://github.com/gtrabanco/dotSloth/issues/237),
 [#238](https://github.com/gtrabanco/dotSloth/issues/238)), which consume the
 `docparser parse` contract below.
@@ -13,8 +14,8 @@ the parsing foundation for the `dot`/`up` CLI migration (units 02/03, issues
 Requires a Rust toolchain (edition 2024). All commands run from `rust/`:
 
 ```sh
-cargo test             # unit + integration tests (parser, matcher, CLI)
-cargo build --release  # produces target/release/docparser
+cargo test             # unit + integration tests (parser, matcher, CLI, dot-cli)
+cargo build --release  # produces target/release/docparser and dot-cli
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -105,3 +106,62 @@ let result = match_argv(&usage.spec, &argv);      // argv → MatchResult | Matc
 (`ParseError::NoUsagePatterns`, `NoProgramToken`, `ProgramMismatch`,
 `UnhandledConstruct`) and match failures (`MatchError::NoMatch`,
 `UnknownFlag`) are typed, never silent wrong matches.
+
+# dot-cli
+
+The `dot` command as a native CLI — the Rust port of `bin/dot` (unit 02,
+issue #237). Binary target `dot-cli`, library target `dot_cli`: the crate's
+library exports the resolution API unit 03 consumes
+(`resolve_sloth_path`, `Resolution`) and the built-in machinery
+(`builtins`).
+
+## CLI contract: `dot-cli`
+
+Byte-for-byte parity with the Bash `bin/dot` built-ins. The argv shape is
+classified before anything else runs:
+
+| Invocation | Behavior | Exit |
+|---|---|---|
+| `<bin> -h` / `--help` | Render the install's `bin/dot` `##?` block through the `docparser` library — the same text `docs::parse_docopt` prints, with `$0` → script name and `\$`/`` \` `` un-escaped. Green backtick highlighting on a TTY, plain text off-TTY. Never shells to `docopts`. | 0 |
+| `<bin> -v` / `--version` | `.Sloth <version>` — `git -C $SLOTH_PATH describe --tags --abbrev=0` (or `brew list gtrabanco/tools/dot --versions` when `HOMEBREW_SLOTH=true`). No tag → empty version, still exit 0. | 0 |
+| `<bin> -l` / `--latest` | `.Sloth v<latest>` — `git -C $SLOTH_PATH ls-remote --tags --refs <url> v*.*.*`, highest tag in version order (`sort -V` semantics). Unreachable remote → empty version, exit 0. | 0 |
+| `<bin> --prefix` | Print `$SLOTH_PATH` (resolved). | 0 |
+| `<bin> shellenv` | Exec `${SLOTH_PATH}/bin/dot core loader shellenv` (argv preserved). | child's |
+| `<bin> self-update` / `update` | Exec `${SLOTH_PATH}/bin/dot core update`. | child's |
+| `<bin> async-update` | Exec `${SLOTH_PATH}/bin/dot core update --async`. | child's |
+| `<bin> <context> <script> [<args>...]` | P3 dispatch (`doesn't exist` + exit 1 when missing). | — |
+| `<bin>` / `<bin> <context>` | P3 picker. | — |
+
+The `only` gate: `self-update`/`update`/`async-update`/`--prefix` are built-ins
+only as the whole argv (`args::total_is 1` in Bash); with a second token the
+argv falls through to dispatch. `shellenv` delegates on the first argument
+regardless of the count.
+
+Install-root resolution mirrors the Bash preamble (`resolve_sloth_path`): a
+valid `$SLOTH_PATH` dir wins, then `$DOTLY_PATH`; with neither, the root is
+derived by walking up to the nearest directory owning `bin/dot`, `scripts/core`
+or `scripts`. No derivable root → `Could not find the .Sloth source code.`
+(`output::error` shape: ` > <red>…<reset>`), exit 1.
+
+## Library use
+
+```rust
+use dot_cli::builtins::{self, Builtin, Env, Operator, ProcessOperator};
+use dot_cli::resolve_sloth_path;
+
+let resolution = resolve_sloth_path(None, None, None, &cwd)?; // Option<Resolution>
+let kind = builtins::classify(&argv);                         // Builtin
+let help = builtins::render_help(&bin_dot_text, "dot", false); // Option<String>
+```
+
+`builtins::classify` maps argv to `Help | Version | Latest | Prefix | Shellenv
+| SelfUpdate { only } | AsyncUpdate | Dispatch | Picker`; the pure helpers
+(`current_version`, `latest_version`, `render_help`) take their subprocess
+boundary through the [`Operator`] trait so unit tests never need git, brew or
+a TTY. `builtins::run` executes a built-in against an explicit [`Env`] and
+returns an `Outcome` whose `exec` field carries a delegated command for the
+caller to spawn.
+
+Delegation boundaries (D2): deep update semantics (`sloth_update.sh`),
+`core loader shellenv`, and P3's target-script execution stay Bash-owned —
+the Rust crate never re-implements them.
