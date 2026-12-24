@@ -297,8 +297,8 @@ POSIX-compatible; no Bash→Rust call back except the shims' exec.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E lines | planned |
-| O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E line | planned |
+| O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E8 | verified |
+| O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E12, E35 | verified |
 | O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | verified |
 | O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | verified |
 | O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | verified |
