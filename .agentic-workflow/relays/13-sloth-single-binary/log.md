@@ -323,3 +323,134 @@ Slice: the fresh-context final review — the whole relay result vs the charter
 Next: leg 7 — fold R1+R2 (plus cheap R4–R7) with tests-first batteries; leg 8
 — re-review attempt 2 of 3. R3 (`help` exit code) needs the owner's decision
 recorded as `D<n>`; options in status.
+
+## Leg 7 — 2026-12-24 (fold: R1–R7, corrections for re-review attempt 2)
+
+- Slice chosen: fold all seven attempt-1 findings (R1 fix-now high + R2 fix-now
+  low + R3 decision + R4–R7 proposals, taken per their fold routes), tests-first.
+- R1 root cause verified live first: `script_version` was a parallel
+  implementation of `docs::parse_version`, not its branch tree. Established
+  oracle semantics by driving docs.sh directly — the header-only `#?` branch
+  echoes raw lines WITHOUT the SCRIPT_NAME prefix (docs.sh:13-16 early return),
+  while the SCRIPT_VERSION and v0.0.0-fallback branches carry the
+  `<basename> <version>` prefix under bin/sloth:23's unconditional
+  `SCRIPT_NAME=$(basename "$1")`; mid-line `x=1 SCRIPT_VERSION="5.0"` matches
+  the docs.sh:12 awk. (The baton's suggestion that the prefix applies to the
+  header branch was imprecise — the fix follows the oracle, not the finding's
+  paraphrase.)
+- Tests-first receipts (E41): 5 new oracle-parity tests, each run RED against
+  the pre-fix implementation with the live divergence, then GREEN.
+- Fixes: runner.rs version branches re-derived from docs.sh:7-31; version pick
+  reuses `dot_cli::builtins::version_cmp` (made `pub` — one `sort -V` contract
+  shared with row 03); `script_name` reduced to bin/sloth:23's bare basename
+  (the docs.sh:24-27 `<base> <ctx> <script>` derivation belongs to bin/dot's
+  dispatcher, not the runner surface); R2 oracle wording on stdout+exit 1 in
+  run_dot/run_up; R3 → D8 (`help` exit 0, the deciding-leg owner call) routed
+  through clap; R4 guard now reads the tuple-bound value; R5 one `extend`
+  (order verified); R6/R7 dead surface deleted (up_env, OpenOutcome::argv,
+  clipboard::plan's self_dir + false docstring).
+- Checks (E42): `cargo test --locked` 216 pass / 0 fail (was 209, +7) · fmt 0 ·
+  clippy 0 · release build 0 · repo gate 0 · unit-doc validate ok:true ·
+  `relay obligations` 8/8 PASS · live surface re-verified (fx.sh 1.10.0 = oracle,
+  help exit 0, unset/nowhere dot+up byte-equal bin/dot in a neutral cwd).
+- CI run 51680006957 at ed77f63: ubuntu jobs all green (cargo workspace job incl.);
+  macOS arms cancelled on hosted-runner capacity (E22/E38 known pattern).
+- Commits: 1e8bc19 (fix, code+tests), ed77f63 (docs receipts: findings rows
+  deleted per migrated carrier, F1–F7 Log lines, E41/E42, D8 row in
+  decisions.md). Pushed to origin; PR #348 head at ed77f63.
+- Ledger note: SPEC uses the migrated findings carrier (no `folded:` column) —
+  rows are deleted on fold with F-lines naming the work; the F-lines describe
+  the fix commits' content rather than embedding the sha strings.
+
+Next: leg 8 — coherence re-review attempt 2 of 3 over the corrections + changed
+evidence (focus: R1–R7 corrections at 1e8bc19/ed77f63, E41/E42/D8; prior
+supported decisions carry forward). If it passes, the remaining ladder is
+close-out: push, PR receipt current, `relay check` PASS, Complete.
+
+## Leg 8 — 2026-12-24 (coherence re-review attempt 2 of 3, post-correction)
+
+- Slice chosen: the baton's armed attempt 2 — fresh verification of the leg-7
+  corrections (1e8bc19/ed77f63, E41/E42/D8) against the real oracles, prior
+  supported decisions carried forward, findings-only.
+- Corrections verified folded: R1's core branches live (`fx.sh 5.0` prefixed,
+  `fx3.sh 1.10.0` beats `1.9.0` via `version_cmp`, mid-line
+  `x=1 SCRIPT_VERSION="5.0"` matches, `v0.0.0` fallback prefixed — byte-equal
+  to the `docs::parse_version` subprocess oracle); R2 live (`sloth dot`/`up`
+  unresolvable → oracle line on stdout, exit 1, byte-equal to real `bin/dot`);
+  AC3 parity sweep `-v/-l/--prefix/shellenv/-h` all byte-equal to `bin/dot`;
+  R3/D8 live (`help`/`help dot` exit 0); AC9 matrix green (`--help` 0,
+  `bogus`/`--bogus` 2); AC4 `-h` byte-equal to `docs::parse_docopt` after the
+  recorded ANSI-strip normalization. Full battery re-run green: 216/0, fmt 0,
+  clippy 0, release build 0, repo gate lint + static_analysis 0, obligations
+  8/8, unit-doc ok:true.
+- Two residual AC4 `-v` divergences found by driving the same oracle
+  subprocess the E41 battery drives with fixtures E41 did not cover:
+  **R8** header branch trims both ends (oracle keeps inner indent + trailing
+  spaces; awk strips only `#?` + one space); **R9** assignment branch lacks
+  the awk end anchor (`"?;?$`) — trailing comments and `SCRIPT_VERSION_X`
+  wrongly match, pipe values should shrink to awk's `$NF`. Both live-verified
+  against the oracle before classification; both medium, fix-now,
+  fold-findings route.
+- Verdict **REVIEW-FAIL cycle 2** (attempt 2 of 3; attempt 3 is the last).
+  Findings R8/R9 persisted in SPEC `## Findings`, gate row G5 appended.
+  Commit 1a150bf pushed so PR head == reviewed head; typed
+  `review-change:fail` receipt emitted at 1a150bf with scope-base origin/main
+  (`posted:true`, verify exit 0). Substantive corrections deliberately NOT
+  made here (review-end boundary; fold route as in cycles 0→1).
+- Receipt line recorded: `Review: receipt current at
+  1a150bfe0b1599848bcd7a0e0ff0db569577ba49 · pr
+  https://github.com/gtrabanco/dotSloth/pull/348`.
+
+Next: leg 9 — fold R8+R9 tests-first (add whitespace + end-anchor fixtures to
+the E41 battery), full battery, then re-review attempt 3 of 3. On pass: the
+close-out ladder (receipt current, `relay check`, baton Complete). On fail:
+`Needs help` (review budget exhausted).
+
+## Leg 9 — 2026-12-24 (fold: R8+R9, corrections for re-review attempt 3)
+
+- Slice chosen: fold both attempt-2 findings tests-first against the same
+  `version_oracle` subprocess the E41 battery drives, re-run the battery,
+  then hand off for the final review — the review stays independent (same
+  fold→review cycle as legs 7→8), attempt 3 of 3 covering R8/R9 +
+  changed evidence with prior supported decisions carried forward.
+- Oracle semantics pinned by probing the real `docs::parse_version`
+  (docs.sh + mawk 1.3.4) before writing tests, surfacing two subtleties:
+  the awk pattern only SELECTS lines — the value is `$NF` of the whole line
+  after `gsub(/[=|"]/, " ")` (so `"5.0";` → `;`, `""` → the marker token,
+  `1|2` → `2`), and the header branch's `$( )` capture strips ALL trailing
+  newlines (a bare `#?` line vanishes only while it trails; all-bare
+  headers fall through to `v0.0.0`). `SCRIPT_VERSION ="5.0"` never selects
+  (one mandatory `[=| ]` separator right after the marker; mawk has no
+  look-behind to skip a `=`).
+- Tests-first receipts (E43): 3 new oracle-parity tests —
+  `version_header_whitespace_is_the_oracle_strip_not_a_trim`,
+  `version_header_bare_marker_lines_match_the_oracle`,
+  `version_assignment_end_anchor_and_nth_field_match_the_oracle` (8
+  end-anchor/$NF fixtures incl. the live-divergent `"5.0" # bump`,
+  `SCRIPT_VERSION_X=1.2`, `1|2`) — each RED on the pre-fix binary with the
+  byte-exact divergence, GREEN after.
+- Fixes: `runner.rs version_text`'s two declared branches replaced —
+  header: `strip_prefix("#?")` + one optional space, byte-raw concatenation
+  (inner indent + trailing spaces kept), plus the `$( )` trailing-newline
+  rule; assignment: `assignment_nth_field` replays the ERE tail (`"?`
+  `(.[^";]*)` `"?` `;?` `$` over the tail after one mandatory separator,
+  mawk no-backtracking) and returns the gsub'd line's last whitespace
+  field. A 28-single-line + 13-multi-line differential fuzz against the
+  real oracle function ran byte-equal (`cmp`); no API change (internal to
+  `version_text`).
+- Checks (E43): `cargo test --locked` 219 pass / 0 fail (was 216, +3) ·
+  `runner_tests` 20/20 · fmt 0 · clippy `-D warnings` 0 · release build 0 ·
+  repo gate lint + static_analysis 0 (charter env) · `relay obligations`
+  8/8 PASS · `unit-doc validate` ok:true · `relay check` PASS · live
+  surface (release `sloth-cli` binary AND the `bin/sloth` shim): the
+  `#?   Deep indent` / `#? Trailing x   ` header fixtures and the
+  `"5.0" # bumped` + `SCRIPT_VERSION_X=1.2` fixture byte-equal the oracle,
+  including the `v0.0.0` fall-through shape.
+- Commits: a4d67c8 (fix, code+tests), 6f98f46 (docs: findings rows R8/R9
+  deleted, F8/F9 + E43 appended). Pushed; PR #348 head at 6f98f46.
+
+Next: leg 10 — coherence re-review attempt 3 of 3 (final): fold scope is
+the R8/R9 corrections at a4d67c8/6f98f46 + E43/Form, prior supported
+decisions carry forward. On pass: close-out ladder (PR receipt current at
+the reviewed head, `relay check` PASS, baton Complete). On fail: budget
+exhausted → `Needs help`.

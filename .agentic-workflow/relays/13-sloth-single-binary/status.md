@@ -1,61 +1,34 @@
 # Baton — 13-sloth-single-binary
 
 State: Active
-Legs: 6 → 7
+Legs: 9 → 10
 Phase: done
-Location: branch `feat/13-sloth-single-binary` @ 1bff0c7 (review-attempt-1
-findings commit, pushed to origin) — PR #348 open, delivery head still
-4e259e5 (code); worktree `../dotSloth-feat/13-sloth-single-binary`
-Progress: P1 + P2 + P3 + P4 + P5 complete; PR #348 (`Closes #342`); roadmap
-row 13 → `done · [#348]`; obligations 8/8 verified (`relay obligations` PASS).
-Coherence review **attempt 1 of 3 done: REVIEW-FAIL (cycle 1)** — findings
-R1–R7 persisted in the unit doc `## Findings`; typed `review-change:fail`
-verdict receipt posted at 1bff0c7 (`review-receipt verify` exit 0).
-- Review coverage: fused axes session (code/security/perf/brand/docs) +
-  isolated review-verify session (live AC re-verification); topology
-  `fused-inline` per `ceremony review topology` (standard tier). Battery
-  re-run at the review head (E39): 209 pass / fmt 0 / clippy 0 / release
-  build 0 / repo gate 0. AC9-literal, AC5, AC6, AC7-negative, AC1/AC11/AC12
-  re-verified live (E40); ac-hash re-derives exactly (`scaffold-contract
-  authoring` OK); diff-guard exceptions G1/G2/G3 reviewed and accepted
-  (tests-first doubles counts; the phase contracts hold).
-Evidence: SPEC Log E24–E40, G1–G4; findings table R1–R7; PR receipt comment
-(`review-change:fail` cycle 1, findings 3) at the head of PR #348.
-Checks: `relay check` PASS; `relay obligations` 8/8 PASS; battery E39 all
-green; verdict receipt current at 1bff0c7.
-Review: attempt 1 of 3 → REVIEW-FAIL. Remaining attempts: 2 (post-correction
-reviews only), corrections must land before attempt 2; attempt 2 focuses on
-the corrections + changed evidence.
-Blockers: none — the fail route is the normal ladder: fold + re-review.
+Location: branch `feat/13-sloth-single-binary` @ 6f98f46 (R8/R9 fold commits
+a4d67c8 + 6f98f46, pushed) — PR #348 open, delivery head 6f98f46, worktree
+`../dotSloth-feat/13-sloth-single-binary`
+Progress: P1–P5 complete; attempts 1–2 findings folded (R1–R7 at leg 7,
+R8–R9 at leg 9 — F1–F9 receipts in SPEC Log, `## Findings` empty). The leg-9
+fold re-derived the two `-v` branches against the real `docs::parse_version`
+oracle: R8 header strip (`#?` + one optional space, byte-raw, plus the
+`$( )` trailing-newline rule) and R9 assignment end-anchor (`"?;?$` tail +
+awk `$NF` of the gsub-collapsed line, quirks kept); 3 tests-first receipts
+RED→GREEN; a 41-fixture differential fuzz vs the oracle ran byte-equal.
+Checks (E43, full battery): `cargo test --locked` 219/0, fmt 0, clippy
+`-D warnings` 0, release build 0, repo gate lint + static_analysis 0
+(charter env), `relay obligations` 8/8 PASS, `unit-doc validate` ok:true,
+`relay check` PASS; live release binary + `bin/sloth` shim byte-equal the
+oracle on the folded fixtures.
+Review: attempts used 2 of 3 — attempt-2 verdict REVIEW-FAIL cycle 2,
+receipt current at 1a150bf (head has since moved with the fold, as in
+cycles 0→1→2; the next review posts its own receipt at its reviewed head).
+Remaining: **attempt 3 of 3 — the last** (scope: R8/R9 corrections at
+a4d67c8/6f98f46 + E43/F8/F9; prior supported decisions carry forward).
+Blockers: none.
 
-Open findings (SPEC `## Findings`, full impact text there):
-- **R1 (high, AC4, fix-now)** — `sloth sloth <script> -v` oracle parity:
-  version pick sorts lexicographically vs the oracle's `sort -Vr` (live
-  divergence: `1.9.0` wins over `1.10.0`); the `SCRIPT_NAME` prefix the
-  oracle emits (docs.sh:24-27) is dropped despite runner.rs:128's docstring
-  promising it; multi-line `#?` headers space-join where the oracle echoes
-  lines; mid-line `SCRIPT_VERSION` matches shell awk but not `strip_prefix`.
-  The P2 oracle receipt (runner_tests `version_matches_the_bash_oracle_...`,
-  E16) pins only the single-line fixture — receipts overstate parity.
-- **R2 (low, AC2, fix-now)** — unresolvable-install path: `sloth dot` prints
-  `Could not find where the .Sloth is installed.` while `bin/dot` prints
-  `Could not find the .Sloth source code.` (live-verified, both `-h` and an
-  unresolved `<ctx> <script>`; exit codes match).
-- **R3 (low, decision-required, owner)** — clap's built-in `help` subcommand
-  falls through to the unknown-argv arm: `sloth help` / `sloth help dot`
-  render help but exit 2. AC9's literal wording (`--help`) is satisfied;
-  needs the owner's call (clap convention is 0) or a battery-line fix.
-- **R4–R7 (low, proposals)** — redundant `is_some_and` re-check in `run_dot`;
-  three-step `kept.append` dance in `run_up` (one `extend` suffices, order
-  verified); dead `up_env` with a misleading docstring; dead
-  `OpenOutcome::argv()` + `clipboard::plan`'s discarded `self_dir` with a
-  false "symmetry" docstring claim.
-
-Next leg (7): fold the fix-now rows R1+R2 (and cheaply R4/R5/R6/R7) with
-tests-first batteries covering each live-verified oracle divergence, gate,
-commit, push; then leg 8 performs re-review attempt 2 of 3 over the
-corrections + changed evidence. Attempt count and receipts carry forward.
-R3 needs an owner decision on `help`'s exit code (option: keep exit 2 and
-record it in `decisions.md` as the deliberate clap fall-through, or special-
-case `help` → exit 0 in main.rs) — the deciding leg records the decision in
-the unit doc Log (`D<n>`) and resolves the row's route.
+Next leg (10): coherence re-review attempt 3 of 3 — verify the R8/R9 folds
+live against the `version_oracle` subprocess (whitespace + end-anchor
+fixtures), re-check the full battery receipts, findings-only. On pass: run
+the close-out ladder — push, post the `/review-change` pass receipt at the
+reviewed PR head, record `Review: receipt current at <40-hex> · pr
+https://github.com/gtrabanco/dotSloth/pull/348`, `relay check` PASS, baton
+`State: Complete`. On fail: mark `Needs help` (review budget exhausted).
