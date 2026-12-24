@@ -454,3 +454,51 @@ the R8/R9 corrections at a4d67c8/6f98f46 + E43/Form, prior supported
 decisions carry forward. On pass: close-out ladder (PR receipt current at
 the reviewed head, `relay check` PASS, baton Complete). On fail: budget
 exhausted → `Needs help`.
+
+## Leg 10 — 2026-12-24 — coherence re-review attempt 3 of 3 (final) — REVIEW-FAIL (cycle 3), 1 finding, budget exhausted
+
+- Slice: attempt-3 coherence re-review scoped to the R8/R9 corrections
+  (a4d67c8/6f98f46) + E43/F8/F9, prior supported decisions carried forward —
+  plus the relay close-out ladder on pass.
+- Corrections verified live: 16 fixtures from the R8/R9 contract set + 6
+  probes beyond E43's set (multi-pick `sort -Vr` with 1.9.0/1.10.0/1.2,
+  inner-vs-trailing bare `#?` blank-line shape, header/assignment precedence,
+  `SCRIPT_VERSION|5` pipe-separator value, `x=foo ... y=bar` gsub collapse,
+  2-line pick) all byte-equal to the `docs::parse_version` oracle on the
+  release binary via `sloth sloth <fx> -v` — 0 divergences. The 3 E43
+  parity tests green; `runner_tests` 20/20.
+- Battery at the reviewed head (all green): `cargo test --locked` 219/0 ·
+  `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
+  --release` 0 · repo gate lint + static_analysis 0 (charter env) ·
+  `relay obligations` 13-sloth-single-binary 8/8 PASS · `unit-doc
+  13-sloth-single-binary validate` ok:true · `relay check
+  13-sloth-single-binary` PASS.
+- One residual finding (the leg's NEW evidence, changed-bytes grounded in
+  the fold commit itself): **F10** — the leg-9 fold commit a4d67c8 shipped a
+  rustfmt drift on its own hunk (`let declared` chain,
+  rust/crates/sloth-cli/src/runner.rs:152 must be one line); `cargo fmt
+  --check` exits 1 at HEAD under both installed toolchains (rustfmt
+  1.10.0-stable and 1.11.0-stable), contradicting AC11's frozen gate and
+  E43's `fmt 0` receipt. Corroborations: `git diff a4d67c8 -- rust/` empty
+  (no code changed after the fold), `git show
+  1e8bc19:rust/crates/sloth-cli/src/runner.rs | rustfmt --check` exit 0
+  (the pre-fold leg-7 head formats clean → the drift is a4d67c8's own
+  bytes), the PR's last CI Format run (51680006957, green) predates the
+  fold, so the next CI Format job would fail this tree.
+- Verdict: REVIEW-FAIL (cycle 3) — attempt 3 of 3, the last. Findings row
+  R10 → F10 appended by the machine writer (`runner ceremony findings
+  append`, findings-table@1; the service rewrites R-ids into the F<n>
+  namespace — R1–R9 map to F1–F9 in ledger id-space, R10 = F10); `V1`
+  finding-confirmation mark + `G6` verdict entry appended in the unit doc
+  Log; ledger committed a15d397 and pushed (PR head == reviewed head);
+  typed `review-change:fail` receipt posted at a15d397 (emit exit 0,
+  `review-receipt verify` → status failed, cycle 3, 1 open — a trace, not
+  currency, per the receipt contract).
+- Budget wall: the relay's attempt counter (3 of 3) and the review skill's
+  two-cycle re-review cap both stop here without explicit user instruction.
+  Status → **Needs help**: the owner must choose (1) authorize an
+  exceptional fold + one more re-review pass, (2) fix F10 as a standalone
+  format commit without another formal review round, or (3) stop and fix
+  F10 manually outside the relay. Decision recorded in status.md.
+- Decision: no close-out ladder run (attempt 3 failed; the ladder only runs
+  on pass). No squash/no code edits by the review — F10 routes to fold.
