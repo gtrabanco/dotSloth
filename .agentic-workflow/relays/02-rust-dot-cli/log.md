@@ -130,3 +130,54 @@
   first" prose).
 - Commits: 7f08d3e (code + tests), then unit-doc evidence + packet.
 - Handoff: leg 4 — P4.
+
+## Leg 4 — P4 shim + completions emitter (2026-12-24)
+
+- Sliced: triaged phase P4 (`bin/dot` A3 three-level exec shim, `dot
+  completions --shell` emitter, fmt+clippy hardening, AC5/AC9 batteries).
+  Transport: pi-web (auto: bridge present).
+- Red: `cargo test --test shim_tests` exit 1 — the 5 completions tests
+  answered through dispatch (exit 1, not 0) and the A3 lookup tests answered
+  by the legacy body (no `sentinel:` prefix) before `src/completions.rs` and
+  the shim existed; the two lookup tests were re-run against the pre-P4
+  `bin/dot` after the code landed and stayed red until the shim was in.
+- Green: `cargo test` workspace exit 0 · 119 passed (docparser 50 + dot-cli
+  69: 9 resolve_tests + 25 builtins_tests + 24 dispatch_tests + 11
+  shim_tests) · `cargo fmt --check` exit 0 · `cargo clippy --all-targets --
+  -D warnings` exit 0 · `cargo build --locked --release` exit 0.
+- Implementation: `bin/dot` — the A3 lookup prepended to the existing body
+  (workspace target → PATH `dot-cli` → legacy body, `DOT_DOT_CLI_LEGACY=true`
+  escape hatch); `completions.rs` — `clap_complete` 4.6.12 over a clap
+  `Command` of the dot surface (`Preset` bash|zsh|fish|powershell|elvish,
+  `FromStr` + `ValueParser`, `parse_completions` returns `None` off the
+  subcommand and clap-misuse exit 2 on a bad argv); `main.rs` handles
+  `completions` before `builtins::classify`; `rust/README.md` gains the
+  completions + shim contract sections; new workspace dep `clap_complete =
+  "4.6.12"` (requires the network, available). Gate: `./scripts/core/lint`
+  exit 0 · `./scripts/core/static_analysis` exit 0 (shim shfmt + shellcheck
+  clean).
+- Receipts: AC9 — `dot-cli completions --shell bash|zsh|fish|powershell|
+  elvish` exit 0, bytes 8102/5374/3115/4364/2261, `bash -n` parses the bash
+  output, missing `--shell` → exit 2. AC5 — the fallback body is the pre-P4
+  `bin/dot` (`git show 47e8422:bin/dot`), the fallback battery compares
+  `--prefix`, `-v`, `-h`, `ghost ghost`, `core legacy.sh` between the pre-P4
+  script and the new file under `DOT_DOT_CLI_LEGACY=true` and with no binary
+  on any lookup path — all byte-identical; A3 levels verified through a
+  sentinel binary (`sentinel:` argv receipt). AC1/AC3 parity re-checked:
+  `--prefix`, `-v`, `-l` equal to the legacy body; `-h` plain text 1012 bytes
+  = ANSI-stripped `docs::parse_docopt bin/dot` (`diff` empty).
+- Diff guard: BREACH recorded as exception (G9): 586 > 400 lines, 9 > 8 files
+  — the shim, the completions emitter and the 11-test battery plus the
+  `clap_complete` workspace pin; tests-first doubles the count by design; no
+  shrink performed.
+- Obligations: O3 (AC5/A3) and O5 (AC7) → verified; O4/O6 wait for the P5 PR.
+- Decisions: the shim prepends to the existing `bin/dot` (no duplicated
+  legacy body), so the fallback is byte-identical by construction; the
+  `completions` subcommand is a real clap subcommand handled before the
+  built-in classification so it can never be mistaken for `<context>
+  <script>`; `clap_complete` is the justified new dependency (S3 names
+  "clap-generated" completions) and it is pinned in the workspace.
+- Commits: f19d9bf (code + tests + README), d317a16 (unit-doc evidence), then
+  this packet commit.
+- Handoff: leg 5 — P5 (PR `Closes #237`, CI green, roadmap row 02 → done),
+  then the coherence review (attempt 1 of 3).
