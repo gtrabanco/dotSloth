@@ -614,6 +614,50 @@ progress · `F<n>` folded finding.
   (no hot-path change beyond the port — not re-measured).
 - **F1** — 2026-12-24, folded F1 (docs-coherence): S1 · docs/features/02-rust-dot-cli/SPEC.md:9 — folded: yes · fold ab30e62 in `docs/features/02-rust-dot-cli/SPEC.md` — root cause: the `### Obligations` table was inserted inside the hashed `## Acceptance criteria` window at 91670ac (post-freeze), and its status flips across legs 1–4 drifted the frozen digest. Fix: table rehomed to the template's canonical slot under `## Tasks` (after Dev scenarios), digest re-derived from `sectionText("Acceptance criteria")` → `906caff034c35dccd9370ed168e6947dec30ecc64f21c26654df239cdafa6a18` (2820 bytes) and re-pinned in frontmatter; AC bullet block verified byte-identical to the freeze (2854 bytes incl. fence text); `relay obligations` PASS (6/6 verified, O4/O6 completed from the E22/G11 receipts); `unit-doc validate` ok:true; verify baseline violations 15→13 (both obligations-open cleared; 13 pre-existing receipt-prose/sha-shape violations unchanged at head)
 
+- **P7** — 2026-12-24 — leg 8: coherence review attempt 2 of 3 over all five
+  phases + the fold, against the charter + CLAUDE.md, at head c414a68a8cc
+  (PR #344 head; workspace clean and in sync after `git fetch`).
+  Topology receipt: tier high, mode isolated; `resolve-passes` → all passes
+  inline (no operator table — `floor` source), model/effort inherited from
+  the lane. Cycle 2. Fold re-verified (cycle-2 rule): the `### Obligations`
+  table now sits under `## Tasks` (after `### Dev scenarios`), outside the
+  hashed window — the workflow's own `sectionText("Acceptance criteria")`
+  helper re-derives exactly the pinned digest `906caff0…` (2854 bytes incl.
+  fence text); `relay obligations` PASS 6/6; `unit-doc validate` ok:true.
+  Escalation to a full pass (width trigger — the fold diff vs 2ef32a9
+  changes lines in the unit doc far from the cited SPEC:9): fresh full
+  pass at c414a68. Axes run: docs-coherence (whole-relay record vs delivered
+  work + charter finish line), review-verify (full battery re-run at
+  c414a68: `cargo test --locked` 119 passed · fmt/clippy/release 0 · repo
+  gate lint + static_analysis exit 0 · spot-runs `-v`/`--prefix` OK,
+  missing script exit 1, `completions --shell bash | bash -n` exit 0),
+  review-code (bin/dot shim + main.rs + dispatch.rs walk: parity notes in
+  code, argv single-quoted in the `bash -c` bridge, no unwraps in the
+  crate), review-security folded into the walk (no secrets, no unquoted
+  interpolation; CI job unchanged). Skipped: review-design / review-a11y /
+  review-brand / review-seo (no UI or user-facing web surface), review-perf
+  (no hot-path delta beyond the port itself; perf slot command unchanged).
+  Coverage AC1–AC10: all met — AC1–AC5/AC9/AC10 via E6–E18 batteries plus
+  this attempt's spot-runs, AC6 via CI run 51530765376 (ubuntu green incl.
+  the Rust job; macOS pending on hosted-runner capacity — the E22 pattern),
+  AC7/AC8 re-run here. Benefits: findings table clean (0 confirmed);
+  informational baselines, owner/next-lane records only —
+  self-supervising-diff 0 findings / 21 stale-surface errors over the
+  workflow repo's own paths (absent here), unit-lineage print-drift,
+  snapshot-verify 13 pre-existing violations, phase-lint P1 `.gitignore`
+  entry, `relay check` strong-tier `$.commands.review-change` dispatch-
+  reference unresolved (inline run per `floor`). Gate: the declared
+  verification gate ran directly at c414a68 (exit 0 both) — no handshake
+  inventory exists in-repo (`ceremony review cite` → inventory-unreadable,
+  declared absence recorded). Verdict: **APPROVED** — review budget closed
+  at 2 of 3, no attempt 3. Adversarial ladder surfaced as a report line:
+  the unit's tier is high, so `/review-change --adversarial 2` is the
+  recommendation if this surface is reviewed again (opt-in, none requested).
+- **R2** — HEAD c414a68a8cc8c7ba0387358cd6a25745448605ec, cycle 2, verdict:
+  APPROVED — fresh full pass after fold ab30e62/707484d; F1 closure verified
+  independently (AC window digest re-derivation, obligations 6/6); 0 open
+  findings at head; battery green at the reviewed head.
+
 ## Next
 
 Relay leg 6 closed (coherence review attempt 1 of 3, R1): verdict FAIL on F1
@@ -628,8 +672,8 @@ digest), then leg 8 — coherence review attempt 2 of 3.
 Leg 7 (2026-12-24) executed that fold: F1 folded at ab30e62, `ac-hash`
 re-pinned to `906caff0…` (2820 bytes, AC bullets byte-identical to the
 freeze), obligations ledger closed 6/6 (`relay obligations` PASS), O4/O6
-completed from the E22/G11 receipts. Next leg 8 — coherence review
-attempt 2 of 3 at the new head; review record pending in this `## Log`.
+completed from the E22/G11 receipts. Leg 8 (2026-12-24) ran coherence review
+attempt 2 of 3 — verdict APPROVED (P7/R2 below); relay close-out follows.
 
 ## References
 
