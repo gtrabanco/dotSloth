@@ -1,7 +1,7 @@
 # Baton — 13-sloth-single-binary
 
 State: Active
-Legs: 3 done (P1, P2, P3) → 4
+Legs: 3 → 4
 Phase: P4
 Location: branch `feat/13-sloth-single-binary` @ 0ea4c6d + relay docs commits (pushed to origin; worktree
 `../dotSloth-feat/13-sloth-single-binary`)
