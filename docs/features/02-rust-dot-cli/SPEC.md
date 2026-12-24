@@ -6,7 +6,7 @@
 
 type: feature
 scope: standard
-ac-hash: f5d8eef01b79eed2425839cd94527f86bc2f0ceb8fefe0a2b184dd7a1e5e6a82
+ac-hash: 906caff034c35dccd9370ed168e6947dec30ecc64f21c26654df239cdafa6a18
 roadmap_summary: Migrate command `dot` to a Rust dot-cli crate with clap-rs; bin/dot becomes a thin exec shim
 
 ```text
@@ -242,6 +242,17 @@ vector below.
 | dot:completions | `dot completions --shell bash\|zsh` | exit 0 non-empty stdout |
 | dot:ci-cargo | PR CI run green | cargo build+test matrix (AC6) |
 
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | `cargo test --test builtins_tests` exits 0 | E lines | verified |
+| O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | `cargo test --test dispatch_tests` exits 0 | E lines | verified |
+| O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | verified |
+| O4 | AC6/D3 | CI cargo job green on PR | P1 | CI job | lane/leg | CI run receipt | E line | verified |
+| O5 | AC7 | fmt+clippy+test+release build clean | P4 | hardening | lane/leg | 4 commands exit 0 | E lines | verified |
+| O6 | AC8 | repo gate unaffected | P5 | PR task | lane/leg | gate exit 0 | G line | verified |
+
 ## Acceptance criteria
 
 - AC1 — Built-in parity battery: for `SLOTH_PATH=$PWD` setup, the Rust binary
@@ -286,17 +297,6 @@ vector below.
 
 Frozen at design: the section's SHA-256 is recorded in frontmatter as
 `ac-hash` (computed at triage, Log E5).
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | `cargo test --test builtins_tests` exits 0 | E lines | verified |
-| O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | `cargo test --test dispatch_tests` exits 0 | E lines | verified |
-| O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | verified |
-| O4 | AC6/D3 | CI cargo job green on PR | P1 | CI job | lane/leg | CI run receipt | E line | planned |
-| O5 | AC7 | fmt+clippy+test+release build clean | P4 | hardening | lane/leg | 4 commands exit 0 | E lines | verified |
-| O6 | AC8 | repo gate unaffected | P5 | PR task | lane/leg | gate exit 0 | G line | planned |
 
 ## Risk tier
 
@@ -348,7 +348,6 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S1 · docs/features/02-rust-dot-cli/SPEC.md:9 | docs-coherence | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -613,6 +612,7 @@ progress · `F<n>` folded finding.
   (spot-check, no finding). Skipped: review-design / review-a11y /
   review-brand / review-seo (no UI or user-facing new surface); review-perf
   (no hot-path change beyond the port — not re-measured).
+- **F1** — 2026-12-24, folded F1 (docs-coherence): S1 · docs/features/02-rust-dot-cli/SPEC.md:9 — folded: yes
 
 ## Next
 
