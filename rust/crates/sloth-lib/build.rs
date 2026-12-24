@@ -129,10 +129,18 @@ fn copy_tree(
     Ok(copied)
 }
 
+/// The canonical bundle mode: any exec bit (0o111) → 0o755, otherwise 0o644.
+/// The checkout's own mode is umask-dependent (a developer's 0664/0775 vs CI's
+/// 0644/0755), so the bundle contract must not copy it verbatim — the bundled
+/// tree's behaviour only depends on "is this file executable".
 #[cfg(unix)]
 fn mode_of(meta: &fs::Metadata) -> u32 {
     use std::os::unix::fs::PermissionsExt;
-    meta.permissions().mode() & 0o777
+    if meta.permissions().mode() & 0o111 != 0 {
+        0o755
+    } else {
+        0o644
+    }
 }
 
 #[cfg(not(unix))]
@@ -143,8 +151,7 @@ fn mode_of(_meta: &fs::Metadata) -> u32 {
 #[cfg(unix)]
 fn copy_permissions(meta: &fs::Metadata, target: &Path) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
-    let mode = meta.permissions().mode() & 0o777;
-    fs::set_permissions(target, fs::Permissions::from_mode(mode))
+    fs::set_permissions(target, fs::Permissions::from_mode(mode_of(meta)))
 }
 
 #[cfg(not(unix))]

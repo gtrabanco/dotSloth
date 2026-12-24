@@ -76,9 +76,11 @@ fn exec_bits_survive_the_bundle() {
         .collect();
 
     if cfg!(unix) {
-        // Repo reality: bin/dot is 775; core library sources are 664.
-        assert_eq!(modes.get("scripts/core/lint"), Some(&0o775));
-        assert_eq!(modes.get("scripts/core/src/package.sh"), Some(&0o664));
+        // The bundle canonicalizes modes to 0755 (executable) / 0644 — the
+        // checkout's own umask-dependent 0775/0664 must not leak into the
+        // contract the release unit consumes.
+        assert_eq!(modes.get("scripts/core/lint"), Some(&0o755));
+        assert_eq!(modes.get("scripts/core/src/package.sh"), Some(&0o644));
         // Every dotSloth script flagged +x in the repo is +x in the ledger.
         for rel in ["scripts/core/install", "scripts/core/lint"] {
             let mode = modes[rel];
@@ -105,7 +107,7 @@ fn extraction_reproduces_the_tree_byte_exact() {
     #[cfg(unix)]
     {
         let mode = std::fs::metadata(&lint).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o775, "exec bits restored at extraction");
+        assert_eq!(mode, 0o755, "exec bits restored at extraction");
     }
 
     let pkg = root.path().join("scripts/core/src/package.sh");
