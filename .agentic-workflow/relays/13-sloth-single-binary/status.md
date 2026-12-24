@@ -3,9 +3,8 @@
 State: Active
 Legs: 2 done (P1, P2) → 3
 Phase: P3
-Location: branch `feat/13-sloth-single-binary` @ 0dc4f65 (worktree
-`../dotSloth-feat/13-sloth-single-binary`; origin has e549907/cfefdfb — this
-leg's commits push with the next docs commit)
+Location: branch `feat/13-sloth-single-binary` @ db7549a (P2 commit
+0dc4f65, pushed to origin; worktree `../dotSloth-feat/13-sloth-single-binary`)
 Progress: P1 + P2 complete.
 - P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
   bundle/extract/manifest (D2), CI surface extended.
