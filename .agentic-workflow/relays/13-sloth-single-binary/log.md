@@ -192,3 +192,50 @@ parity batteries red→green).
   static_analysis exit 0).
 - Next: dispatch leg 1 (phase P1 — crate scaffold + env-config red→green +
   sloth-lib bundle + CI extension) via `agentic_workflow_dispatch_relay`.
+
+## Leg 4 — P4 (2026-12-24)
+
+- Phase P4 executed: native `sloth self-update` + docs + gate climate.
+- `self_update.rs` (new): `self_update` crate 1.4.0 (`default-features=false`,
+  features github/archive-tar/compression-tar-gz/rustls/reqwest) through the
+  `backends::custom::Update` ReleaseSource seam — the listing is fetched with
+  the crate's `ReqwestClient` (TLS included) and parsed into `Release` rows;
+  A1 asset template `sloth-v{tag}-{os}-{arch}.tar.gz`; replace is the crate's
+  rename-into-place (`self-replace`); a failed check/download is an `Err` and
+  the CLI exits 1 with the reason on stderr, leaving the binary untouched.
+  `release_tag_url` / `asset_name` / `asset_download_url` helpers carry A1;
+  `run_update(UpdateOptions)` is the injected-source entry the battery drives
+  (loopback server, no network).
+- Two defects found and fixed during P4: (1) GitHub's API answers 403 to the
+  crate default `self-update/<ver>` user agent — the listing fetch now sends
+  `sloth-cli/<ver>`; (2) a non-200 listing was previously collapsed into a
+  success path — errors now surface as `Err` + exit 1. Both covered by new
+  battery tests (`a_non_200_listing_is_a_failure_not_a_success`,
+  `cli_self_update_reports_failure_with_exit_one`).
+- Docs: `rust/README.md` gains `# sloth-cli` (CLI table, D3/D4 env contract,
+  A1 self-update contract, shim/fallback contract, library use) and
+  `# sloth-lib` (bundle/extract/manifest); root `README.md` gains
+  `## The sloth binary` (usage, env table, self-update, fallback contract).
+  A1 template string is asserted by the battery (release-unit contract).
+- Battery: `tests/self_update_tests.rs` 9/9 — A1 template, GitHub listing URL,
+  rename-into-place (inode changes, exec bit kept, new bytes win), 404
+  download leaves bytes+inode untouched, up-to-date check replaces nothing,
+  non-200 listing is an error, CLI exit 1 on failure.
+- Checks: `cargo test --locked` 209 pass / 0 fail (198 → 209, +11: battery 9
+  + 2 listing-parser unit); `cargo fmt --check` 0; `cargo clippy --all-targets
+  -- -D warnings` 0; `cargo build --locked --release` 0; repo gate (charter
+  env) lint + static_analysis 0; `git diff --exit-code -- bin/dot bin/up`
+  clean; AC9 surface (`sloth --help` 0, sub `--help` 0, `sloth bogus` 2);
+  live `sloth self-update` against api.github.com exit 1 `no release found
+  with an asset for target linux-x86_64` (listing+parse work; no published
+  Release yet — AC7 live run remains a manual receipt).
+- AC14: self-update battery proves Linux in-sandbox; macOS half is the same
+  std-only cfg-gated paths, no macOS runner available here — gap recorded
+  (SPEC E31), release unit's macOS CI arm completes it.
+- Diff-guard G3 exception: 2998 lines / 8 files (battery 421 + module 325 +
+  lockfile churn ~2018 + docs) — tests-first, one AC7/AC10 contract, no
+  shrink (same treatment as G1/G2).
+- Commit d3edb96 (P4 implementation + docs) pushed to origin; AC7/AC8/AC10–12
+  verified; obligations O6, O7, O8 verified.
+- Next: leg 5 — P5 (PR `Closes #342`, green gate/CI, roadmap rows 13 → done);
+  then leg 6 coherence review (attempt 1 of 3).

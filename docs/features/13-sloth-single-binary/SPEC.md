@@ -302,9 +302,9 @@ POSIX-compatible; no Bash→Rust call back except the shims' exec.
 | O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | verified |
 | O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | verified |
 | O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | verified |
-| O6 | AC7, AC14 | self-update replace + platform coverage | P4 | self-update | lane/leg | rename battery + macOS spot receipt or recorded gap | E lines | planned |
-| O7 | AC8 | bundle + extraction + manifest | P1/P4 | sloth-lib | lane/leg | extract battery + manifest receipt | E lines | planned |
-| O8 | AC10–AC12 | workspace health + docs + repo gate | P4 | docs+gate | lane/leg | full battery + gate exits 0 | E lines | planned |
+| O6 | AC7, AC14 | self-update replace + platform coverage | P4 | self-update | lane/leg | rename battery + macOS spot receipt or recorded gap | E27–E31 | verified |
+| O7 | AC8 | bundle + extraction + manifest | P1/P4 | sloth-lib | lane/leg | extract battery + manifest receipt | E9, E30 | verified |
+| O8 | AC10–AC12 | workspace health + docs + repo gate | P4 | docs+gate | lane/leg | full battery + gate exits 0 | E24–E26, E32, E33 | verified |
 
 ## Acceptance criteria
 
@@ -499,14 +499,23 @@ progress · `F<n>` folded finding.
 - **G2** — 2026-12-24 22:50, `diff-guard --base db7549a` at P3 (new files tracked via `git add -N`): `Lines: 1310 > 400 · Files: 8 > 8` — BREACH recorded as exception: the P3 validator content is the tests-first battery (837 lines) plus the two purpose-named modules (`launcher.rs` 181, `clipboard.rs` 108) and the three shim preambles (48) with the main.rs wiring (134); tests-first doubles the count and the phase is one AC5 contract; no shrink performed (same treatment as P2's G1); commit 0ea4c6d
 - **P3** — P3 complete: native `sloth open`/`pbcopy`/`pbpaste` (`launcher.rs` + `clipboard.rs`, INV-011 selection rules, pure std), the three `bin/{open,pbcopy,pbpaste}` binary-first shims with the pre-P3 bodies preserved as fallback (D5), `open`'s self-exclusion honored through the shim re-entry (`SLOTH_BIN_MODE=open`). Validators: passthrough battery 26/26, workspace 198 pass, fmt+clippy clean, repo gate + shellcheck green. Next: P4.
 
+- **E24** — 2026-12-24 23:10, P4 tests-first RED (`tests/self_update_tests.rs` written before `self_update.rs` existed): `cargo test -p sloth-cli --test self_update_tests` · exit 101 · `error[E0432]: unresolved import sloth_cli::self_update` — red proof before implementation
+- **E25** — 2026-12-24 23:40, `cargo test -p sloth-cli --test self_update_tests` · exit 0 · 9/9 green: A1 asset template (`sloth-{tag}-{os}-{arch}.tar.gz`), GitHub API listing URL, rename-into-place replace over a loopback release server (inode changes, exec bit kept, new bytes win), failed download (404) leaves the binary bytes + inode untouched, up-to-date check reports without replacing, a non-200 listing is an error, `sloth self-update` CLI exits 1 with a stderr reason on a failed check
+- **E26** — 2026-12-24 23:45, `cargo test --locked` · exit 0 · 209 passed / 0 failed (was 198; +11 P4: self_update battery 9 + 2 unit listing-parser tests) · `cargo fmt --check` exit 0 · `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build --locked --release` exit 0 (binary 7.9 MB)
+- **E27** — 2026-12-24 23:50, `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint && ./scripts/core/static_analysis` · exit 0 · repo gate green on the branch; `git diff --exit-code -- bin/dot bin/up` clean
+- **E28** — 2026-12-24 23:55, `sloth --help` exit 0 (7 subcommands incl. `self-update`), `sloth <sub> --help` exit 0, `sloth bogus` exit 2 — AC9 surface re-verified on the release binary
+- **E29** — 2026-12-24 23:56, live `sloth self-update` against `api.github.com/repos/gtrabanco/dotSloth/releases` · exit 1 · `ReleaseError: no release found with an asset for target linux-x86_64` — the listing fetch + parse work against the real API (a 403 without a product user agent was found and fixed: `sloth-cli/<version>` UA); no published Release exists yet, so AC7's live run stays the manual receipt
+- **E30** — 2026-12-24 23:57, bundle/extraction receipt unchanged: `cargo test -p sloth-lib --test bundle_tests` 7/7 green (manifest digests + exec bits + idempotent extract) — O7 carries P1's E9
+- **E31** — 2026-12-24 23:58, AC14 platform note: the self-update battery proves Linux behavior in-sandbox over a loopback release server; the macOS half is the same std-only `cfg`-gated paths, no macOS runner is available in this sandbox — the gap is recorded here and the release unit's macOS leg (CI cargo job arm) completes it
+- **G3** — 2026-12-24 23:59, `diff-guard --base 49ba5fc` at P4: `Lines: 2998 > 400 · Files: 8 > 8` — BREACH recorded as exception: the P4 validator content is the tests-first battery (421 lines) + `self_update.rs` (325) + the lockfile churn from the `self_update` crate graph (~2018 insertions) + README sections; tests-first doubles the count and the phase is one AC7/AC10 contract; no shrink performed (same treatment as P2's G1 / P3's G2); commit d3edb96
+- **P4** — P4 complete: native `sloth self-update` (`self_update.rs`: `self_update` crate GitHub backend, A1 template, rename-into-place, failed download untouched), docs (`rust/README.md` sloth-cli + sloth-lib contracts, root `README.md` `sloth` usage + env vars + fallback contract), fmt/clippy climate clean. Validators: self_update battery 9/9, workspace 209 pass, fmt+clippy clean, repo gate green, release build ok. Next: P5 (PR, roadmap rows) → coherence review.
+
 ## Next
 
-Relay leg 4 — phase P4 (self-update via `self_update` crate + asset template
-A1 + rename-into-place battery; docs: `rust/README.md` sloth-cli/sloth-lib
-contracts, root `README.md` `sloth` usage + env vars + fallback contract;
-fmt/clippy climate battery). Packet:
-`.agentic-workflow/relays/13-sloth-single-binary` (State: Active, leg 4).
-Legs 4–5 = P4–P5, leg 6 = coherence review.
+Relay leg 5 — phase P5: open the PR against main with `Closes #342`, green
+gate + green CI, roadmap rows 13 → done in both ROADMAP files. Packet:
+`.agentic-workflow/relays/13-sloth-single-binary` (State: Active, leg 5).
+Leg 6 = coherence review (attempt 1 of 3).
 
 ## References
 
