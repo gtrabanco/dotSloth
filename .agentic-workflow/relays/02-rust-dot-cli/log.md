@@ -14,3 +14,45 @@
 - Branch `feat/02-rust-dot-cli` at 91670ac, pushed to origin.
 - Next: dispatch leg 1 (phase P1 — crate scaffold + resolution red→green +
   CI job) via `agentic_workflow_dispatch_relay`.
+
+## Leg 1 — P1 crate scaffold + resolution + CI cargo job (2026-12-24)
+
+- Sliced: triaged phase P1 (crate scaffold, SLOTH_PATH resolution tests-first,
+  CI cargo job D3/O4). Transport: pi-web (auto: bridge present).
+- Red: `cargo test --test resolve_tests` exit 101 —
+  `error[E0583]: file not found for module resolve` (scaffold + tests only);
+  then implemented `resolve::resolve_sloth_path` + `Resolution`
+  (`src/lib.rs`, `src/resolve.rs`, `src/main.rs` stub).
+- Green: `cargo test` workspace exit 0 · 59 passed (50 docparser + 9
+  resolve_tests) · `cargo fmt --check` exit 0 · `cargo clippy --all-targets
+  -- -D warnings` exit 0 · `cargo build --locked --release` exit 0 →
+  `rust/target/release/dot-cli`.
+- CI: `.github/workflows/ci.yml` gains `cargo` job (macos-latest +
+  ubuntu-latest, `working-directory: rust`, dtolnay/rust-toolchain@stable
+  clippy+rustfmt, cargo cache, `cargo build --locked --all-targets`,
+  `cargo test --locked`, `cargo build --locked --release`); yaml validated.
+- Gate: `./scripts/core/lint` exit 0 · `./scripts/core/static_analysis` exit 0
+  at 1ec77c6 (SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles). stderr only has
+  pre-existing `grep: .agentic-workflow/index/index.db: binary file matches`
+  noise; the derived index dir is now in `.gitignore`.
+- Record repairs (for the canary preflight): `decisions.md` ledger encoded the
+  real Q1/Q2 with closing D1/D2 rows (needs-input → 0 open); residual-promise
+  note moved under its own `## Residual promise note` heading; SPEC P1
+  `Relevant files:` extended with `rust/Cargo.lock`, `decisions.md`,
+  `.gitignore`.
+- Diff guard: BREACH recorded as exception (G3): 518 > 400 lines, 11 > 8
+  files (124 lines are generated `rust/Cargo.lock`); no honest split inside
+  P1 (tests-first battery + D3 CI job are both P1's validator content), no
+  shrink performed; noted for the coherence review.
+- Oracle for successors (unit doc E7): `dot --prefix`, missing-script error
+  text `The script <ctx / script> doesn't exist` exit 1, `dot -v` output
+  `.Sloth v4.3.1`, dotfiles-first-then-core precedence pinned against current
+  `bin/dot`.
+- CI observation from main's run 51200945649 (unit-01 merge, not this
+  branch): ubuntu 5/5 green; macOS Build/Format green; macOS `Tests` fails on
+  pre-existing `tests/core/files.bats` `files::backup_move_if_path_exists`
+  (`realpath -m` unsupported on macOS). Reruns issued and stopped; not a
+  unit-02 blocker. The new `cargo` job has no PR run yet (AC6 verified at P5
+  on the PR).
+- Commits: 1ec77c6 (code + CI), 804c72f (unit doc evidence).
+- Handoff: leg 2 — P2.
