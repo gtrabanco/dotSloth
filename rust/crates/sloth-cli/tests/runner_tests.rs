@@ -321,6 +321,88 @@ fn version_fallback_is_the_oracle_v0_0_0_with_prefix() {
     assert_eq!(runner_version(&script).trim(), oracle.trim());
 }
 
+/// R8 (review attempt 2, AC4): the header branch must reproduce awk's exact
+/// strip — `sub(/^#\? ?/, "", $0)` removes `#?` plus at most one space,
+/// keeping inner indent and trailing spaces (the runner `.trim()`-ed both
+/// ends and lost both).
+#[test]
+fn version_header_whitespace_is_the_oracle_strip_not_a_trim() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/wsheader.sh");
+    write_script(
+        &script,
+        "#!/usr/bin/env bash\n#?   Deep indent\n#? Trailing x   \n",
+    );
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(
+        oracle, "  Deep indent\nTrailing x   \n",
+        "oracle sanity: one optional space stripped, indent + trailing kept"
+    );
+    assert_eq!(
+        runner_version(&script),
+        oracle,
+        "header whitespace must be the awk strip, not a both-ends trim"
+    );
+}
+
+/// R8: a bare trailing `#?` line must not emit a trailing empty line — the
+/// oracle captures the awk output through `$( )`, which drops the final
+/// newline (a header of only bare markers echoes nothing and falls through
+/// to `v0.0.0`).
+#[test]
+fn version_header_bare_marker_lines_match_the_oracle() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/barehdr.sh");
+    write_script(&script, "#!/usr/bin/env bash\n#? v1.0\n#?\n");
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(oracle, "v1.0\n", "oracle sanity: the bare #? vanishes");
+    assert_eq!(runner_version(&script), oracle);
+
+    let script = sb.root.path().join("scripts/core/allbare.sh");
+    write_script(&script, "#!/usr/bin/env bash\n#?\n#?\n");
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(
+        oracle.trim(),
+        "allbare.sh v0.0.0",
+        "oracle sanity: all-bare headers fall through to v0.0.0"
+    );
+    assert_eq!(runner_version(&script).trim(), oracle.trim());
+}
+
+/// R9 (review attempt 2, AC4): the assignment branch must carry the awk
+/// pattern's whole contract — `"?;?$` anchors the value's end (trailing
+/// tokens never match) — and the printed value is awk's `$NF` of the
+/// gsub-separator-collapsed line, quirks included.
+#[test]
+fn version_assignment_end_anchor_and_nth_field_match_the_oracle() {
+    let cases: &[(&str, &str)] = &[
+        // (`file body`, expected `runner_version` — oracle sanity asserted live)
+        ("fxa1.sh", "SCRIPT_VERSION=\"5.0\" # bump\n"),
+        ("fxa2.sh", "SCRIPT_VERSION_X=1.2\n"),
+        ("fxa3.sh", "SCRIPT_VERSION=1|2\n"),
+        ("fxa4.sh", "SCRIPT_VERSION=\"5.0\";\n"),
+        ("fxa5.sh", "SCRIPT_VERSION=\"\"\n"),
+        ("fxa6.sh", "SCRIPT_VERSION=5.0;\n"),
+        ("fxa7.sh", "SCRIPT_VERSION=\"\n"),
+        ("fxa8.sh", "SCRIPT_VERSION = \"5.0\"\n"),
+    ];
+    for (name, body) in cases {
+        let sb = sandbox();
+        let script = sb.root.path().join("scripts/core").join(name);
+        write_script(&script, &format!("#!/usr/bin/env bash\n{body}"));
+        let (oracle, ok) = version_oracle(&script);
+        assert!(ok, "the oracle must run for {name}: {oracle}");
+        assert_eq!(
+            runner_version(&script),
+            oracle,
+            "assignment branch must byte-match the oracle for {name}: {body:?}"
+        );
+    }
+}
+
 // -------------------------------------------------------------- delegates ----
 
 #[test]

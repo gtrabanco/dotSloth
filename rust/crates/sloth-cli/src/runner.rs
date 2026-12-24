@@ -147,25 +147,14 @@ pub fn script_version(content: &str) -> String {
 /// dispatcher-equivalent — renders without one).
 fn version_text(content: &str, name: &str) -> String {
     // scripts/core/src/docs.sh:12 — `awk '/SCRIPT_VERSION[=| ]"?(.[^";]*)"?;?$/ {gsub(/[=|"]/, " "); print $NF}'`:
-    // an assignment anywhere in the line whose value ends it, separators
-    // `[=|"]` collapse away, and awk's `$NF` hands the bare value.
+    // the pattern only SELECTS lines (a marker anywhere, its value ending
+    // the line through optional quote/semicolon — `"?;?$`); the VALUE is
+    // awk's `$NF` over the whole line after separators `[=|"]` collapse to
+    // spaces — quirks included: `"5.0";` → `;`, `""` → the marker token,
+    // `1|2` → `2` (live-probed against mawk 1.3.4, the docs.sh runtime).
     let declared: Vec<String> = content
         .lines()
-        .filter_map(|line| {
-            let marker = line.find("SCRIPT_VERSION")?;
-            let after = marker + "SCRIPT_VERSION".len();
-            if after > line.len() {
-                return None;
-            }
-            let rest = &line[after..];
-            let value = rest
-                .trim_start_matches(|c: char| c == '=' || c == '|' || c.is_whitespace())
-                .trim()
-                .trim_matches('"')
-                .trim_end_matches(';')
-                .trim();
-            (!value.is_empty()).then(|| value.to_string())
-        })
+        .filter_map(assignment_nth_field)
         .collect();
     if let Some(highest) = declared
         .iter()
@@ -177,22 +166,27 @@ fn version_text(content: &str, name: &str) -> String {
         return format!("{name} {highest}\n");
     }
 
-    // docs.sh:13-16 — the `#?` headers echo raw, one per line, before any
+    // docs.sh:13-16 — `awk '/^#\?/ {sub(/^#\? ?/, "", $0); print}'`: the
+    // strip is `#?` plus AT MOST ONE space — inner indent and trailing
+    // whitespace survive. The headers echo line-per-line, before any
     // SCRIPT_NAME block runs: no prefix on this branch.
-    let header: Vec<String> = content
-        .lines()
-        .filter_map(|line| {
-            let rest = line.strip_prefix("#?")?;
-            let rest = rest.strip_prefix(' ').unwrap_or(rest);
-            Some(rest.trim().to_string())
-        })
-        .collect();
-    if !header.is_empty() {
-        let mut text = String::new();
-        for line in header {
-            text.push_str(&line);
-            text.push('\n');
-        }
+    let mut text = String::new();
+    for line in content.lines() {
+        let Some(rest) = line.strip_prefix("#?") else {
+            continue;
+        };
+        text.push_str(rest.strip_prefix(' ').unwrap_or(rest));
+        text.push('\n');
+    }
+    // docs.sh:13 captures the awk output through `$( )`, which strips ALL
+    // trailing newlines: bare `#?` lines vanish while they trail (an
+    // inner one leaves a blank line), and all-bare headers echo nothing —
+    // the branch yields nothing and `v0.0.0` falls through.
+    while text.ends_with('\n') {
+        text.pop();
+    }
+    if !text.is_empty() {
+        text.push('\n');
         return text;
     }
 
@@ -201,6 +195,76 @@ fn version_text(content: &str, name: &str) -> String {
     } else {
         format!("{name} v0.0.0\n")
     }
+}
+
+/// docs.sh:12's awk contract: the line is selected when SOME
+/// `SCRIPT_VERSION` occurrence is followed by exactly one `[=| ]` separator
+/// and a value that reaches end-of-line through the optional
+/// `"?;?$` tail (mawk backtracks the optional quote/semicolon; the value
+/// chars between may not contain `"` or `;`, and the first value char may
+/// be the `"` of an unclosed/empty assignment). The returned value is awk's
+/// `$NF` of the whole line after `gsub(/[=|"]/, " ")` — every token on the
+/// line participates, so `x=1 SCRIPT_VERSION="5.0"` gives `5.0` and
+/// `SCRIPT_VERSION = "5.0"` never even selects (no separator-adjacent
+/// match, the `=` blocks `[^";]*`). `None` when the line is not selected.
+fn assignment_nth_field(line: &str) -> Option<String> {
+    let mut selected = false;
+    for (index, _) in line.match_indices("SCRIPT_VERSION") {
+        let Some(sep) = line[index + "SCRIPT_VERSION".len()..].chars().next() else {
+            continue;
+        };
+        if !matches!(sep, '=' | '|' | ' ') {
+            continue;
+        }
+        let tail = &line[index + "SCRIPT_VERSION".len() + sep.len_utf8()..];
+        if tail_value_ok(tail) {
+            selected = true;
+            break;
+        }
+    }
+    if !selected {
+        return None;
+    }
+    let gsubbed: String = line
+        .chars()
+        .map(|c| if matches!(c, '=' | '|' | '"') { ' ' } else { c })
+        .collect();
+    gsubbed.split_whitespace().next_back().map(str::to_string)
+}
+
+/// The `"?;?$` end anchor, matched with the pattern's exact grammar over
+/// the tail after the separator: one optional leading `"`, one arbitrary
+/// char (the `.` of `(.[^";]*)`), then a prefix of what remains free of
+/// `"`/`;`, closed by the `"?;?` suffix (ε, `"`, `;`, or `";`) at the
+/// end-of-line. Live-probed tails: `"` ✓, `""` ✓, `5.0"` ✓, `"5.0` ✓,
+/// `"a"` ✓, `;` ✓, `x;` ✓, `a""` ✗, `a;b"` ✗, `a"b` ✗.
+fn tail_value_ok(tail: &str) -> bool {
+    let mut starts = [tail, tail];
+    if let Some(stripped) = tail.strip_prefix('"') {
+        starts[1] = stripped;
+    }
+    for start in starts {
+        let Some(dot) = start.chars().next() else {
+            continue; // `(.[^";]*)` needs one value char
+        };
+        let rest = &start[dot.len_utf8()..];
+        for suffix in ["\";", ";", "\"", ""] {
+            if let Some(middle) = rest.strip_suffix(suffix)
+                && !middle.contains(['"', ';'])
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Test/example hook: `version_text` over a caller-provided `SCRIPT_NAME`
+/// prefix (the example probe and the battery's oracle parity use it; the
+/// runner itself derives the prefix from the script path).
+#[doc(hidden)]
+pub fn version_text_public(content: &str, name: &str) -> String {
+    version_text(content, name)
 }
 
 /// The `SCRIPT_NAME` bin/sloth exports for the runner surface: line 23 sets
