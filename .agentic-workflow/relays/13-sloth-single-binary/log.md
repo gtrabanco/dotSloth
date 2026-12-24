@@ -13,6 +13,8 @@
   P1); if the coherence review names the CI surface-list edit high-risk, the
   full review-change pass is owed at close-out.
 - Branch `feat/13-sloth-single-binary` created from `main` @ 189289c
-  (worktree `../dotSloth-feat/13-sloth-single-binary`), pushed to origin.
+  (worktree `../dotSloth-feat/13-sloth-single-binary`); lane-open commit
+  a7161f9 pushed to origin. Repo gate green at the commit (lint +
+  static_analysis exit 0).
 - Next: dispatch leg 1 (phase P1 — crate scaffold + env-config red→green +
   sloth-lib bundle + CI extension) via `agentic_workflow_dispatch_relay`.

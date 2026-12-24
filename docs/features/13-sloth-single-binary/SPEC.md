@@ -471,10 +471,10 @@ progress · `F<n>` folded finding.
   Q2 bundle, Q3 fallback, Q4 filter, Q5 relay, Q6 interpreter, Q7
   binary-runner — rows in `decisions.md`; D1–D4, D6, D7 scoped `cross-unit`
   (promotions to `rust/README.md` land at the P4 docs task), D5 `unit-only`
-- **P0** — 2026-12-24 19:20 — lane open: unit doc + ledgers (sources INV-001…INV-026,
-  decisions D1–D7 + residual promises + assumptions) + pre-spec + relay
-  packet seeded + roadmap row 13 registered → (commit sha at first lane
-  commit) — next: relay leg 1 (P1)
+- **P0** — 2026-12-24 19:20-19:35 — lane open: unit doc + ledgers (sources
+  INV-001…INV-026, decisions D1–D7 + residual promises + assumptions) +
+  pre-spec + relay packet seeded + roadmap row 13 registered → a7161f9
+  (pushed to origin) — next: relay leg 1 (P1)
 
 ## Next
 

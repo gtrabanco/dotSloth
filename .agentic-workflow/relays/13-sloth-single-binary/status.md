@@ -3,8 +3,8 @@
 State: Active
 Legs: none → 1
 Phase: P1
-Location: branch `feat/13-sloth-single-binary` (worktree
-`../dotSloth-feat/13-sloth-single-binary`; pushed to origin at lane open)
+Location: branch `feat/13-sloth-single-binary` @ a7161f9 (worktree
+`../dotSloth-feat/13-sloth-single-binary`; pushed to origin)
 Progress: Lane open complete — unit doc validated (spec-by-reference shape,
 phase-lint PASS 5/5, scaffold SCAFFOLD OK), ACs frozen (ac-hash
 `080fa8ec82057f2970a2b88497a41af1e65fb3ed478d42bbc424b253c4e20cb1`),
