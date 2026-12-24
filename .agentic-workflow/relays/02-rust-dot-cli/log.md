@@ -181,3 +181,40 @@
   this packet commit.
 - Handoff: leg 5 — P5 (PR `Closes #237`, CI green, roadmap row 02 → done),
   then the coherence review (attempt 1 of 3).
+
+## Leg 5 — P5 PR + CI + roadmap row (2026-12-24)
+
+- Sliced: triaged phase P5 (PR `Closes #237` against main, green gate + green
+  CI incl. the new cargo job, roadmap row 02 → done). Transport: pi-web.
+- Pre-PR: `cargo test --locked` (rust/) exit 0 · 119 passed; repo gate lint +
+  static_analysis exit 0 (E19).
+- PR: pushed 6654c83..70024c1, `gh pr create` → PR #344
+  https://github.com/gtrabanco/dotSloth/pull/344 with `Closes #237`
+  (E20); roadmap row 02 in `docs/ROADMAP.md` + `docs/features/ROADMAP.md` →
+  `done · [#344]` (70024c1, G10).
+- CI run 1 (51525175360): ubuntu green 5/5 but the new
+  `🦀 Rust (dot-cli workspace) (ubuntu-latest)` FAILED on
+  `shim_tests::release_binary_exists_at_the_workspace_target` (E21) — the
+  test requires `cargo build --release` while the workflow ran the release
+  build after `cargo test`. Fix d3e98b3: cargo job reordered — release build,
+  then workspace build, then tests (`cargo build --locked --release` →
+  `cargo build --locked --all-targets` → `cargo test --locked`); the test is
+  the P4 smoke proof, not weakened.
+- CI run 2 (51525785700 at d3e98b3): ubuntu green 5/5 including the new cargo
+  job (27s) (E22); macOS jobs again queued on hosted-runner capacity — the
+  known environment pattern from unit 01 (E22 there), recorded as environment
+  not code.
+- CI run 3 (51526968728 at ea950fe): ubuntu green 5/5 incl. the cargo job;
+  macOS queued; PR head ea950fe.
+- Obligations: O4 (AC6) → verified on the ubuntu slice (E22); O6 (AC8) →
+  verified (G11). All six obligation rows now verified.
+- P5 evidence committed: E19–E22, G10–G11, P6 in the unit doc `## Log`
+  (ea950fe), then pushed (PR head moved to ea950fe).
+- Handoff: leg 6 — coherence review attempt 1 of 3 over the whole relay
+  result against the charter. After an APPROVED review: close-out ladder
+  (`/review-change` receipt at PR head, `Review: receipt current at <40-hex> ·
+  pr <url>`, `relay check` PASS, baton `State: Complete`). Leg order charter:
+  P1 → P2 → P3 → P4 → P5 → coherence review; P5 is now done, the phase cursor
+  reads `Phase: done` (the review leg carries no P<n>).
+- Blocker: none. PR #344 is OPEN; merge stays with the owner (project hard
+  rule).
