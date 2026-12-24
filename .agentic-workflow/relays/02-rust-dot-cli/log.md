@@ -218,3 +218,42 @@
   reads `Phase: done` (the review leg carries no P<n>).
 - Blocker: none. PR #344 is OPEN; merge stays with the owner (project hard
   rule).
+
+## Leg 6 — coherence review, attempt 1 of 3 (2026-12-24)
+
+- Sliced: the relay-runner final review (coherence review, attempt 1 of 3) over
+  the whole relay result against the charter + CLAUDE.md, at the PR head
+  2ef32a91aa4a. Transport: pi-web. Topology receipt: tier high, mode
+  isolated (one context-clean session per applicable pass).
+- Workspace precondition: clean tree, branch in sync with origin at 2ef32a9
+  (after `git fetch`), PR #344 head = 2ef32a9.
+- Axes: docs-coherence (whole-relay record vs the delivered work),
+  review-verify (AC battery re-run at head: `cargo test --locked` 119 passed,
+  repo gate exit 0), review-code (spot-check of the port surface). Skipped:
+  design / a11y / brand / seo (no UI), perf.
+- Finding F1 (confirmed, persisted via `ceremony findings append` — unit-doc
+  carrier, grammar findings-table@1): the frozen `ac-hash` no longer
+  re-derives. `sectionText("Acceptance criteria")` spans to the next `##`
+  (`## Risk tier`), so it INCLUDES the `### Obligations` table; its `status`
+  column flipped `planned → verified` across legs 1–4 (O1 7f08d3e, O2+O5
+  f19d9bf, O3 d317a16). Measured at 2ef32a9: section sha256 `d76d0186…` vs
+  declared `f5d8eef0…`. AC bullets byte-identical to the freeze (2820 bytes).
+  `scaffold-contract authoring` reports `ACCEPTANCE ABSENT` because this
+  doc's stamp is a fenced ```text block, not a `---` YAML header — the gate
+  is blind to the drift (pre-existing for every unit, incl. 01).
+  Row: `| F1 | S1 · docs/features/02-rust-dot-cli/SPEC.md:9 | docs-coherence |
+  WARNING | blocking | source | fold |`.
+- Verdict: REVIEW-FAIL (open fix-now F1). Review record R1 appended to the
+  unit doc `## Log` (HEAD 2ef32a91aa4a, cycle 1, verdict FAIL) and committed
+  with the ledger at 18e71df; typed `review-change:fail` receipt posted at
+  PR head 2ef32a9 (cycle 1, findings 1) — a trace, never currency.
+  `review-receipt verify --pr 344` → failed (expected on REVIEW-FAIL).
+- Findings kept out of the review leg: the correction (move the Obligations
+  table out of the hashed window, re-pin `ac-hash`) belongs to leg 7 so the
+  re-review stays independent. Budget: 1 of 3 attempts used.
+- Also recorded for the owner: `runner unit-lineage --unit 02-rust-dot-cli` →
+  LINEAGE BLOCKED print-drift on `## Triaged steps` (canary re-derivation),
+  pre-existing from lane open — not fixed in this relay.
+- Commits: 18e71df (ledger F1 + R1 + `## Next`), pushed (PR head 18e71df).
+- Handoff: leg 7 — correction leg recycling F1; then leg 8 — coherence
+  review attempt 2 of 3.
