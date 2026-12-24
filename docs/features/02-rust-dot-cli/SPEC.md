@@ -199,7 +199,7 @@ vector below.
   CI workflow (D3)
   (validator: `cargo test` exits 0 → green after red resolve tests; workflow carries the cargo job)
   (Implements: S1, S2, S4)
-  - Relevant files: rust/Cargo.toml, rust/crates/dot-cli/**, .github/workflows/ci.yml
+  - Relevant files: rust/Cargo.toml, rust/Cargo.lock, rust/crates/dot-cli/**, .github/workflows/ci.yml, docs/features/02-rust-dot-cli/decisions.md, .gitignore
 - P2 — Built-ins + usage match: `-v`/`-l`/`--prefix`/`shellenv`/update-delegation
   clap built-ins with subprocess parity; `dot -h` rendered through the
   docparser library using `bin/dot`'s own `##?` block; tests-first batteries
@@ -388,13 +388,55 @@ progress · `F<n>` folded finding.
 - **P1** — 2026-12-23 06:30 — lane open: unit doc (settled shape, validated),
   sources INV-001…INV-026, decisions D1–D5, pre-spec, roadmap transitions →
   35aff86 — next: relay bootstrap, dispatch leg 1 (P1)
+- **E5** — 2026-12-24, P1 tests-first RED (crate scaffold `rust/crates/dot-cli`
+  with tests/resolve_tests.rs + lib.rs `pub mod resolve;`, before
+  `src/resolve.rs` existed): `cd rust && cargo test --test resolve_tests` ·
+  exit 101 · `error[E0583]: file not found for module resolve` — red proof
+  before implementation.
+- **E6** — 2026-12-24, P1 workspace green (commit 1ec77c6): `cargo test` ·
+  exit 0 · 59 passed (docparser 50 = 11 cli_tests + 10 hardening_tests +
+  17 matcher_tests + 12 parse_tests; dot-cli 9 resolve_tests) ·
+  `cargo fmt --check` exit 0 · `cargo clippy --all-targets -- -D warnings`
+  exit 0 · `cargo build --locked --release` exit 0 → `rust/target/release/
+  dot-cli` (288024 bytes; P2–P4 built-ins/dispatch still stubs).
+- **E7** — 2026-12-24, `bin/dot` oracle receipts for P3 parity (SLOTH_PATH =
+  repo copy with its scripts tree, DOTFILES_PATH = temp tree): `dot --prefix`
+  → prints SLOTH_PATH exit 0 · `dot core hello` (absent) → stdout
+  `The script <core / hello> doesn't exist` exit 1 · `dot git notexec` →
+  same class exit 1 · `dot ghost ghost` → `The script <ghost / ghost> doesn't
+  exist` exit 1 · `dot -v` → `.Sloth v4.3.1` exit 0.
+- **E8** — 2026-12-24, CI cargo job (D3/O4) added to `.github/workflows/ci.yml`:
+  `cargo` job, matrix macos-latest + ubuntu-latest, `working-directory: rust`,
+  steps checkout@v4 → dtolnay/rust-toolchain@stable (clippy, rustfmt) →
+  actions/cache@v4 → `cargo build --locked --all-targets` → `cargo test
+  --locked` → `cargo build --locked --release`; yaml parses (pyyaml: jobs build,
+  cargo, format, lint, static-analysis, test); local equivalent
+  `cargo build --locked --all-targets` exit 0.
+- **G2** — 2026-12-24, repo verification gate at commit 1ec77c6:
+  `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` · exit 0 ·
+  `./scripts/core/static_analysis` · exit 0 (stderr only carries pre-existing
+  `grep: .agentic-workflow/index/index.db: binary file matches` noise from
+  dotly::list_bash_files; the derived doc-index dir is now gitignored).
+- **G3** — 2026-12-24, `runner diff-guard --base f0cabd0` at P1:
+  `DIFF-GUARD BREACH — f0cabd0..HEAD · Lines: 518 > 400 · Files: 11 > 8` —
+  exception recorded: 124 lines are the generated `rust/Cargo.lock`; the
+  remaining 394 lines across 10 files are P1's mandated content (crate
+  scaffold, `resolve.rs` port, 9-test red-first battery, D3 CI job, ledger and
+  .gitignore repairs). No honest split inside the triaged P1 phase (one phase
+  = one leg, tests-first + CI job are both P1's validator content); no shrink
+  performed. Recorded for the coherence review.
+- **P2** — 2026-12-24 04:56 — P1 (relay leg 1): `dot-cli` crate scaffold
+  (bin+lib targets, clap workspace dep, tempfile dev-dep), tests-first
+  resolution battery red→green (`resolve::resolve_sloth_path` + `Resolution`
+  exported for unit 03), CI cargo job (D3/O4), decisions ledger Q1/Q2 rows
+  repaired to the canary needs-input grammar, `.gitignore` + derived-index
+  ignore → 1ec77c6 — next: relay leg 2 (P2).
 
 ## Next
 
-Relay bootstrap: seed `.agentic-workflow/relays/02-rust-dot-cli/` (charter +
-`State: Active` baton, `Legs: none → 1`, `Phase: P1`), run `relay check` +
-`relay budget` + `relay tiers`, then dispatch leg 1 —
-`agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/02-rust-dot-cli", leg: "1")`.
+Relay leg 1 closed (P1 done, commit 1ec77c6). The baton
+`.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
+position; next leg 2 — P2.
 
 ## References
 
