@@ -299,7 +299,7 @@ POSIX-compatible; no Bash→Rust call back except the shims' exec.
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E lines | planned |
 | O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E line | planned |
-| O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | planned |
+| O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | verified |
 | O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | planned |
 | O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | planned |
 | O6 | AC7, AC14 | self-update replace + platform coverage | P4 | self-update | lane/leg | rename battery + macOS spot receipt or recorded gap | E lines | planned |
@@ -483,12 +483,21 @@ progress · `F<n>` folded finding.
 - **E12** — 2026-12-24 20:09, `ci.yml cargo job inspection` · exit 0 · job text carries sloth-cli: name 'Rust (dot-cli + sloth-cli workspace)', Release build step covers both bins, test step named 'incl. sloth-cli env-config + sloth-lib bundle' (PR-run receipt at P5)
 - **E13** — 2026-12-24 20:09, `ceremony tier classify --paths (scoped)` · exit 0 · risk-tier-verdict@1 tier standard, reason executable-content (rust/Cargo.toml), signals [] — E4's empty-change resolved
 - **P1** — P1 complete: sloth-cli + sloth-lib scaffolded; env-config red→green (D3/D4); bundle+extract+manifest (D2); CI surface extended. Validators: env_config_tests 7/7, bundle_tests 7/7, workspace cargo test --locked 133 pass, fmt+clippy -D warnings clean, repo gate green (charter env). Scoped tier: standard, signals []. Next: P2.
+- **E14** — 2026-12-24 21:05, P2 tests-first RED (`tests/passthrough_tests.rs` + `tests/runner_tests.rs` written before `passthrough.rs`/`runner.rs` existed): `cargo test --locked -p sloth-cli` · exit 101 · `error[E0432]: unresolved import sloth_cli::passthrough` / `runner` (plus the `bin/sloth` shim battery's `bin/sloth`-absent oracle failing) — red proof before implementation
+- **E15** — 2026-12-24 21:20, `cargo test --locked -p sloth-cli --test passthrough_tests` · exit 0 · 19/19 green: dot side-pass argv untouched vs `bin/dot`, up through the sloth interpreter (D6), `DOT_UP_EXTENSIONS` filter kept+warned (D4), `--split` pass-through, delegation env; CLI AC2 override-first (`override-ran`) + fall-through (`-v`) and AC3 parity (`--prefix`/`-v`/missing-script) byte-equal to the `bin/dot` oracle
+- **E16** — 2026-12-24 21:20, `cargo test --locked -p sloth-cli --test runner_tests` · exit 0 · 12/12 green: D7 paths (no-args exit 0; `-h` docparser render equal to `docs::parse_docopt` ANSI-stripped; `-v` version line; non-executable/missing → `bin/dot` argv-equal; executable → `bin/sloth` with `DOT_SLOTH_LEGACY=true`), plus end-to-end delegate-spawn receipts
+- **E17** — 2026-12-24 21:20, `cargo test --locked -p sloth-cli --test shim_tests` · exit 0 · 8/8 green: `bin/sloth` three-level lookup (workspace target `sloth-cli sloth …` → PATH → legacy body), `DOT_SLOTH_LEGACY=true` escape hatch, and pre-P2 `bin/sloth` (`git show main:bin/sloth`) byte-parity for `--prefix`/missing-script/`-h` with the binary present and absent
+- **E18** — 2026-12-24 21:25, `cargo test --locked` · exit 0 · 172 passed / 0 failed (was 133 at P1; +39 new sloth-cli tests: passthrough 19, runner 12, shim 8 — env_config 7 unchanged; docparser 11/10/17, dot-cli 25/24/9/11, sloth-lib 7); `cargo fmt --check` exit 0; `cargo clippy --all-targets -- -D warnings` exit 0; `cargo build --locked --release` exit 0
+- **E19** — 2026-12-24 21:25, `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint && ./scripts/core/static_analysis` · exit 0 · repo gate green with the `bin/sloth` shim in the scanned tree; `shellcheck -S warning bin/sloth` exit 0; `git diff --exit-code -- bin/dot bin/up bin/open bin/pbcopy bin/pbpaste` clean (only `bin/sloth` edited)
+- **G1** — 2026-12-24 21:30, `diff-guard --base cfefdfb` at P2 (new files tracked via `git add -N`): `Lines: 1765 > 400 · Files: 11 > 8` — BREACH on both lines and files recorded as exception: P2's validator content is the three tests-first batteries (passthrough 437, runner 409, shim 261 = 1107 lines of tests) plus the implementation they drove (`passthrough.rs` 114, `runner.rs` 197, `main.rs` +290, `bin/sloth` shim +18) and the doc/log receipts; tests-first doubles the count by design (the workflow forbids shrinking tests, and the phase cannot honestly be split — the shim battery, the runner and the side-pass are one P2 contract). Case recorded for the coherence review; no shrink performed.
+- **P2** — P2 complete: `sloth dot` side-pass (AC2 D3 override first-searched via `dot_cli::dispatch`, AC3 parity to the `bin/dot` oracle), `sloth up` through the sloth interpreter (D6) with the `DOT_UP_EXTENSIONS` binary-side filter (D4) + `--split` pass-through (AC6), `sloth sloth` runner paths (AC4/D7), `bin/sloth` unit-02-pattern shim (binary-first → legacy fallback, `DOT_SLOTH_LEGACY` escape hatch). sloth-cli now depends on `docparser` (runner help), `dot-cli` (resolution/dispatch reuse), `sloth-lib` (extract). Validators: passthrough 19/19, runner 12/12, shim 8/8, workspace 172 pass, fmt+clippy clean, repo gate + shellcheck green. Next: P3.
 
 ## Next
 
-Relay leg 1 — phase P1 (crate scaffold + env-config red→green + sloth-lib
-bundle + CI extension). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
-(State: Active, leg 1 armed). Legs 2–5 = P2–P5, leg 6 = coherence review.
+Relay leg 3 — phase P3 (native passthroughs `sloth open`/`pbcopy`/`pbpaste`
+per INV-011; `bin/{open,pbcopy,pbpaste}` binary-first fallbacks with their
+bodies byte-preserved). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
+(State: Active, leg 3 armed). Legs 3–5 = P3–P5, leg 6 = coherence review.
 
 ## References
 

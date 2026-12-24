@@ -7,6 +7,9 @@ description = "The single self-contained sloth binary — dot/up/sloth/pbcopy/pb
 
 [dependencies]
 clap.workspace = true
+docparser = { path = "../docparser" }
+dot-cli = { path = "../dot-cli" }
+sloth-lib = { path = "../sloth-lib" }
 
 [dev-dependencies]
 assert_cmd.workspace = true
