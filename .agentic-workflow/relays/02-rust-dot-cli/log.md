@@ -299,3 +299,53 @@
   707484d per R1's note (the correction changed bytes; the next review is a
   fresh pass at the new head). After APPROVED: close-out ladder (pass
   receipt at PR head, `relay check`, baton Complete). Budget: 1 of 3 used.
+
+## Leg 8 — coherence review attempt 2 of 3, APPROVED (2026-12-24)
+
+- Sliced: the relay-runner final review (attempt 2 of 3, cycle 2) over the
+  whole relay result against the charter + CLAUDE.md, at head c414a68a8cc
+  (PR #344 head at review-open; tree clean, in sync with origin after
+  `git fetch`). Transport: pi-web. Topology receipt: tier high, mode
+  isolated; `resolve-passes` → all passes inline (`floor` source — no
+  operator table), model/effort inherited from the lane.
+- Fold re-verified first (cycle-2 rule), independently of leg 7's own
+  checks: the `### Obligations` table sits under `## Tasks` (after
+  `### Dev scenarios`), outside the hashed window — the workflow's own
+  `sectionText("Acceptance criteria")` helper (`unit-doc-phases.mjs`)
+  re-derives exactly the pinned `906caff0…` (2854 bytes incl. fence text);
+  `relay obligations` PASS 6/6; `unit-doc validate` ok:true.
+- Escalation to a fresh full pass (width trigger: the fold diff vs 2ef32a9
+  changes unit-doc lines far from the cited SPEC:9) — matching the baton's
+  encoded RE-REVIEW route. Axes run: docs-coherence, review-verify (full
+  battery at c414a68: `cargo test --locked` 119 passed · fmt/clippy/release
+  0 · repo gate lint + static_analysis exit 0 · spot-runs `-v`, `--prefix`,
+  missing-script exit 1, `completions --shell bash | bash -n` 0),
+  review-code (bin/dot shim + main.rs + dispatch.rs walk), review-security
+  folded into the walk. Skipped: design/a11y/brand/seo (no UI),
+  review-perf (no hot-path delta; slot command unchanged). Findings: 0
+  confirmed — table clean. Coverage AC1–AC10 all met at the reviewed head
+  (AC6 via CI run 51530765376 ubuntu green incl. the Rust job; macOS
+  pending on hosted capacity — the E22 pattern).
+- Informational baselines (owner/next-lane records, not findings):
+  self-supervising-diff 0 findings / 21 stale-surface errors on the
+  workflow repo's own absent paths; unit-lineage print-drift;
+  snapshot-verify 13 pre-existing violations (equal); phase-lint pre-
+  existing P1 `.gitignore` entry; `relay check` strong-tier
+  `$.commands.review-change` dispatch reference unresolved (inline per
+  `floor`). Gate: declared gate ran directly (no handshake inventory
+  in-repo — `ceremony review cite` → inventory-unreadable, declared
+  absence recorded). Adversarial ladder surfaced: high tier → recommend
+  `--adversarial 2` for any future review of this surface (opt-in only).
+- Verdict: **APPROVED** — review budget closed at 2 of 3, no attempt 3.
+  Review record R2 + P7 appended to the unit doc `## Log` and committed
+  59c902e (also updates `## Next`); receipt ladder: `review-receipt emit`
+  at the new PR head 59c902e (scope manifest derived vs base `main`) →
+  current:true · `review-receipt verify --pr 344` → current at 59c902e ·
+  the `Review: receipt current at 59c902e… · pr <url>` line recorded in
+  the baton · `relay check` PASS · baton `State: Complete` (terminal flip
+  left disk-durable per the unit-01 precedent).
+- Finish line: all five phases executed and evidenced; AC1–AC10
+  command-verified; coherence review APPROVED within budget; close-out
+  ladder complete. Relay scope closed — merging PR #344 is the owner's
+  explicit call (repo hard rule). No successor dispatched: a dispatch
+  would be a search for extra work at the finish line.
