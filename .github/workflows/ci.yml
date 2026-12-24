@@ -163,3 +163,42 @@ jobs:
 
       - name: Run bats tests
         run: make test
+
+  cargo:
+    runs-on: ${{ matrix.os }}
+    name: 🦀 Rust (dot-cli workspace)
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: cargo-${{ matrix.os }}-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: cargo-${{ matrix.os }}-
+
+      - name: Release build (dot-cli)
+        run: cargo build --locked --release
+
+      - name: Build workspace
+        run: cargo build --locked --all-targets
+
+      - name: Run workspace tests
+        run: cargo test --locked

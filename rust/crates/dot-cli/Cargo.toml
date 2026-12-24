@@ -1,0 +1,24 @@
+[package]
+name = "dot-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "The dot command as a native Rust CLI — built-ins, context/script resolution, usage match and dispatch"
+
+[dependencies]
+clap.workspace = true
+clap_complete.workspace = true
+docparser = { path = "../docparser" }
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+
+[[bin]]
+name = "dot-cli"
+path = "src/main.rs"
+
+[lib]
+name = "dot_cli"
+path = "src/lib.rs"
