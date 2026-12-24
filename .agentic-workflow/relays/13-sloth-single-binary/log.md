@@ -1,5 +1,68 @@
 # Log — 13-sloth-single-binary relay
 
+## Leg 2 — P2 complete (2026-12-24)
+
+Slice chosen: the baton's armed P2 — `sloth dot`/`sloth up` side-pass (AC2,
+AC3, AC6), the `sloth sloth` runner paths (AC4/D7), and the `bin/sloth` shim.
+
+- `passthrough.rs` — `dot_argv` (bin/dot side-pass, argv untouched, A3),
+  `up_argv` (D6: `bin/sloth bin/up <args…>` through the interpreter),
+  `up_filter` (D4 binary-side filter: kept entries match
+  `scripts/package/<entry>` or `scripts/package/src/package_managers/<entry>`
+  under the D3-order roots; unmatched → `warning: no package target matches
+  '<entry>'` on stderr), `delegation_env` (SLOTH_PATH/DOTLY_PATH/DOTFILES_PATH
+  re-export), `unmatched_warning`.
+- `runner.rs` — D7 `sloth sloth <script> [args…]`: no args → exit 0;
+  `-h/--help` → the script `##?` block rendered by `dot_cli::builtins::render_help`
+  (docparser, never docopts); `-v/--version` → `docs::parse_version` order
+  (`SCRIPT_VERSION` assignment → `#?` lines → `v0.0.0`); non-executable or
+  missing path → `bin/dot` exec argv-equal (the `bin/sloth:24-32`
+  delegation); executable → `bin/sloth` with `DOT_SLOTH_LEGACY=true`.
+- `main.rs` — clap surface `dot|up|sloth` (+ `--help`/`--version`; unknown
+  subcommand exit 2); `sloth dot` with a `DOT_SCRIPTS_DIR` hit runs the
+  resolved script through `dot_cli::dispatch::run` (override root as sloth
+  root, dotfiles dropped → override always wins); `sloth up` applies the
+  filter unless `--split` is present (its argv rides through untouched);
+  `sloth sloth` delegates per the runner outcome. `resolve_sloth_path` from
+  `dot-cli` resolves the install root.
+- `bin/sloth` — unit-02-pattern shim: level 1
+  `$SLOTH_PATH/rust/target/release/sloth-cli sloth <argv…>`, level 2
+  `sloth-cli` on PATH (same subcommand), level 3 the legacy body;
+  `DOT_SLOTH_LEGACY=true` forces legacy. `bin/dot`, `bin/up`,
+  `bin/{open,pbcopy,pbpaste}` untouched (diff receipt clean).
+- Cargo deps: `sloth-cli` adds `docparser`, `dot-cli`, `sloth-lib`
+  (Cargo.lock +3 lines). Reusing `dot-cli` keeps the `<context> <script>`
+  dispatch rules in one owner.
+
+Evidence (SPEC Log E14–E19, G1; O3 verified):
+- tests-first RED proven: both new batteries written before the modules →
+  `error[E0432]: unresolved import sloth_cli::passthrough` / `runner`.
+- passthrough 19/19, runner 12/12, shim 8/8; workspace `cargo test --locked`
+  172 pass / 0 fail (133 at P1 + 39 new).
+- fmt + clippy `-D warnings` clean; `cargo build --locked --release` ok;
+  repo gate green (charter env); `shellcheck -S warning bin/sloth` clean.
+- AC2 manual receipt: `DOT_SCRIPTS_DIR=<tmp>` + `sloth dot custom only-here
+  alpha beta` → `override-ran:alpha beta`; fall-through `sloth dot -v` →
+  `.Sloth v4.3.1`.
+- AC6 manual receipt: `DOT_UP_EXTENSIONS=cargo,brew,ghost` →
+  `bin/sloth bin/up cargo brew` argv + stderr warning; `--split cargo` →
+  `bin/sloth bin/up --split cargo`; unset → `bin/sloth bin/up`.
+- AC4 help parity: `sloth sloth <fixture> -h` equals `docs::parse_docopt`
+  ANSI-stripped (byte-equal after trailing-blank normalization), off-TTY
+  carries no ANSI.
+- diff-guard P2 (base cfefdfb): 1765 lines / 11 files — BREACH recorded as
+  exception in SPEC G1 (tests-first; one honest phase contract, no shrink).
+- Commit 0dc4f65 (branch feat/13-sloth-single-binary).
+
+Decisions worth remembering: `DOT_SCRIPTS_DIR` is a root owning
+`scripts/<context>/<script>` (matches P1's env_config and SLOTH_PATH /
+DOTFILES_PATH); the `--split` flag bypasses the extensions filter (its argv
+already names the managers); the runner's help goes through the unit-02
+renderer, which is why `sloth-cli` depends on `dot-cli`.
+
+Next: leg 3 — P3 (native `sloth open`/`pbcopy`/`pbpaste` per INV-011;
+`bin/{open,pbcopy,pbpaste}` binary-first fallbacks, bodies byte-preserved).
+
 ## Leg 1 — P1 complete (2026-12-24)
 
 Slice chosen: the baton's armed P1 — scaffold `sloth-cli` + `sloth-lib`,

@@ -1,36 +1,52 @@
 # Baton — 13-sloth-single-binary
 
 State: Active
-Legs: 1 done (P1) → 2
-Phase: P2
-Location: branch `feat/13-sloth-single-binary` @ e549907 (worktree
-`../dotSloth-feat/13-sloth-single-binary`; pushed to origin)
-Progress: P1 complete — `sloth-cli` scaffolded (lib + honest clap stub bin)
-with `env_config.rs` green (D3 first-searched `resolve_scripts_dir` +
-D4 `up_extensions` parser; battery red→green proven by mutation probe) and
-`sloth-lib` scaffolded (build.rs muted bundle 140 files + modes ledger,
-`Bundle` recursive manifest/get, `bundled_path`, byte-exact idempotent
-`extract`); workspace members + Cargo.lock updated (+11 crates: include_dir
-0.7.4, sha2 0.10.9); CI cargo job surface extended (O2).
-Evidence: SPEC Log E7–E11; O1 O2 O7 verified (O3–O6, O8 remain).
-Gaps: P2–P5 (side-pass dot/up + shim; native passthroughs + runner docs+
-self-update; PR + roadmap rows). Soonest AC surface still unimplemented:
-binary subcommands (`sloth dot`), `bin/sloth` shim.
-Checks: env_config_tests 7/7 · bundle_tests 7/7 · workspace
-`cargo test --locked` 133 pass / 0 fail (119 prior + 14 new) ·
-`cargo fmt --check` 0 · `cargo clippy --all-targets -- -D warnings` 0 ·
-repo gate (charter env) lint+static_analysis 0 · scoped tier
-`ceremony tier classify` standard / signals [] (E4 promise closed) ·
-sloth-cli bin smoke: --help exit 0, unknown-arg exit 2.
+Legs: 2 done (P1, P2) → 3
+Phase: P3
+Location: branch `feat/13-sloth-single-binary` @ 0dc4f65 (worktree
+`../dotSloth-feat/13-sloth-single-binary`; origin has e549907/cfefdfb — this
+leg's commits push with the next docs commit)
+Progress: P1 + P2 complete.
+- P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
+  bundle/extract/manifest (D2), CI surface extended.
+- P2: `sloth dot` side-pass (AC2 D3 override first-searched via
+  `dot_cli::dispatch`; AC3 parity to the `bin/dot` oracle), `sloth up`
+  through the sloth interpreter (D6) with the D4 binary-side
+  `DOT_UP_EXTENSIONS` filter + `--split` pass-through (AC6), `sloth sloth`
+  runner paths (AC4/D7), `bin/sloth` unit-02-pattern shim (binary-first →
+  legacy fallback, `DOT_SLOTH_LEGACY=true` escape hatch, pre-P2 byte parity).
+Evidence: SPEC Log E14–E19, G1 (diff-guard exception recorded); obligations
+O1, O2, O3, O7 verified.
+Remaining AC surfaces (P3–P5): native `sloth open`/`pbcopy`/`pbpaste`
+(INV-011) + `bin/{open,pbcopy,pbpaste}` binary-first fallbacks with bodies
+byte-preserved (P3); self-update (AC7/AC14) + docs (rust/README.md sloth-cli
++ sloth-lib contracts, root README usage/env/fallback) + fmt/clippy climate
+(AC10–AC12) (P4); PR + roadmap rows (P5); coherence review (leg 6).
+Checks: workspace `cargo test --locked` 172 pass / 0 fail (133 at P1 + 39
+new: passthrough 19, runner 12, shim 8) · `cargo fmt --check` 0 ·
+`cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
+--release` 0 · repo gate (charter env) lint + static_analysis 0 ·
+`shellcheck -S warning bin/sloth` 0 · `git diff --exit-code -- bin/dot
+bin/up bin/open bin/pbcopy bin/pbpaste` clean (only `bin/sloth` edited).
 Review: none yet — first review leg is leg 6 (coherence review attempt 1
 of 3).
 Blockers: none.
 
-Pointers for leg 2:
-- Env footgun: fresh worktree needs `cargo build --locked --release` from
-  `rust/` before the full battery (dot-cli shim test wants the release
-  binary); normal incremental runs are fine afterwards.
-- include_dir embeds contents only — sloth-lib's modes ledger pattern is
-  the reference if P2+ ever embeds anything new.
-- D6 delegation shape and the shim battery's byte-identity requirement are
-  in SPEC § Design contract (runner.rs/passthrough.rs paragraphs).
+Pointers for leg 3:
+- The dots: `sloth-cli` now depends on `docparser` (runner help render),
+  `dot-cli` (resolve_sloth_path / dispatch reuse — the canonical owner of the
+  `<context> <script>` rules) and `sloth-lib` (extract). Cargo.lock updated.
+- `DOT_SCRIPTS_DIR` is a *root* owning `scripts/<context>/<script>` (matches
+  P1's env_config and SLOTH_PATH/DOTFILES_PATH). In `sloth dot`, an override
+  hit runs through `dot_cli::dispatch::run` with the override as the sloth
+  root (dotfiles dropped) — so the override always wins; a miss delegates to
+  the install's `bin/dot` untouched.
+- `bin/sloth` shim: level 1 = `$SLOTH_PATH/rust/target/release/sloth-cli`
+  invoked as `sloth-cli sloth <argv…>`; level 2 = `sloth-cli` on PATH; level
+  3 = legacy body. The shim battery compares against `git show main:bin/sloth`
+  for `--prefix`/missing/`-h` with the binary present+ascendant and absent.
+- P2 diff-guard breach recorded as exception (SPEC G1): 1765 lines / 11
+  files, tests-first counted; no shrink.
+- INV-011 exists in `docs/features/13-sloth-single-binary/sources.md` for the
+  pbcopy/pbpaste/open selection rules; the current `bin/{open,pbcopy,pbpaste}`
+  bodies are the oracles for P3 parity receipts.
