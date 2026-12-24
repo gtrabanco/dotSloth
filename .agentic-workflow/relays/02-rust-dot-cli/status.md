@@ -1,36 +1,49 @@
 # Baton — 02-rust-dot-cli
 
 State: Active
-Legs: 2 → 3
-Phase: P3
-Location: branch `feat/02-rust-dot-cli` @ be5b2da
+Legs: 3 → 4
+Phase: P4
+Location: branch `feat/02-rust-dot-cli` @ 7f08d3e
 Progress: Leg 1 (P1) done: crate scaffold, SLOTH_PATH resolution, CI cargo job
-(1ec77c6). Leg 2 (P2) done: `rust/crates/dot-cli/src/builtins.rs` — `classify`
-argv gates (the `args::total_is 1` shape), `current_version` (git describe /
-brew branch), `latest_version` (ls-remote + version-order max / brew branch),
-`render_help` (docparser-validated `##?` block → `docs::parse_docopt` text:
-`\$`/`` \` `` un-escape, `$0` → script name, green backtick spans on TTY only,
-plain text off-TTY), `run`/`emit`/`Outcome` + `Operator`/`ProcessOperator`/
-`Env`; `main.rs` wired (delegation execs `${SLOTH_PATH}/bin/dot` with the
-Bash argv); 25-test `builtins_tests` battery (red exit 101 → green); O1
-verified; `rust/README.md` carries the dot-cli CLI contract (built-in table,
-`only` gate, resolution/error shape, library use, D2 boundaries) → be5b2da.
-Evidence: E9–E12, G4–G5, P3 in the unit doc `## Log` (never copied here).
-Gaps: P3 (dispatch core `<context> <script>` resolution dotfiles-first, picker
-+fzf guard, exec-vs-source grep set, argv forwarding, missing-script error),
-P4 (`bin/dot` shim A3 3-level lookup, `dot completions --shell`, fmt+clippy
-hardening, AC5/AC9 batteries), P5 (PR `Closes #237`, CI green, roadmap row 02
-→ done); coherence review pending (attempt 1 of 3).
-Checks: `cargo test` (rust/) exit 0 · 84 passed (50 docparser + 34 dot-cli:
-9 resolve_tests + 25 builtins_tests) · `cargo fmt --check` exit 0 ·
-`cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build --locked
---release` exit 0 → target/release/dot-cli 417576 bytes · repo gate
+(1ec77c6). Leg 2 (P2) done: `builtins.rs` — `classify`, `current_version`,
+`latest_version`, `render_help` (docparser-validated `##?` block →
+`docs::parse_docopt` text, plain off-TTY / green backticks on TTY), `run`/
+`emit`/`Outcome` + `Operator`/`ProcessOperator`/`Env`; `main.rs` wired to the
+delegation execs; `rust/README.md` carries the dot-cli CLI contract (be5b2da).
+Leg 3 (P3) done: `dispatch.rs` — `resolve_script` (executable-bit `-x` gate,
+core overwrites the dotfiles pick — bug-for-bug `bin/dot:155-157`),
+`decide_exec_mode`/`is_legacy_exec` (the constant-string `bin/dot:181-187`
+grep set via Rust string ops), `should_run_docopt_match` (the `IGNORE_DOCOPT`
+OR-semantics bug reproduced as-is, A4), `parse_version`, `render_script_help`
+(script `-h` through docparser, byte-identical to `docs::parse_docopt`),
+`list_scripts_path`/`list_context_scripts`, `fzf_available`/`run_picker`
+(no-fzf → exit 1 picker semantics), `run`/`execute`/`source` (`bash -c` source
+bridge, `source` returns child's exit code); `main.rs` wired to the dispatch
+outcomes; 24-test `dispatch_tests` battery (red 101 → green) → 7f08d3e.
+Evidence: E13–E15, G6–G7, P4 in the unit doc `## Log` (never copied here).
+Gaps: P4 (`bin/dot` shim A3 3-level lookup, `dot completions --shell`,
+fmt+clippy hardening, AC5/AC9 batteries), P5 (PR `Closes #237`, CI green,
+roadmap row 02 → done); coherence review pending (attempt 1 of 3).
+Checks: `cargo test` (rust/) exit 0 · 108 passed (docparser 50 + dot-cli 58:
+9 resolve_tests + 25 builtins_tests + 24 dispatch_tests) · `cargo fmt --check`
+exit 0 · `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build
+--locked --release` exit 0 → target/release/dot-cli 440808 bytes · repo gate
 `./scripts/core/lint` + `./scripts/core/static_analysis` exit 0
 (SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles).
 Review: pending
-Blockers: none. Note for the coherence review: diff-guard at P2 is a line
-breach recorded as exception (G5: 1156 > 400 lines, 6 ≤ 8 files — P2's
-tests-first validator content is the battery + its implementation; no shrink).
+Blockers: none. Notes for the coherence review / successor:
+(1) `dispatch::run_picker` returns `PickerUnavailable { exit_code: 1 }` for
+both "fzf absent" and "fzf present" — the interactive fzf TUI is delegated to
+the install's `bin/dot` per D2 and is not re-implemented in Rust; the P3
+battery pins the guard semantics (AC4) and the CLI end-to-end path is
+exercisable only without fzf, which is the AC4-covered case. Confirm this
+boundary at review.
+(2) The design vector says "dotfiles-first-then-core"; the Bash `bin/dot`'s
+`script_exist "${SLOTH_PATH}"` line runs unconditionally after the dotfiles
+check and overwrites the pick, so the port keeps core-wins-when-both-exist
+(verified against the Bash oracle). Flagged for the coherence review.
+(3) diff-guard at P3 is a line breach recorded as exception (G7: 1123 > 400
+lines, 4 ≤ 8 files — tests-first battery + implementation).
 Known CI observation from main (not this branch): macOS `Tests` job fails on
 pre-existing `tests/core/files.bats` `files::backup_move_if_path_exists`;
 the new cargo job has no PR run yet (AC6 verified at P5).

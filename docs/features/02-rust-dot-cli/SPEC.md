@@ -292,7 +292,7 @@ Frozen at design: the section's SHA-256 is recorded in frontmatter as
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | `cargo test --test builtins_tests` exits 0 | E lines | verified |
-| O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | dispatch battery green | E lines | planned |
+| O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | `cargo test --test dispatch_tests` exits 0 | E lines | verified |
 | O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | planned |
 | O4 | AC6/D3 | CI cargo job green on PR | P1 | CI job | lane/leg | CI run receipt | E line | planned |
 | O5 | AC7 | fmt+clippy+test+release build clean | P4 | hardening | lane/leg | 4 commands exit 0 | E lines | planned |
@@ -474,12 +474,53 @@ progress · `F<n>` folded finding.
   `Operator`/`ProcessOperator`/`Env`/`Outcome`), `main.rs` wired to it,
   25-test battery, rust/README.md dot-cli contract → be5b2da — next: relay
   leg 3 (P3).
+- **E13** — 2026-12-24, P3 tests-first RED (`tests/dispatch_tests.rs` written
+  before `src/dispatch.rs` existed, battery of 24 tests): `cd rust && cargo
+  test --test dispatch_tests` · exit 101 · `error[E0432]: unresolved import
+  dot_cli::dispatch` — red proof before implementation.
+- **E14** — 2026-12-24, P3 workspace green (commit 7f08d3e): `cargo test` ·
+  exit 0 · 108 passed (docparser 50 + dot-cli 58 = 9 resolve_tests + 25
+  builtins_tests + 24 dispatch_tests) · `cargo fmt --check` exit 0 ·
+  `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build --locked
+  --release` exit 0 → `rust/target/release/dot-cli` (440808 bytes).
+- **E15** — 2026-12-24, P3 dispatch parity receipts against the Bash oracle
+  (SLOTH_PATH = copy of the repo `scripts`/`bin` tree + fixture scripts;
+  DOTFILES_PATH = temp dotfiles tree): legacy script with a
+  FORCE_LEGACY_EXECUTION marker `core legacy.sh alpha beta` → `legacy-ran:
+  alpha beta` exit 0 (argv forwarded, exec path) · dotfiles-only script
+  `core useronly.sh x` → `dotfiles-ran:x` exit 0 (dotfiles tree wins when
+  core lacks it) · missing `ghost ghost` → `The script <ghost / ghost>
+  doesn't exist` exit 1, same class as `bin/dot` (E7) · `core modern.sh
+  --help` → the script's own `##?` block rendered plain-text through
+  docparser (no docopts) exit 0 · `core lint --help` (real shipped script)
+  → output byte-identical to `docs::parse_docopt scripts/core/lint` with
+  ANSI stripped (`diff` empty) · `core modern.sh alpha` → sourced in a bash
+  child (`modern-ran:alpha`) exit 0 — AC2 verified (dispatch + exec-vs-source
+  + argv forwarding + missing-script error), AC3 script-help parity.
+- **G6** — 2026-12-24, repo verification gate at commit 7f08d3e:
+  `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint`
+  · exit 0 · `./scripts/core/static_analysis` · exit 0 (pre-existing
+  doc-index grep noise only).
+- **G7** — 2026-12-24, `diff-guard --base fb45ad2` at P3 (new files tracked
+  via `git add -N`): `Lines: 1123 > 400 · Files: 4 (limit 8)` — BREACH on
+  lines recorded as exception: P3's validator content is the dispatch
+  battery + its implementation (496-line `dispatch.rs`, 514-line
+  `tests/dispatch_tests.rs`, main/lib wiring); tests-first doubles the count
+  by design (the INV/tests-first workflow forbids shrinking tests). Files
+  within limit. Case recorded for the coherence review; no shrink
+  performed.
+- **P4** — 2026-12-24 05:10 — P3 (relay leg 3): `dispatch.rs`
+  (`resolve_script`, `decide_exec_mode`/`is_legacy_exec`,
+  `should_run_docopt_match` bug-for-bug, `parse_version`, `render_script_help`,
+  `list_scripts_path`/`list_context_scripts`, `fzf_available`/`run_picker`,
+  `run`/`execute`/`source`), `main.rs` wired to the dispatch outcomes, 24-test
+  battery → 7f08d3e — next: relay leg 4 (P4).
 
 ## Next
 
-Relay leg 2 closed (P2 done, commit be5b2da). The baton
+Relay leg 3 closed (P3 done, commit 7f08d3e). The baton
 `.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
-position; next leg 3 — P3.
+position; next leg 4 — P4.
 
 ## References
 

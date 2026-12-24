@@ -92,3 +92,41 @@
   files — tests-first doubles the count by design; no shrink performed.
 - Commits: be5b2da (code + README), then unit-doc evidence.
 - Handoff: leg 3 — P3.
+- 2026-12-24 — Leg 3 (P3) — Sliced: triaged phase P3 (dispatch core:
+  `<context> <script>` resolution, picker guard, exec-vs-source decision, argv
+  forwarding, missing-script error). Transport: pi-web (auto: bridge present).
+- Red: `cargo test --test dispatch_tests` exit 101 — `error[E0432]:
+  unresolved import dot_cli::dispatch` (24-test battery written before
+  `src/dispatch.rs` existed).
+- Green: `cargo test` workspace exit 0 · 108 passed (docparser 50 + dot-cli
+  58: 9 resolve_tests + 25 builtins_tests + 24 dispatch_tests) · `cargo fmt
+  --check` exit 0 · `cargo clippy --all-targets -- -D warnings` exit 0 ·
+  `cargo build --locked --release` exit 0 → target/release/dot-cli 440808
+  bytes.
+- Implementation: `dispatch.rs` — `resolve_script` (executable-bit `-x` gate
+  matching `script_exist`; core overwrites the dotfiles pick when both own
+  the script, `bin/dot:155-157` bug-for-bug), `decide_exec_mode` /
+  `is_legacy_exec` (the constant-string `bin/dot:181-187` grep set via Rust
+  string ops, A4), `should_run_docopt_match` (the `IGNORE_DOCOPT` OR-semantics
+  bug reproduced as-is), `parse_version`, `render_script_help` (script `-h`
+  through the docparser library), `list_scripts_path` /
+  `list_context_scripts`, `fzf_available` / `run_picker` (no-fzf → exit 1
+  picker semantics, AC4), `run` / `execute` / `source` (legacy exec with the
+  re-exported env; modern script sourced through a `bash -c` bridge);
+  `main.rs` wired to the dispatch outcomes.
+- Oracle receipts: fixture sandbox with the repo's `scripts`/`bin` copy:
+  `core legacy.sh alpha beta` → `legacy-ran:alpha beta` exit 0 (exec + argv
+  forwarding) · dotfiles-only script → dotfiles tree wins · `ghost ghost` →
+  `The script <ghost / ghost> doesn't exist` exit 1 (same class as `bin/dot`
+  E7) · `core modern.sh --help` → the script's `##?` block plain-text through
+  docparser exit 0 · real `core lint --help` byte-identical to
+  `docs::parse_docopt scripts/core/lint` ANSI-stripped (`diff` empty) ·
+  `core modern.sh alpha` → sourced (`modern-ran:alpha`) exit 0 — AC2 verified.
+- Diff guard: BREACH recorded as exception (G7): 1123 > 400 lines, 4 ≤ 8
+  files — tests-first doubles the count by design; no shrink performed.
+- Decisions: picked the P3 phase exactly as cut by triage; recorded two
+  review-flag notes in the baton (picker delegates the fzf TUI to Bash per D2;
+  core-wins-when-both-exist is the Bash oracle behavior, not the "dotfiles
+  first" prose).
+- Commits: 7f08d3e (code + tests), then unit-doc evidence + packet.
+- Handoff: leg 4 — P4.
