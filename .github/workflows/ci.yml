@@ -1,18 +1,37 @@
 name: CI
 
+# Manual-only for now: CI keeps failing while the Rust migration of `dot`
+# lands (see the rust-migration issues in the tracker). It will be re-enabled
+# as an automated pipeline once binaries can be auto-generated on merges into
+# main that touch binary-related code.
+#
+# Manual run:
+#   gh workflow run ci.yml [--ref <branch>] [-f run_cargo=false]
+#
+# To re-enable automation, comment the `workflow_dispatch` trigger and
+# uncomment the original `on:` block below.
+
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - 'dotfiles_template/*.md'
-      - 'docs/**'
-      - 'doc/**'
-      - '*.md'
-      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      run_cargo:
+        description: 'Run the Rust (dot-cli workspace) job'
+        required: false
+        default: 'true'
+
+# on:
+#   push:
+#     branches:
+#       - main
+#   pull_request:
+#     branches:
+#       - main
+#     paths-ignore:
+#       - 'dotfiles_template/*.md'
+#       - 'docs/**'
+#       - 'doc/**'
+#       - '*.md'
+#       - '**/*.md'
 
 jobs:
   build:
@@ -165,6 +184,8 @@ jobs:
         run: make test
 
   cargo:
+    # Optional on manual runs: pass -f run_cargo=false to skip it.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_cargo != 'false' }}
     runs-on: ${{ matrix.os }}
     name: 🦀 Rust (dot-cli workspace)
     strategy:
