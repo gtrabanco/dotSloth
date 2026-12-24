@@ -194,11 +194,11 @@ jobs:
           key: cargo-${{ matrix.os }}-${{ hashFiles('rust/Cargo.lock') }}
           restore-keys: cargo-${{ matrix.os }}-
 
+      - name: Release build (dot-cli)
+        run: cargo build --locked --release
+
       - name: Build workspace
         run: cargo build --locked --all-targets
 
       - name: Run workspace tests
         run: cargo test --locked
-
-      - name: Release build (dot-cli)
-        run: cargo build --locked --release
