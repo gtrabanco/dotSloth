@@ -612,7 +612,7 @@ progress · `F<n>` folded finding.
   (spot-check, no finding). Skipped: review-design / review-a11y /
   review-brand / review-seo (no UI or user-facing new surface); review-perf
   (no hot-path change beyond the port — not re-measured).
-- **F1** — 2026-12-24, folded F1 (docs-coherence): S1 · docs/features/02-rust-dot-cli/SPEC.md:9 — folded: yes
+- **F1** — 2026-12-24, folded F1 (docs-coherence): S1 · docs/features/02-rust-dot-cli/SPEC.md:9 — folded: yes · fold ab30e62 in `docs/features/02-rust-dot-cli/SPEC.md` — root cause: the `### Obligations` table was inserted inside the hashed `## Acceptance criteria` window at 91670ac (post-freeze), and its status flips across legs 1–4 drifted the frozen digest. Fix: table rehomed to the template's canonical slot under `## Tasks` (after Dev scenarios), digest re-derived from `sectionText("Acceptance criteria")` → `906caff034c35dccd9370ed168e6947dec30ecc64f21c26654df239cdafa6a18` (2820 bytes) and re-pinned in frontmatter; AC bullet block verified byte-identical to the freeze (2854 bytes incl. fence text); `relay obligations` PASS (6/6 verified, O4/O6 completed from the E22/G11 receipts); `unit-doc validate` ok:true; verify baseline violations 15→13 (both obligations-open cleared; 13 pre-existing receipt-prose/sha-shape violations unchanged at head)
 
 ## Next
 
@@ -624,6 +624,12 @@ the hashed `## Acceptance criteria` window). F1 is persisted in the unit's
 position; next leg 7 — correction leg folding F1 (move the `### Obligations`
 table out of the hashed section, re-pin `ac-hash` to the `sectionText`
 digest), then leg 8 — coherence review attempt 2 of 3.
+
+Leg 7 (2026-12-24) executed that fold: F1 folded at ab30e62, `ac-hash`
+re-pinned to `906caff0…` (2820 bytes, AC bullets byte-identical to the
+freeze), obligations ledger closed 6/6 (`relay obligations` PASS), O4/O6
+completed from the E22/G11 receipts. Next leg 8 — coherence review
+attempt 2 of 3 at the new head; review record pending in this `## Log`.
 
 ## References
 
