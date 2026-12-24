@@ -4,10 +4,11 @@
 //! P1 landed SLOTH_PATH resolution; P2 lands the built-ins (`-v`, `-l`,
 //! `--prefix`, `shellenv`, update delegation) and `-h` help rendered from the
 //! shipped `##?` block through the docparser library; P3 lands the dispatch
-//! core (`<context> <script>` resolution, exec-vs-source, argv forwarding).
-//! Completions arrive in P4.
+//! core (`<context> <script>` resolution, exec-vs-source, argv forwarding);
+//! P4 lands the `completions` emitter (S3).
 
 pub mod builtins;
+pub mod completions;
 pub mod dispatch;
 pub mod resolve;
 

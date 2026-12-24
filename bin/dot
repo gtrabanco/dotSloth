@@ -34,6 +34,23 @@ fi
 
 [[ -z "${SLOTH_PATH:-}" ]] && echo "Error: Could not find where the .Sloth is installed." && exit 1
 
+# Native binary lookup (A3, three levels): the workspace release build, then
+# `dot-cli` on PATH. When neither exists the legacy Bash body below runs
+# unchanged. `DOT_DOT_CLI_LEGACY=true` forces the legacy path (escape hatch
+# and the fallback battery's entry point).
+dot_cli_bin=""
+if [[ "${DOT_DOT_CLI_LEGACY:-false}" != true ]]; then
+  if [[ -x "${SLOTH_PATH}/rust/target/release/dot-cli" ]]; then
+    dot_cli_bin="${SLOTH_PATH}/rust/target/release/dot-cli"
+  elif command -v dot-cli > /dev/null 2>&1; then
+    dot_cli_bin="$(command -v dot-cli)"
+  fi
+fi
+
+if [[ -n "$dot_cli_bin" ]]; then
+  exec "$dot_cli_bin" "$@"
+fi
+
 #shellcheck disable=SC1091
 . "${SLOTH_PATH:-}/scripts/core/src/_main.sh"
 

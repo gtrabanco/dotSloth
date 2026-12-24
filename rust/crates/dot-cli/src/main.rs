@@ -4,13 +4,14 @@
 //! `--prefix`, `shellenv`, update delegation) and the `-h` help rendered from
 //! the shipped `##?` block through the docparser library; P3 lands the
 //! dispatch core (`<context> <script>` resolution, exec-vs-source, argv
-//! forwarding, script-owned `-h`/`-v`, the picker guard). Completions arrive
-//! in P4.
+//! forwarding, script-owned `-h`/`-v`, the picker guard); P4 lands the
+//! `completions` subcommand (S3).
 
 use std::io::{IsTerminal, Write};
 use std::process::{Command, ExitCode};
 
 use dot_cli::builtins::{self, Env, ProcessOperator};
+use dot_cli::completions;
 use dot_cli::dispatch::{self, DispatchOutcome, ProcessOperator as DispatchOperator};
 
 fn main() -> ExitCode {
@@ -18,6 +19,22 @@ fn main() -> ExitCode {
     let env = read_env();
     let tty = std::io::stdout().is_terminal();
     let operator = ProcessOperator;
+
+    // `dot completions --shell <preset>` (S3) is a clap subcommand of its own:
+    // it runs before the built-in classification so it can never be mistaken
+    // for a `<context> <script>` dispatch.
+    if let Some(result) = completions::parse_completions(&argv) {
+        return match result {
+            Ok(preset) => {
+                let mut stdout = std::io::stdout().lock();
+                match completions::emit(preset, &mut stdout) {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(_) => ExitCode::from(1),
+                }
+            }
+            Err(code) => ExitCode::from(u8::try_from(code).unwrap_or(2)),
+        };
+    }
 
     if let Some(outcome) = builtins::run(&argv, &env, &operator, tty) {
         if let Some((program, args)) = outcome.exec {
