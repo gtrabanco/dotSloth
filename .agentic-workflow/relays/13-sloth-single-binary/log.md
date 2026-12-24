@@ -48,7 +48,7 @@ Evidence (SPEC Log E20–E23, G2; O4/O5 verified):
 - diff-guard P3 (base db7549a): 1310 lines / 8 files — BREACH recorded as
   exception in SPEC G2 (tests-first 837-line battery; one AC5 contract; no
   shrink).
-- Commit 5b77810 (branch feat/13-sloth-single-binary).
+- Commit 0ea4c6d (branch feat/13-sloth-single-binary).
 
 Decisions worth remembering: the binary's `open` re-enters the shim with
 `SLOTH_BIN_MODE=open` so `FULL_SCRIPT_PATH` self-exclusion is exact (an

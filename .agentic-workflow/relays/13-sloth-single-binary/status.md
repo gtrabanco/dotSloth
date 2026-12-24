@@ -3,7 +3,7 @@
 State: Active
 Legs: 3 done (P1, P2, P3) → 4
 Phase: P4
-Location: branch `feat/13-sloth-single-binary` @ 5b77810 (P3 commit; worktree
+Location: branch `feat/13-sloth-single-binary` @ 0ea4c6d (P3 commit; worktree
 `../dotSloth-feat/13-sloth-single-binary`)
 Progress: P1 + P2 + P3 complete.
 - P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
