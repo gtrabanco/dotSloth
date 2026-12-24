@@ -12,5 +12,6 @@ pub mod env_config;
 pub mod launcher;
 pub mod passthrough;
 pub mod runner;
+pub mod self_update;
 
 pub use env_config::{ScriptsDirs, resolve_scripts_dir, resolved_scripts_dirs, up_extensions};

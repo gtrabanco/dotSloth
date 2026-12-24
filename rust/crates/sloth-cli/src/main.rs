@@ -15,6 +15,9 @@ use sloth_cli::env_config::{resolve_scripts_dir, up_extensions};
 use sloth_cli::launcher::{self, OpenOutcome};
 use sloth_cli::passthrough::{delegation_env, dot_argv, unmatched_warning, up_argv, up_filter};
 use sloth_cli::runner::{self, DelegateEnv, RunnerOutcome};
+use sloth_cli::self_update::{
+    self, ReleaseSourceSpec, SelfUpdateOutcome, UpdateOptions, asset_download_url, release_tag_url,
+};
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -33,6 +36,7 @@ fn main() -> ExitCode {
         "pbcopy" => run_clipboard(ClipboardOp::Copy, &argv[1..]),
         "pbpaste" => run_clipboard(ClipboardOp::Paste, &argv[1..]),
         "open" => run_open(&argv[1..]),
+        "self-update" => run_self_update(&argv[1..]),
         "-h" | "--help" | "-V" | "--version" => {
             let matches = clap_command()
                 .get_matches_from(std::iter::once("sloth".to_string()).chain(argv.iter().cloned()));
@@ -87,6 +91,11 @@ fn clap_command() -> ClapCommand {
         .subcommand(
             ClapCommand::new("open")
                 .about("Open a file or URL through the system opener")
+                .arg(Arg::new("args").num_args(0..).action(ArgAction::Append)),
+        )
+        .subcommand(
+            ClapCommand::new("self-update")
+                .about("Update the sloth binary to the latest release")
                 .arg(Arg::new("args").num_args(0..).action(ArgAction::Append)),
         )
 }
@@ -386,6 +395,79 @@ fn run_open(argv: &[String]) -> ExitCode {
         return clap_help("open");
     }
     run_closed_open(argv)
+}
+
+/// The repository whose GitHub Releases the updater consumes (A1).
+const UPDATE_REPO_OWNER: &str = "gtrabanco";
+const UPDATE_REPO: &str = "dotSloth";
+
+/// `sloth self-update` — the native updater (AC7, S3).
+///
+/// The A1 asset template resolves against the running platform
+/// (`linux`/`darwin` × `x86_64`/`aarch64`); the replaced file is the running
+/// binary itself, or `SLOTH_UPDATE_PATH` when a side-by-side install is
+/// being updated. A failed check or download prints its reason on stderr and
+/// exits 1, leaving the binary untouched.
+fn run_self_update(argv: &[String]) -> ExitCode {
+    if wants_clap_help(argv) {
+        return clap_help("self-update");
+    }
+
+    let os = if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "linux"
+    };
+    let arch = if cfg!(target_arch = "aarch64") {
+        "aarch64"
+    } else {
+        "x86_64"
+    };
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
+    let install_path = std::env::var_os("SLOTH_UPDATE_PATH")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())
+        .unwrap_or_else(|| PathBuf::from("sloth"));
+
+    let options = UpdateOptions {
+        source: ReleaseSourceSpec {
+            listing_url: release_tag_url(UPDATE_REPO_OWNER, UPDATE_REPO),
+            download_url: asset_download_url(
+                UPDATE_REPO_OWNER,
+                UPDATE_REPO,
+                &format!("v{current_version}"),
+                os,
+                arch,
+            ),
+        },
+        current_version,
+        target: format!("{os}-{arch}"),
+        bin_name: "sloth".to_string(),
+        install_path,
+        asset_identifier: None,
+        show_output: true,
+    };
+
+    match self_update::run_update(&options) {
+        Ok(outcome) => {
+            match &outcome {
+                SelfUpdateOutcome::Updated { version } => {
+                    println!("sloth updated to v{version}");
+                }
+                SelfUpdateOutcome::UpToDate { version } => {
+                    println!("sloth is already up to date (v{version})");
+                }
+                SelfUpdateOutcome::Failed { message } => {
+                    eprintln!("sloth self-update: {message}");
+                }
+            }
+            ExitCode::from(outcome.exit_code())
+        }
+        Err(err) => {
+            eprintln!("sloth self-update: {err}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 /// Spawn a delegated child with the three path variables the Bash preamble

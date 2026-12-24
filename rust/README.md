@@ -194,3 +194,106 @@ caller to spawn.
 Delegation boundaries (D2): deep update semantics (`sloth_update.sh`),
 `core loader shellenv`, and P3's target-script execution stay Bash-owned —
 the Rust crate never re-implements them.
+
+# sloth-cli
+
+`sloth` — the single self-contained binary (unit 13, issue
+[#342](https://github.com/gtrabanco/dotSloth/issues/342)). Binary target
+`sloth-cli`, library target `sloth_cli`. One executable fronts the whole
+surface:
+
+| Invocation | Behavior |
+|---|---|
+| `sloth dot <args…>` | `bin/dot` side-pass. With `DOT_SCRIPTS_DIR` set and carrying `<context>/<script>`, the override is searched first (D3) and the script runs through `dot_cli::dispatch`'s decision rules; otherwise the install's own `bin/dot` runs with argv untouched (A3). |
+| `sloth up <args…>` | `bin/up` engine through the sloth interpreter (`bin/sloth bin/up <args…>`, D6). `DOT_UP_EXTENSIONS` filters the manager list binary-side (D4) — see below. `--split` rides the same argv pass-through. |
+| `sloth sloth <script> [args…]` | The script runner (D7): no args → exit 0; `-h`/`--help` renders the script's `##?` block through `docparser` (never `docopts`); `-v`/`--version` the version line; a non-executable script delegates to `bin/dot` argv-equal; an executable script delegates to `bin/sloth` with `DOT_SLOTH_LEGACY=true` so its legacy docs::parse-gated source path runs byte-identically. |
+| `sloth open <args…>` | Native launcher (INV-011): PATH `open` minus self → WSL `cmd.exe` / `xdg-open` / `gnome-open` / `cygstart` → exit 4 on linux, exit 1 on an unknown OS. |
+| `sloth pbcopy` / `sloth pbpaste` | Native clipboard (INV-011): `xclip` (`-o` for paste) → platform `pbcopy`/`pbpaste` → `Unsupported feature` on stdout, exit 0. |
+| `sloth self-update` | Native updater (S3): GitHub Releases, asset template A1, rename-into-place replace; a failed download leaves the binary untouched. |
+| `sloth --help` / `sloth <sub> --help` | clap help, exit 0; unknown subcommand/flag is a clap error, exit 2. |
+
+## Env-var contract (D3/D4)
+
+The two owner-named variables are the binary's whole env-config surface —
+no config file is read.
+
+- **`DOT_SCRIPTS_DIR`** — *first-searched* scripts directory (D3). When set
+  to an existing directory it is tried before today's chain
+  (`SLOTH_PATH` → `DOTFILES_PATH` → `DOTLY_PATH`, INV-013); `<context>/<script>`
+  and context listings see it first, then fall through. Unset, or set to a
+  missing path, resolution is byte-identical to today's behavior.
+- **`DOT_UP_EXTENSIONS`** — comma/whitespace-separated package-manager filter
+  for `sloth up` (D4). Each entry is expanded against `scripts/package/*` in
+  the resolved roots (override → sloth root → dotfiles tree; the bundled tree
+  counts); matched entries are passed to `bin/up` as its
+  `<package_managers>…` argv, unmatched ones warn on stderr
+  (`warning: no package target matches '<entry>'`). Unset = `bin/up` with no
+  extra argv. The variable is exported as given to the child.
+
+## Self-update contract (S3, A1)
+
+`sloth self-update` uses the `self_update` crate's GitHub backend against
+`gtrabanco/dotSloth` releases. The asset name template is:
+
+```
+sloth-{tag}-{os}-{arch}.tar.gz
+```
+
+`os` ∈ `darwin` | `linux`, `arch` ∈ `x86_64` | `aarch64`, `tag` carries
+exactly one leading `v` (`sloth-v1.2.3-linux-x86_64.tar.gz`). The release unit
+publishes assets with this name; the updater replaces the running binary
+rename-into-place, so a failed check or download leaves the binary untouched.
+`SLOTH_UPDATE_PATH` overrides the replaced path for side-by-side installs.
+The `SLOTH_UPDATE`-tag flow of `sloth_update.sh` is untouched — this updater
+replaces only the binary's own update path.
+
+## `bin/sloth`, `bin/open`, `bin/pbcopy`, `bin/pbpaste` shims (D5)
+
+The four entrypoints are unit-02-pattern shims: binary-first lookup
+(`$SLOTH_PATH/rust/target/release/sloth-cli` when executable → `sloth-cli` on
+`PATH` → the pre-existing Bash body), and each keeps its original body as the
+fallback, so a binary-less install behaves exactly as before. Escape hatches:
+`DOT_SLOTH_LEGACY=true`, `DOT_OPEN_LEGACY=true`, `DOT_PBCOPY_LEGACY=true`,
+`DOT_PBPASTE_LEGACY=true`. `bin/dot` and `bin/up` are untouched.
+
+# sloth-lib
+
+`sloth-lib` embeds dotSloth's `scripts/` + `shell/` trees at compile time
+(`include_dir`, D2) with extraction and the build manifest the release unit
+consumes.
+
+- `extract(root)` writes the tree under `root`; it is idempotent (identical
+  files are skipped) and restores the exec bits from the build's modes ledger
+  (`path<TAB>octal-mode`).
+- The build emits a manifest (file count + sha256 per file) into the binary;
+  the bundle tests compare it against the embedded content and the repo's
+  regular files.
+- Bundled-tree lookup order for dispatch: the extracted local install tree
+  first, the embedded tree when the local tree lacks the entry.
+
+```rust
+use sloth_lib::{extract, ManifestRow};
+
+let report = extract(&install_root)?; // ExtractReport { written, skipped_identical }
+```
+
+## Library use (sloth-cli)
+
+```rust
+use sloth_cli::env_config::{resolve_scripts_dir, up_extensions};
+use sloth_cli::self_update::{asset_name, run_update, UpdateOptions};
+```
+
+`env_config` carries the D3 resolution and the D4 parser; `passthrough` builds
+the `dot`/`up` argv and the `DOT_UP_EXTENSIONS` filter (`up_filter`,
+`unmatched_warning`, `up_argv`, `dot_argv`); `runner` decides the `sloth sloth`
+outcome for an argv (`RunnerOutcome`); `launcher`/`clipboard` are pure
+decision units (`plan()` → `Run`/`Unsupported`/`Fail`); `self_update` carries
+the A1 helpers (`asset_name`, `release_tag_url`, `asset_download_url`) and
+`run_update` over an `UpdateOptions` (the release source is injected, so tests
+drive a loopback server and never the network).
+
+Delegation boundaries: `bin/dot` stays the dispatch entry point, `bin/up` the
+update engine, and the executable-script source path stays `bin/sloth`'s
+legacy body (D6/D7). The crates never re-implement library logic they delegate
+to Bash.

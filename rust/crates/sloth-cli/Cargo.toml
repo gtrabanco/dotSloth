@@ -9,11 +9,14 @@ description = "The single self-contained sloth binary — dot/up/sloth/pbcopy/pb
 clap.workspace = true
 docparser = { path = "../docparser" }
 dot-cli = { path = "../dot-cli" }
+self_update = { version = "1.4.0", default-features = false, features = ["github", "archive-tar", "compression-tar-gz", "rustls", "reqwest"] }
 sloth-lib = { path = "../sloth-lib" }
 
 [dev-dependencies]
 assert_cmd.workspace = true
+flate2 = "1.1.11"
 predicates.workspace = true
+tar = "0.4.47"
 tempfile.workspace = true
 
 [[bin]]
