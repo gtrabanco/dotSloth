@@ -348,6 +348,7 @@ OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S1 · docs/features/02-rust-dot-cli/SPEC.md:9 | docs-coherence | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -597,13 +598,32 @@ progress · `F<n>` folded finding.
   (release build before tests) and green on ubuntu (run 51525785700, macOS
   queued on capacity); E19–E22, G10–G11 — next: coherence review (attempt 1
   of 3).
+- **R1** — HEAD 2ef32a91aa4a, cycle 1, verdict: FAIL — coherence review
+  attempt 1 of 3 over the whole relay result against the charter. F1 open:
+  the frozen `ac-hash` no longer re-derives (`d76d0186…` at head vs declared
+  `f5d8eef0…`) because the `### Obligations` table's `status` column lives
+  inside the `sectionText("Acceptance criteria")` window and was flipped
+  `planned → verified` across legs 1–4; the AC bullet block itself is
+  byte-identical to the freeze (2820 bytes), the drift is bookkeeping inside
+  the hashed window. `scaffold-contract authoring` reports `ACCEPTANCE
+  ABSENT` for this doc shape (fenced `type:`/`ac-hash:` stamp, not a `---`
+  YAML header) — the gate that would catch the drift is blind to it. Axes
+  run: docs-coherence (findings), review-verify (AC battery re-run at head:
+  `cargo test --locked` 119 passed, repo gate exit 0), review-code
+  (spot-check, no finding). Skipped: review-design / review-a11y /
+  review-brand / review-seo (no UI or user-facing new surface); review-perf
+  (no hot-path change beyond the port — not re-measured).
 
 ## Next
 
-Relay leg 5 closed (P5 done, PR #344 open, head d3e98b3). The baton
+Relay leg 6 closed (coherence review attempt 1 of 3, R1): verdict FAIL on F1
+(the frozen `ac-hash` no longer re-derives — obligation-status flips inside
+the hashed `## Acceptance criteria` window). F1 is persisted in the unit's
+`## Findings` (source · WARNING · blocking · fold). The baton
 `.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
-position; next leg 6 — coherence review attempt 1 of 3 over the whole relay
-result against the charter (then close-out ladder and `State: Complete`).
+position; next leg 7 — correction leg folding F1 (move the `### Obligations`
+table out of the hashed section, re-pin `ac-hash` to the `sectionText`
+digest), then leg 8 — coherence review attempt 2 of 3.
 
 ## References
 
