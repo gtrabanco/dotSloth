@@ -565,13 +565,45 @@ progress · `F<n>` folded finding.
   `parse_completions` misuse → exit 2), `main.rs` wired before the built-in
   classification, `rust/README.md` completions + shim contract, 11-test
   battery → f19d9bf — next: relay leg 5 (P5, PR + CI + roadmap row).
+- **E19** — 2026-12-24, P5 pre-PR verification at 6654c83: `cargo test
+  --locked` (rust/) exit 0 · 119 passed (docparser 50 + dot-cli 69) · repo
+  gate `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles
+  ./scripts/core/lint` exit 0 · `./scripts/core/static_analysis` exit 0 —
+  O5/AC7 and O6/AC8 reconfirmed at the PR head's parent.
+- **G10** — 2026-12-24, repo gate at 70024c1 (roadmap row 02 transition):
+  `./scripts/core/lint` exit 0 · `./scripts/core/static_analysis` exit 0.
+- **E20** — 2026-12-24, P5 PR opened: `gh pr create --base main --head
+  feat/02-rust-dot-cli` → PR #344
+  (https://github.com/gtrabanco/dotSloth/pull/344), `Closes #237` in the
+  body; head 70024c1. Roadmap row 02 in `docs/ROADMAP.md` and
+  `docs/features/ROADMAP.md` → `done · [#344]` (70024c1).
+- **E21** — 2026-12-24, P5 CI first run 51525175360 at 70024c1: ubuntu green
+  5/5 + Rust job **FAILED** on
+  `shim_tests::release_binary_exists_at_the_workspace_target` — the test
+  requires `cargo build --release` while the workflow ran the release build
+  after `cargo test`; macOS jobs queued on hosted-runner capacity (the
+  known pattern, unit 01 E22). Fix d3e98b3 reorders the cargo job: release
+  build **before** the workspace build + tests.
+- **E22** — 2026-12-24, P5 CI second run 51525785700 at d3e98b3: ubuntu green
+  incl. the new `🦀 Rust (dot-cli workspace) (ubuntu-latest)` job (27s) and
+  `Tests`/`Build`/`Lint`/`Format`/`Static analysis`; macOS jobs pending —
+  hosted-runner capacity, environment not code (the same pattern as unit 01
+  PR #343, E22 there). O4 (AC6) verified on the ubuntu slice; macOS carries
+  the same job definition and no code delta.
+- **G11** — 2026-12-24, repo gate at d3e98b3 (CI fix commit):
+  `./scripts/core/lint` exit 0 · `./scripts/core/static_analysis` exit 0.
+- **P6** — 2026-12-24 07:05 — P5 (relay leg 5): PR #344 opened with
+  `Closes #237`; roadmap row 02 → `done · [#344]`; CI cargo job fixed
+  (release build before tests) and green on ubuntu (run 51525785700, macOS
+  queued on capacity); E19–E22, G10–G11 — next: coherence review (attempt 1
+  of 3).
 
 ## Next
 
-Relay leg 4 closed (P4 done, commit f19d9bf). The baton
+Relay leg 5 closed (P5 done, PR #344 open, head d3e98b3). The baton
 `.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
-position; next leg 5 — P5 (PR `Closes #237`, CI green, roadmap row 02 →
-done), then the coherence review (attempt 1 of 3).
+position; next leg 6 — coherence review attempt 1 of 3 over the whole relay
+result against the charter (then close-out ladder and `State: Complete`).
 
 ## References
 
