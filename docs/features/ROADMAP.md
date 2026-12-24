@@ -20,6 +20,7 @@ every row must have a corresponding folder.
 | 10 | `core-library-tests` | done | 09 | Deep functional tests for core libraries (array, str, json, git) · [#310](https://github.com/gtrabanco/dotSloth/pull/310) | [#301](https://github.com/gtrabanco/dotSloth/issues/301) |
 | 11 | `local-ci-pre-commit` | done | — | Add pre-commit hooks (format → lint → test), local Makefile targets, CI format job, and merge gate constraint · [#327](https://github.com/gtrabanco/dotSloth/pull/327) | [#328](https://github.com/gtrabanco/dotSloth/issues/328) |
 | 12 | `skill-lockfile` | done | — | Package dump/import for agent skills (`bunx`/`npx` skills) with YAML lockfile and skills.sh integration · [#340](https://github.com/gtrabanco/dotSloth/pull/340) · [#330](https://github.com/gtrabanco/dotSloth/issues/330) | [#330](https://github.com/gtrabanco/dotSloth/issues/330) |
+| 13 | `sloth-single-binary` | in-progress | 01 | Single self-contained binary: `sloth dot|up|sloth|pbcopy/pbpaste|open` subcommands over the Rust workspace, env-var config (`DOT_SCRIPTS_DIR`, `DOT_UP_EXTENSIONS`), day-1 self-update, bundled core scripts | [#342](https://github.com/gtrabanco/dotSloth/issues/342) |
 
 ## Status legend
 

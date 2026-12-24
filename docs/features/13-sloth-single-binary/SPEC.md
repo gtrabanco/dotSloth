@@ -1,0 +1,496 @@
+# 13 — sloth-single-binary
+
+> One-line: rewrite the `sloth` entrypoints as a single self-contained binary
+> — `sloth dot|up|sloth|pbcopy/pbpaste|open …` subcommands over the existing
+> Rust workspace, env-var configuration (`DOT_SCRIPTS_DIR`,
+> `DOT_UP_EXTENSIONS`), day-1 self-update, and the bundled core scripts —
+> per issue #342.
+
+type: feature
+scope: standard
+ac-hash: 080fa8ec82057f2970a2b88497a41af1e65fb3ed478d42bbc424b253c4e20cb1
+roadmap_summary: Single self-contained binary — sloth subcommands (dot/up/sloth runner/pbcopy/pbpaste/open/self-update), DOT_SCRIPTS_DIR + DOT_UP_extensions env config, bundled scripts via include_dir
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261224.2
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261224.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-coding-agent 1.11.0","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"xhigh"}
+```
+
+## Specs
+
+**S1 — One binary replaces the entrypoints.**
+> "Rewrite `sloth` as a **single self-contained binary** (Rust or Go) that
+> replaces the current bash entrypoints (`bin/dot`, `bin/up`, `bin/pbcopy`,
+> `bin/open`, …) with fast, interactive subcommands, while keeping 100%
+> compatibility with the current script-discovery model." — issue #342 § Goal.
+> Day-1 subcommands: `sloth dot`, `sloth up`, `sloth pbcopy`/`sloth pbpaste`,
+> `sloth open` — "dot remains available as an alias". Stack: Rust in the
+> existing workspace (D1). The script runner also ships as `sloth sloth
+> <script> [args…]` (D7, the owner's day-1 extension).
+
+**S2 — Env-var configuration.**
+> "`DOT_SCRIPTS_DIR` — scripts directory override … `DOT_UP_EXTENSIONS` —
+> extensions/targets for `up`. General principle: everything currently
+> hardcoded or convention-based becomes configurable via env vars (and later
+> a config file)." — issue #342 § Configuration (the names are the owner's).
+> Bindings (owner decisions): `DOT_SCRIPTS_DIR` = first-searched with
+> fallback (D3); `DOT_UP_EXTENSIONS` = binary-side filter → kept list passed
+> to `bin/up` as `<package_managers>...` argv (D4).
+
+**S3 — Self-update built in from day 1.**
+> "**Self-update**: `sloth self-update` (or equivalent) built in from day 1" —
+> issue #342 § Day-1 requirements. Target platforms "macOS and Linux
+> (minimum)". Native self-update via the `self_update` crate, GitHub Releases
+> backend (INV-016); asset template documented as the contract the release
+> unit consumes (A1). The `SLOTH_UPDATE`-tag flow of `sloth_update.sh`
+> (INV-017) is untouched — the native updater replaces only the *binary's*
+> update path for the subcommands this unit ships.
+
+**S4 — Bundle the core scripts with the binary.**
+> "**Native core-library updates** … Preferred approach: bundle them with the
+> binary so there is no separate libraries folder, making dotSloth 100%
+> distributable as a single binary." — issue #342 § Day-1 requirements.
+> Chosen: `scripts/` + `shell/` embedded compile-time via `include_dir`
+> (`sloth-lib` crate, D2); extraction to the install root at
+> install/update time; the bundle manifest is the release unit's contract.
+> No prior bundling unit exists (roadmap rows 01–12) — this is the first.
+
+**S5 — User-visible parity.**
+> "Single binary, no runtime shell-script dependencies for the subcommands
+> above. `dot <context> <script>` parity with current bash behaviour once the
+> discovery contract is defined. `up` parity incl. package-manager detection.
+> Self-update works on macOS and Linux. Env-var configuration documented." —
+> issue #342 § Acceptance criteria, mapped into `## Acceptance criteria`
+> below (AC1–AC14). The discovery contract stays today's (INV-013, INV-004:
+> "the exact contract … not yet defined" stays deferred — this unit preserves,
+> not redefines).
+
+## Impact
+
+**Consumes**: the merged `dot-cli` crate on `main` (unit 02, PR #344 merged
+2026-12-24; `rust/README.md`); the Bash behavior surface (`bin/dot` 216 (the
+unit-02 shim), `bin/up` 64, `bin/sloth` 50, `bin/{pbcopy,pbpaste}` 12 each,
+`bin/open` 48; INV-009); `sloth_update.sh`'s `SLOTH_UPDATE` flow (INV-017);
+CI's cargo job (`.github/workflows/ci.yml`, currently dispatch-only 9f25840).
+
+**Feeds**: roadmap row 03 `rust-up-cli` (#238) consumes the env-config +
+delegation helpers and keeps the D4 contract stable (residual promise);
+units 01/02 `## Future` release/distribution rows consume the bundle manifest
+and the updater's asset template; the fallback Bash bodies stay until a
+release unit retires them (INV-025).
+
+**Stops being true**: `bin/sloth` keeps its legacy body only as the shim's
+fallback (D4 contract); `bin/{open,pbcopy,pbpaste}` keep their bodies as
+documented fallbacks when the binary is absent (D5 shim surface); `bin/dot`
+and `bin/up` are untouched. The `shell/init.scripts/` secret-fetch behavior
+the issue deferred ("Infisical or other providers") is untouched.
+
+**Ask before touching live surfaces**: none outstanding — the relay seam is
+decided (Q5 → D5, `relays`), the subcommand scope is the issue's list plus
+the owner's runner extension (D7), and every Bash file keeps a tested
+fallback rather than being deleted. No `.env` file is read by Rust code; env
+vars only.
+
+### Design contract
+
+**Crate layout** — `rust/crates/sloth-cli/{Cargo.toml,src/{main.rs,
+env_config.rs,runner.rs,passthrough.rs,self_update.rs},tests/}` and
+`rust/crates/sloth-lib/{Cargo.toml,src/lib.rs}` (bundle + extraction);
+sloth-cli depends on sloth-lib (extract), docparser (runner help rendering)
+and clap (workspace 4.6 pins, builder API per unit 02's A2).
+
+**Env-config** (`env_config.rs`) — `scripts_dirs()` extends unit 02's
+resolution: when `DOT_SCRIPTS_DIR` is set, its directory is *first-searched*
+(D3): `<context>/<script>` and context listing try it first, then fall
+through to today's chain (SLOTH_PATH → DOTFILES_PATH walks → DOTLY_PATH
+alias — INV-013). Unset = byte-identical current behavior. `up_extensions()`
+parses `DOT_UP_EXTENSIONS` (split on commas/whitespace, empty entries
+dropped).
+
+**Up filter** (`passthrough.rs`) — with extensions set: expand each entry
+against `scripts/package/*` filenames in the resolved scripts dirs (bundled
+tree included when the local tree lacks it); keep matches, warn unmatched
+entries on stderr (`warning: no package target matches '<entry>'`), pass the
+kept list to `bin/up` as its `<package_managers>...` argv (D6: through the
+sloth interpreter — `exec $SLOTH_PATH/bin/sloth $SLOTH_PATH/bin/up
+<kept-list>`). Unset: `bin/up` with no extra argv (D4's unset = current
+behavior). The `--split` tmux mode rides the same argv pass-through
+(INV-012).
+
+**Runner** (`runner.rs`) — `sloth sloth <script> [args…]` (D7 boundary):
+no args → exit 0; `-h`/`-v` → docparser-rendered help/version (the unit-02
+render pattern — no docopts); non-executable script path → `exec bin/dot`
+argv-equal (the `bin/sloth:24-32` delegation); executable script → delegate
+to `bin/sloth` itself with `DOT_SLOTH_LEGACY=true` so its legacy
+docs::parse-gated source path runs byte-identically (the executable-source
+path is the install boundary — the bundled tree serves it).
+
+**Passthroughs** (`passthrough.rs`) — `sloth open|pbcopy|pbpaste` implement
+the selection rules natively (INV-011, pure std): pbcopy/pbpaste → xclip
+(with `-o` for pbpaste) → pbcopy/pbpaste → unsupported; open → `type -a`
+resolution minus self (PATH scan), else linux (WSL cmd.exe / xdg-open /
+gnome-open) / cygwin cygstart / else the same error text + exit codes
+(4 linux, 1 unknown).
+
+**Self-update** (`self_update.rs`) — `self_update` crate (`github` backend),
+`bin_name: sloth`, asset template `sloth-{tag}-{os}-{arch}.tar.gz` (A1),
+in-place replace; a failed download leaves the running binary untouched.
+Template + behavior documented in `rust/README.md`.
+
+**Sloth lib** — `include_dir` embeds `scripts/` + `shell/`; `extract(root)`
+writes the tree (idempotent, skips identical files, preserves exec bits);
+build-time manifest (file count + sha256 per file) emitted for the release
+unit. Bundled-tree lookup order for dispatch: extracted install local →
+bundled (embedded) when the local tree lacks the entry.
+
+**Shims** (P2/P3) — `bin/sloth` becomes the unit-02-pattern shim (binary →
+legacy body fallback, escape hatch `DOT_SLOTH_LEGACY=true`); `bin/open`,
+`bin/pbcopy`, `bin/pbpaste` gain a binary-first lookup with their current
+bodies as documented fallbacks (byte-preserved). `bin/dot`,
+`bin/up` untouched. All shims POSIX-bash + shellcheck clean (repo gate
+scope). **Architecture invariants** (per `docs/architecture/ARCHITECTURE.md`):
+the crates never re-implement library logic they delegate to Bash
+(`package::`, `bin/up`, `bin/sloth`'s legacy body); the shim stays
+POSIX-compatible; no Bash→Rust call back except the shims' exec.
+
+## Non-goals
+
+- Migrating `bin/up`'s update engine to Rust — "reworked natively later"
+  (INV-002); row 03 owns it (#238 carries the timeouts/progress/concurrency
+  requirements).
+- Porting `bin/dot`'s deep dispatch beyond `sloth dot`'s side-pass —
+  pass-through to the existing `dot` binary exactly as `bin/sloth`'s
+  delegation does (`bin/sloth:24-32`), not re-porting.
+- TUI ("To be designed separately", INV-005); secrets mechanism (deferred).
+- Changing `scripts/core/src/*.sh` or any script content (bundling packages;
+  it does not rewrite).
+- Removing the fallback Bash bodies (their retirement is a later
+  release/distribution unit — Future).
+- Release/distribution infrastructure itself (Homebrew, publishing workflow,
+  installer changes) — Future rows of units 01/02 own it; this unit delivers
+  the updater that assumes a published Release.
+- Env-var config beyond the two owner-named variables — "(and later a config
+  file)": one class at a time, not wholesale.
+
+## Future
+
+- `open` (2026-12-24) — native `up`: progress bars, timeouts, concurrency
+  (roadmap row 03; #238 carries the requirement list).
+- `open` (2026-12-24) — secrets fetch natively (Infisical etc.) — issue
+  #342 defers for investigation.
+- `open` (2026-12-24) — config file beyond env vars — "(and later a config
+  file)".
+- `open` (2026-12-24) — retire the Bash fallback bodies in `bin/sloth`,
+  `bin/{open,pbcopy,pbpaste}` once the binary is the only shipped surface
+  (release/distribution unit).
+- `open` (2026-12-24) — release/distribution: publishing workflow, Homebrew
+  tap, signed/notarized macOS assets (INV-024), installer wiring — the
+  updater this unit builds is its first consumer.
+- `open` (2026-12-24) — script-discovery contract redefinition (INV-004) —
+  "will be specified in a follow-up discussion before `dot` is
+  implemented" — preserved, not redefined here.
+
+## Future cost
+
+- `sloth dot`'s pass-through contract must stay stable (binds: row 03,
+  release unit).
+- The shim fallback bodies serve binary-less installs until the retirement
+  Future row (binds: release unit).
+- `README`'s documented env contract (D3/D4 bindings) is the contract
+  surface docs and row 03 keep stable (binds: row 03, docs owners).
+- Bundling grows the binary size with the scripts tree — a release unit
+  trimming/compressing the bundle binds `sloth-lib`'s manifest (binds:
+  release unit).
+
+## Applicable tests
+
+- `cargo test --locked` (workspace; 119 prior + new batteries)
+- `cargo fmt --check` · `cargo clippy --all-targets -- -D warnings`
+- Parity batteries vs the installed-surface Bash oracles in a
+  `SLOTH_PATH=$PWD` sandbox
+- Rename-into-place self-update battery
+- Repository gate: `./scripts/core/lint` · `./scripts/core/static_analysis`
+- CI ubuntu slice (AC13) + macOS arm (AC14 platform coverage)
+
+## Known pre-existing issues
+
+- `bin/sloth`'s `docs::parse` help path errors when docopts is absent
+  (unit 02 E18-class note) — affects: only the fallback parity battery's
+  expectations (kept bug-for-bug); the binary's paths avoid docopts by
+  construction; does-not-affect: the Rust surfaces.
+- CI macOS hosted-runner capacity cancellations (unit 01 E22 / unit 02 E22
+  pattern) — affects: only the macOS half of AC13/AC14 receipts;
+  does-not-affect: the ubuntu gating slice.
+- `shell/init-sloth.sh` double blank line — pre-existing lint noise
+  (`docs/LOGS.md` 2026-12-04) — affects: only if CI's lint job is red for
+  reasons outside this unit's diff; does-not-affect: this unit's gate runs.
+
+## Tasks
+
+- P1 — Scaffold `sloth-cli` (bin+lib targets, clap workspace dep) +
+  `sloth-lib` (include_dir embed + `extract(root)` + manifest), tests-first
+  env-config battery (red) then `env_config.rs` green (D3 first-searched
+  binding, DOTLY_PATH compat preserved), CI surface-list extension
+  (validator: `cargo test --test env_config_tests` red→green; workspace
+  `cargo test --locked` green with the battery included; `sloth-lib` extract
+  test green)
+  (Implements: S2, S4, S5)
+  - Relevant files: rust/Cargo.toml, rust/Cargo.lock, rust/crates/sloth-cli/**, rust/crates/sloth-lib/**, .github/workflows/ci.yml
+- P2 — `sloth dot` + `sloth up` side-pass (D6 interpreter delegation, D4
+  filter) + `bin/sloth` shim (binary-first, legacy fallback,
+  `DOT_SLOTH_LEGACY=true`), tests-first parity batteries (red) then green
+  (validator: `cargo test --test passthrough_tests` exits 0 and
+  `cargo test --test runner_tests` exits 0; the shim battery compares
+  `--prefix`, `sloth <script> -h`, missing-script behavior between the
+  pre-P2 `bin/sloth` and the new shim with the binary present and absent —
+  all byte-identical)
+  (Implements: S1, S5)
+  - Relevant files: rust/crates/sloth-cli/**, bin/sloth
+- P3 — Native passthroughs (`sloth open`/`pbcopy`/`pbpaste`, INV-011 rules)
+  + `sloth sloth` runner paths (D7: docparser help, bin/dot exec, legacy
+  delegate), tests-first batteries; `bin/{open,pbcopy,pbpaste}` binary-first
+  fallbacks (bodies byte-preserved)
+  (validator: `cargo test --locked` exits 0 with the new batteries green;
+  the fallback bodies are byte-preserved via `git show main:bin/open
+  bin/pbcopy bin/pbpaste` diff receipts)
+  (Implements: S1, S5)
+  - Relevant files: rust/crates/sloth-cli/**, bin/open, bin/pbcopy, bin/pbpaste
+- P4 — Self-update (`self_update` crate, asset template A1,
+  rename-into-place battery) + docs (`rust/README.md` sloth-cli+sloth-lib
+  contracts, root `README.md` sloth usage + env vars + fallback contract)
+  + fmt/clippy climate battery (validator: `cargo test --test
+  self_update_tests` green; `./scripts/core/lint &&
+  ./scripts/core/static_analysis` exit 0; README sections present)
+  (Implements: S3, S4, S5)
+  - Relevant files: rust/crates/sloth-cli/**, rust/README.md, README.md
+- P5 — PR: open against main with `Closes #342`, green gate + green CI;
+  roadmap rows 13 → done in both ROADMAP files (validator:
+  `gh pr checks <PR-url>` exits 0 with the ubuntu cargo job green; both
+  ROADMAP files' rows 13 read `done · [#<PR>]` — transition verified
+  (Implements: S1, S5)
+  - Relevant files: docs/ROADMAP.md, docs/features/ROADMAP.md
+
+### Dev scenarios
+
+| Scenario | Reproduces | Mechanism it drives |
+|---|---|---|
+| sloth:env-override-first | `DOT_SCRIPTS_DIR` tree fixture carries a script that only exists there | AC2 first-searched battery |
+| sloth:env-override-fallback | the fixture is absent, dotSloth chain has it | AC2 fall-through battery |
+| sloth:dot-passthrough | `sloth dot -v` / `--prefix` / missing script vs the `bin/dot` oracle in a `SLOTH_PATH=$PWD` sandbox | AC3 receipts |
+| sloth:up-unset | `sloth up` argv receipt byte-equal to direct `bin/up` invocation (interpreter route) | AC6 unset battery |
+| sloth:up-extensions-filter | `DOT_UP_EXTENSIONS="cargo,brew,ghost"` vs fixture `scripts/package/*` | AC6 filter + warn battery |
+| sloth:up-split | `sloth up --split cargo` argv receipt | AC6 `--split` rides pass-through |
+| sloth:runner-help | `sloth sloth <fixture> -h` vs `bin/sloth <fixture> -h` (docparser-rendered) | AC4 help parity |
+| sloth:runner-nonexec | non-executable fixture script + arg → `bin/dot` exec argv-equal | AC4 delegation |
+| sloth:runner-exec | executable fixture script path → legacy delegate receipt (DOT_SLOTH_LEGACY) | AC4 legacy path |
+| sloth:open-xdg-open | `sloth open <file>` in an xdg-open sandbox | AC5 linux branch |
+| sloth:pbcopy-xclip | `sloth pbcopy`/`pbpaste` in an xclip sandbox (round-trip) | AC5 clipboard |
+| sloth:shim-fallback | binary absent, `bin/sloth` legacy body serves (DOT_SLOTH_LEGACY receipt) | fallback contract |
+| sloth:self-update-replace | temp-copy `current_exe()` + forced-newer stub release | AC7 rename battery |
+| sloth:bundle-extract | temp install with no local scripts tree | AC8 extraction receipts |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E lines | planned |
+| O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E line | planned |
+| O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | planned |
+| O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | planned |
+| O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | planned |
+| O6 | AC7, AC14 | self-update replace + platform coverage | P4 | self-update | lane/leg | rename battery + macOS spot receipt or recorded gap | E lines | planned |
+| O7 | AC8 | bundle + extraction + manifest | P1/P4 | sloth-lib | lane/leg | extract battery + manifest receipt | E lines | planned |
+| O8 | AC10–AC12 | workspace health + docs + repo gate | P4 | docs+gate | lane/leg | full battery + gate exits 0 | E lines | planned |
+
+## Acceptance criteria
+
+- AC1 — Workspace green: `cargo test --locked` (workspace) exits 0 with the
+  new batteries included and the prior 119 still passing. Command-verified.
+- AC2 — Env config: with `DOT_SCRIPTS_DIR` set to a tree carrying
+  `<context>/<script>` fixtures, `sloth dot <context> <script>` resolves
+  there first (fixture runs); falls through to the dotSloth chain when the
+  fixture is absent; unset, resolution is byte-identical to today's
+  (`bin/dot` oracle receipts). (D3; scenario rows 1–2.)
+- AC3 — `sloth dot` parity: exit codes and outputs for `-v`/`-l`/`--prefix`/
+  `shellenv`/`-h` equal to today's `bin/dot` surface (unit 02's AC1/AC3
+  receipts carry the contract; the sandbox battery re-runs against the
+  `sloth dot` path). (S5; scenario row 3.)
+- AC4 — `sloth sloth <script> [args]` parity: `-h`/`-v` render via docparser
+  (byte-equality vs the `bin/sloth` `-h/-v` oracle on a fixture script);
+  non-executable script → `bin/dot` exec with argv equality; executable
+  script → the delegated legacy path runs (Log receipt); `sloth sloth` with
+  no args exits 0. (D7; scenario rows 7–9.)
+- AC5 — `sloth open`/`sloth pbcopy`/`sloth pbpaste` selection parity per
+  platform exactly matching the Bash implementations (INV-011; sandbox
+  battery: xclip present and absent, WSL/unknown-OS branches by fixture).
+  (S5; scenario rows 10–11.)
+- AC6 — `sloth up` parity: `bin/up` stays the engine; package-manager
+  detection stays the script's; `DOT_UP_EXTENSIONS` unset → argv
+  pass-through byte-equal to direct invocation; set → the kept list rides as
+  `<package_managers>...` argv and unmatched entries warn on stderr;
+  `--split` rides pass-through. (D4/D6; scenario rows 4–6.)
+- AC7 — Self-update: `sloth self-update` checks GitHub Releases (asset
+  template A1), replaces the binary atomically (rename-into-place battery on
+  a `current_exe()` copy), and a failed download leaves the running binary
+  untouched. Command-verified (battery); the live-Release run is a manual
+  receipt (no published Release exists yet — Future).
+- AC8 — Bundle + extraction: `sloth-lib` embeds `scripts/` + `shell/`;
+  `extract(root)` into a temp tree reproduces the tree (count + hashes via
+  the build manifest); idempotent re-extract skips identical files.
+  Command-verified (battery).
+- AC9 — CLI surface: `sloth --help`/`sloth <sub> --help` exit 0 non-empty;
+  unknown subcommand/flag is a clap error exit 2. Command-verified (battery).
+- AC10 — Docs: `rust/README.md` carries the sloth-cli library contract
+  (env-config, runner, passthroughs, self-update template, up-filter
+  contract for row 03) and the sloth-lib bundle/extraction contract; the
+  root `README.md` documents `sloth [subcommand]` usage, the two env vars
+  (the issue's "Env-var configuration documented"), and the fallback
+  contract for binary-less installs.
+- AC11 — Workspace health: `cargo fmt --check` exit 0;
+  `cargo clippy --all-targets -- -D warnings` exit 0;
+  `cargo build --locked --release` produces the binary. Command-verified.
+- AC12 — Repo gate unaffected: `./scripts/core/lint` and
+  `./scripts/core/static_analysis` exit 0 on the branch (the edited shims in
+  the scanned tree). Command-verified.
+- AC13 — CI: the cargo job surface carries `sloth-cli`; the ubuntu slice on
+  the PR runs green including the new batteries. CI-run receipt; macOS
+  carries the same definition (the capacity pattern).
+- AC14 — Platform coverage: the self-update battery proves Linux behavior
+  in-sandbox (recorded receipts); the macOS half of the subcommand surface
+  comes from the same std-only, cfg-gated code paths — covered by the CI
+  cargo job's macOS arm + a manual macOS spot-check receipt at P4 if
+  available; where a macOS-run receipt cannot be produced in-sandbox, the
+  Log records the gap and the release unit's macOS leg completes it.
+  Honest-platform-gate (S3/S5; Windows is out of scope per the issue).
+
+Frozen at design: the section's SHA-256 lands in the frontmatter as
+`ac-hash` at freeze (Log F-line).
+
+## Risk tier
+
+Computed by `runner ceremony tier classify` over the unit's paths — the
+verdict is the owner's (risk-tier-verdict@1); the lane-open run returned
+`empty-change` fail-closed-upward (standard, no named signals — Log E4);
+the scoped re-run with explicit paths lands here at P1:
+
+```text
+risk-tier-verdict@1
+tier: standard
+reason: empty-change at lane open (no explicit paths); scoped verdict pends at P1
+reason_kind: empty-change
+task_size: {understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}
+size_tier: standard
+signals: []
+changed_paths: 0
+```
+
+- **Tier** — standard · **Named high-risk item** — none at lane open
+  (`signals: []`). Note: unit 02's high tier came from the `ci` signal on
+  `.github/workflows/ci.yml`; this unit only extends the cargo job's
+  surface list — if the scoped verdict or the coherence review upgrades
+  the tier, the full review pass (`review-change`) is owed (recorded).
+
+## Triaged steps
+
+Paste of `runner unit-route --triage 13-sloth-single-binary` — authoritative
+step list; the lane never re-derives, reorders or invents steps:
+
+```text
+TRIAGE — 13 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design, plan
+relay: bootstrap-needed — packet .agentic-workflow/relays/13-sloth-single-binary
+legs: 6 = 5 phases + 1 coherence review
+```
+
+(Lane receipt, 2026-12-24: `unit-route --triage 13-sloth-single-binary --json`
+returned steps research/design/plan/implement/tests/evidence/review/docs,
+skipped release (small scope), tiers implement: cheap, tests/evidence/review:
+strong, budget strong, fused design+plan, relay bootstrap-needed with
+packet `.agentic-workflow/relays/13-sloth-single-binary`, 6 legs. The
+research and fused design/plan judgment steps ran inline at lane open —
+provenance in `sources.md` INV-001…INV-026, decisions D1–D7 with owner
+answers (ask fed8f901), ACs frozen with `ac-hash`. `relay.kind =
+bootstrap-needed` — the packet is seeded and `State: Active` set per the
+owner's Q5/D5 answer; leg 1 dispatches by code.)
+
+## Findings
+
+OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; later lines carry one kind token —
+`E<n>` evidence run · `G<n>` gate run · `D<n>` owner decision · `P<n>` phase
+progress · `F<n>` folded finding.
+
+- **L1** — 2026-12-24, the request, verbatim:
+  ```
+  --from-issue #342
+  ```
+  (unit-lane pickup of a raw tracked feature issue with no unit folder;
+  route `plan-from-issue` per the skill's Inputs table; roadmap row 13
+  registered in both ROADMAP files at lane open)
+- **E1** — 2026-12-24, `setup-env --check` · exit 1 · bun/uv/serena/engram/pi
+  ok; MISSes are the workflow repo's authoring-checkout items (schema-dist,
+  pi-crate-modules, dogfooding-vehicle), not this project's gate (unit 02 E1
+  precedent)
+- **E2** — 2026-12-24, `memory probe` · exit 0 · verdict: degraded
+  (session-ambiguity failed:doctor-error findings, 2 flags; engram 3.9.0
+  answering on http/mcp/binary/sync/instance rows) — degradation recorded
+  per MEMORY.md, lane continues
+- **E3** — 2026-12-24, `forge-read issue 342` · exit 0 · issue body ingested
+  (goal, subcommands, config, discovery-open note, deferred list, day-1
+  requirements, AC list) — quoted verbatim in `## Specs`
+- **E4** — 2026-12-24, `ceremony tier classify` · exit 0 · `empty-change`
+  fail-closed-upward verdict (no explicit paths) — recorded in
+  `## Risk tier`; the scoped re-run with explicit paths pends at P1
+- **E5** — 2026-12-24, repo gate spot (baseline health):
+  `SLOTH_PATH=$PWD DOTFILES_PATH=$HOME/.dotfiles ./scripts/core/lint` ·
+  exit 0 · `./scripts/core/static_analysis` · exit 0 on `main` @ 189289c
+- **E6** — 2026-12-24, runner receipts at lane open (lane worktree
+  `../dotSloth-feat/13-sloth-single-binary`, runner resolved via
+  `/home/agent/.local/bin/agentic-workflow`):
+  `unit-route --triage 13-sloth-single-binary --json` · exit 0 (block pasted
+  in `## Triaged steps`) · `unit-doc 13-sloth-single-binary validate` ·
+  exit 0 ok:true (section order repaired to the spec-by-reference shape) ·
+  `scaffold-contract authoring docs/features/13-sloth-single-binary/SPEC.md
+  --workspace .` · SCAFFOLD OK (ACCEPTANCE ABSENT = informational note,
+  unit 02 precedent G1)
+- **D1–D7** — 2026-12-24, owner answers (ask fed8f901): Q1 rust-workspace,
+  Q2 bundle, Q3 fallback, Q4 filter, Q5 relay, Q6 interpreter, Q7
+  binary-runner — rows in `decisions.md`; D1–D4, D6, D7 scoped `cross-unit`
+  (promotions to `rust/README.md` land at the P4 docs task), D5 `unit-only`
+- **P0** — 2026-12-24 19:20 — lane open: unit doc + ledgers (sources INV-001…INV-026,
+  decisions D1–D7 + residual promises + assumptions) + pre-spec + relay
+  packet seeded + roadmap row 13 registered → (commit sha at first lane
+  commit) — next: relay leg 1 (P1)
+
+## Next
+
+Relay leg 1 — phase P1 (crate scaffold + env-config red→green + sloth-lib
+bundle + CI extension). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
+(State: Active, leg 1 armed). Legs 2–5 = P2–P5, leg 6 = coherence review.
+
+## References
+
+- [#342 — Rewrite sloth as a single binary: dot/up/pbcopy/open subcommands,
+  env-var config, self-update](https://github.com/gtrabanco/dotSloth/issues/342)
+  — this unit's issue (`Closes #342` at PR time)
+- Roadmap row 13 (docs/ROADMAP.md, docs/features/ROADMAP.md — registered at
+  lane open)
+- Unit 02 SPEC (`docs/features/02-rust-dot-cli/SPEC.md`) — workspace + shim
+  pattern + docparser contract this unit builds on
+- Unit 01 SPEC (`docs/features/01-rust-tooling/SPEC.md`) — docparser contract
+- `rust/README.md` — the contracts the docs task extends
+- Pre-spec: `docs/pre-spec/2026-12-24-sloth-single-binary.md`
