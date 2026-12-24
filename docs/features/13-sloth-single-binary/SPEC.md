@@ -298,7 +298,7 @@ POSIX-compatible; no Bash→Rust call back except the shims' exec.
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E8 | verified |
-| O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E12, E35 | verified |
+| O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E12, E35, E38 | verified |
 | O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | verified |
 | O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | verified |
 | O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | verified |
@@ -510,12 +510,22 @@ progress · `F<n>` folded finding.
 - **G3** — 2026-12-24 23:59, `diff-guard --base 49ba5fc` at P4: `Lines: 2998 > 400 · Files: 8 > 8` — BREACH recorded as exception: the P4 validator content is the tests-first battery (421 lines) + `self_update.rs` (325) + the lockfile churn from the `self_update` crate graph (~2018 insertions) + README sections; tests-first doubles the count and the phase is one AC7/AC10 contract; no shrink performed (same treatment as P2's G1 / P3's G2); commit d3edb96
 - **P4** — P4 complete: native `sloth self-update` (`self_update.rs`: `self_update` crate GitHub backend, A1 template, rename-into-place, failed download untouched), docs (`rust/README.md` sloth-cli + sloth-lib contracts, root `README.md` `sloth` usage + env vars + fallback contract), fmt/clippy climate clean. Validators: self_update battery 9/9, workspace 209 pass, fmt+clippy clean, repo gate green, release build ok. Next: P5 (PR, roadmap rows) → coherence review.
 
+- **E32** — 2026-12-24 21:05, P5 pre-PR re-run at 8e7a504: `cargo test --locked` 209 passed / 0 failed · `cargo fmt --check` 0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked --release` 0 · repo gate (charter env) lint + static_analysis 0 — AC1/AC11/AC12 reconfirmed at the PR head's parent.
+- **E33** — 2026-12-24 21:10, `relay obligations 13-sloth-single-binary` · exit 1 · open obligation rows O1, O2 (their P1 evidence E8/E12 existed; status columns were never flipped) — fixed by closing O1 (`E8`) and O2 (`E12`, `E35`); re-run exit 0, 8/8 verified (O3–O8 already verified).
+- **E34** — 2026-12-24 21:12, P5 PR opened: `gh pr create --base main --head feat/13-sloth-single-binary --body-file` → PR #348 (https://github.com/gtrabanco/dotSloth/pull/348), body carries `Closes #342`; roadmap row 13 in `docs/ROADMAP.md` and `docs/features/ROADMAP.md` → `done · [#348]` (132cf0d).
+- **E35** — 2026-12-24 21:03, CI run 51666267867 at 132cf0d: ubuntu `💅 Format`/`🚀 Build`/`🧪 Tests`/`💿 Static analysis`/`💅 Lint` green, **`🦀 Rust (dot-cli + sloth-cli workspace) (ubuntu-latest)` FAILED** on six `passthrough_open_clipboard_tests` assertions (`left: Run { program: /usr/bin/open, args: [] }`) plus one oracle failure (`git show main:bin/open: fatal: invalid object name 'main'`) — the ubuntu runner ships `/usr/bin/open` (shadowed the sandbox `xdg-open` the fixtures assert) and a PR checkout carries no local `main` ref. Fix b5f9fd7: hermetic tools-only PATH fixtures (`system_tools_path`, no host `open`), `base_ref()` resolving `main` → `origin/main` → `HEAD^`, one shared `run_shim` retry helper for the `ExecutableFileBusy` race. macOS arms cancelled on hosted-runner capacity (the E22 pattern).
+- **E36** — 2026-12-24 21:24, CI run 51669185103 at b5f9fd7: the P3 battery is green on ubuntu; **`cargo test -p sloth-lib --test bundle_tests` FAILED** on two mode assertions (`left: 493` = 0o755, `right: 509` = 0o775) — the P1 bundle ledger copied the checkout's umask-dependent mode (a 002 umask tree 0775/0664) into the release contract, so the 022 umask CI runner failed. Fix 4e259e5: `build.rs` canonicalizes modes (any exec bit → 0755, else 0644) and the battery asserts the canonical pair.
+- **E37** — 2026-12-24 21:35, CI-shaped simulation of the fixed tree (clone at 022 umask, no local `main`, `/usr/bin/open` present, release build before tests as the workflow orders them): `cargo test --locked` 209 passed / 0 failed — the three CI failure classes are closed.
+- **E38** — 2026-12-24 21:44, CI run 51672305188 at 4e259e5: **`🦀 Rust (dot-cli + sloth-cli workspace) (ubuntu-latest)` green** (release build + workspace build + workspace tests incl. sloth-cli env-config + sloth-lib bundle) alongside `🚀 Build`, `🧪 Tests`, `💅 Lint`, `💅 Format`, `💿 Static analysis`; macOS arms queued 15 min then cancelled on hosted-runner capacity (the known pattern, unit 01 E22 / unit 02 E23) — AC13 ubuntu slice verified, the macOS slice carries the same job definition and no code delta.
+- **P5** — P5 complete: PR #348 open with `Closes #342`; roadmap row 13 → `done · [#348]` in both ROADMAP files; obligations ledger closed 8/8; the four CI failure classes (host `open`, git `main` ref, shim spawn race, bundle umask modes) fixed and verified by a CI-shaped simulation and CI run 51672305188. Validators: workspace `cargo test --locked` 209 pass, fmt+clippy clean, release build 0, repo gate 0, ubuntu cargo job green. Next: coherence review (leg 6, attempt 1 of 3).
+
 ## Next
 
-Relay leg 5 — phase P5: open the PR against main with `Closes #342`, green
-gate + green CI, roadmap rows 13 → done in both ROADMAP files. Packet:
-`.agentic-workflow/relays/13-sloth-single-binary` (State: Active, leg 5).
-Leg 6 = coherence review (attempt 1 of 3).
+Relay leg 6 — coherence review (attempt 1 of 3) over the whole relay result
+against the charter and the unit doc (AC1–AC14 + the finish line's close-out
+ladder). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
+(State: Active, leg 6). PR #348 is open at head 4e259e5; ubuntu CI green, the
+macOS arms cancelled on hosted-runner capacity (recorded environment gap).
 
 ## References
 

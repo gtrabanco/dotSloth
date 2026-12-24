@@ -1,68 +1,63 @@
 # Baton — 13-sloth-single-binary
 
 State: Active
-Legs: 4 → 5
-Phase: P5
-Location: branch `feat/13-sloth-single-binary` @ d3edb96 (P4) + relay docs commits (pushed to origin; worktree
+Legs: 5 → 6
+Phase: done
+Location: branch `feat/13-sloth-single-binary` @ 4e259e5 (P5 + CI fixes) — PR
+#348 open, head 4e259e5 (pushed to origin; worktree
 `../dotSloth-feat/13-sloth-single-binary`)
-Progress: P1 + P2 + P3 + P4 complete.
+Progress: P1 + P2 + P3 + P4 + P5 complete; PR #348 open with `Closes #342`;
+roadmap rows 13 → `done · [#348]` in both ROADMAP files.
 - P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
   bundle/extract/manifest (D2), CI surface extended.
-- P2: `sloth dot` side-pass (AC2 D3 override first-searched via
-  `dot_cli::dispatch`; AC3 parity to the `bin/dot` oracle), `sloth up`
-  through the sloth interpreter (D6) with the D4 binary-side
-  `DOT_UP_EXTENSIONS` filter + `--split` pass-through (AC6), `sloth sloth`
-  runner paths (AC4/D7), `bin/sloth` unit-02-pattern shim (binary-first →
-  legacy fallback, `DOT_SLOTH_LEGACY=true` escape hatch, pre-P2 byte parity).
+- P2: `sloth dot` side-pass (AC2/AC3), `sloth up` via the sloth interpreter
+  (D6) with the D4 binary-side `DOT_UP_EXTENSIONS` filter + `--split`
+  pass-through (AC6), `sloth sloth` runner paths (AC4/D7), `bin/sloth` shim.
 - P3: native `sloth open`/`pbcopy`/`pbpaste` (`launcher.rs` + `clipboard.rs`,
-  INV-011 selection rules), the three `bin/{open,pbcopy,pbpaste}` binary-first
-  shims with their pre-P3 bodies preserved as the fallback (D5) and
-  `DOT_{OPEN,PBCOPY,PBPASTE}_LEGACY` escape hatches; `open`'s self-exclusion
-  honored by re-entering the shim with `SLOTH_BIN_MODE=open`.
-- P4: native `sloth self-update` (`self_update.rs`: `self_update` crate
-  GitHub backend via the custom ReleaseSource seam, A1 template
-  `sloth-{tag}-{os}-{arch}.tar.gz`, rename-into-place replace; failed check
-  or download exits 1 and leaves the binary untouched; `SLOTH_UPDATE_PATH`
-  override). Docs: `rust/README.md` sloth-cli + sloth-lib contracts (CLI
-  table, D3/D4 env contract, A1 updater contract, shim/fallback contract,
-  library use), root `README.md` `## The sloth binary` (usage, env table,
-  self-update, fallback contract). fmt/clippy climate clean.
-Evidence: SPEC Log E24–E31, G3 (diff-guard exception recorded); obligations
-O6, O7, O8 verified.
-Remaining work: P5 only — PR `Closes #342` + green gate + green CI, roadmap
-rows 13 → `done · [#<PR>]` in both ROADMAP files (AC13). Then the coherence
-review (leg 6, attempt 1 of 3).
-Checks: workspace `cargo test --locked` 209 pass / 0 fail (198 at P3 + 11
-P4: self_update battery 9 + 2 listing-parser unit) · `cargo fmt --check` 0 ·
-`cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
+  INV-011), the three binary-first shims with pre-P3 bodies preserved (D5),
+  `SLOTH_BIN_MODE=open` re-entry for self-exclusion.
+- P4: native `sloth self-update` (`self_update` crate, A1 template,
+  rename-into-place, `SLOTH_UPDATE_PATH`), docs (`rust/README.md` sloth-cli +
+  sloth-lib contracts, root `README.md` `## The sloth binary`).
+- P5: PR #348 (`Closes #342`), roadmap rows 13 → done, obligations ledger
+  closed 8/8, and the CI-discovered defects fixed (see below).
+Evidence: SPEC Log E24–E38, G3; obligations O1–O8 all `verified`
+(`relay obligations` → 8/8 PASS).
+Checks: workspace `cargo test --locked` 209 pass / 0 fail · `cargo fmt --check`
+0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
 --release` 0 · repo gate (charter env) lint + static_analysis 0 ·
-`git diff --exit-code -- bin/dot bin/up` clean · `sloth --help` 0,
-`sloth <sub> --help` 0, `sloth bogus` 2 · live `sloth self-update` against
-api.github.com exit 1 `no release found with an asset for target
-linux-x86_64` (no published Release yet — AC7 live run stays manual).
-Review: none yet — first review leg is leg 6 (coherence review attempt 1
-of 3).
+`git diff --exit-code -- bin/dot bin/up` clean. CI run 51672305188 at
+4e259e5: ubuntu `🦀 Rust (dot-cli + sloth-cli workspace)` + Build/Tests/Lint/
+Format/Static-analysis green; macOS arms cancelled on hosted-runner capacity
+(environment, no code delta).
+Review: none yet — leg 6 is coherence review attempt 1 of 3. Review attempts
+used: 0 of 3.
 Blockers: none.
 
-Pointers for leg 5:
-- `rust/Cargo.lock` carries the `self_update` crate graph (+2018/-191 lines;
-  `sloth-cli` deps: clap, docparser, dot-cli, sloth-lib, self_update 1.4.0
-  with `default-features=false`, features github/archive-tar/
-  compression-tar-gz/rustls/reqwest; dev: tar + flate2 for the battery).
-  Committed at d3edb96.
-- The updater's listing fetch needs a product user agent (`sloth-cli/<ver>`):
-  GitHub's API answers 403 to the crate default `self-update/<ver>`. That is
-  why the fetch is a `custom::Update` ReleaseSource injecting
-  `ReqwestClient` (TLS included) rather than a std TcpStream.
-- A1 template is documented in `rust/README.md` and asserted by the battery
-  test `repo_asset_naming_matches_the_release_unit_contract` (also asserts
-  `DOT_SCRIPTS_DIR` is documented) — keep both strings when editing docs.
-- The battery's loopback release server serves `.tar.gz` payloads verbatim
-  (a lossy UTF-8 rewrite over gzip bytes corrupts the stream — that was a
-  real bug found during P4; only text routes get `{BASE}` substitution).
-- P4 diff-guard exception is SPEC G3 (2998 lines / 8 files incl. the lockfile
-  churn, tests-first).
-- PR body must say `Closes #342`; roadmap rows 13 in `docs/ROADMAP.md` and
-  `docs/features/ROADMAP.md` read `13 | sloth-single-binary | done |
-  [#<PR>]`-shaped after P5. CI: `.github/workflows/ci.yml` cargo job carries
-  sloth-cli (P1). `gh pr checks <PR-url>` must be green on ubuntu.
+CI notes (the runner is stricter than a local tree — three real defects were
+fixed this leg at b5f9fd7 / 4e259e5):
+- The ubuntu runner ships `/usr/bin/open`; the launcher's PATH scan wins over
+  the xdg-open branch. The open-path fixtures now use a tools-only PATH
+  (`system_tools_path` — bash/env/dirname/basename/which/grep/sed/tr/cat/uname,
+  no `open`).
+- A PR checkout has no local `main` ref: the pre-P3/pre-P2 oracles resolve
+  `base_ref()` (`main` → `origin/main` → `HEAD^`).
+- The bundle mode ledger canonicalizes to 0755/0644 (exec bit or not); the
+  checkout's own umask (0775/0664) must not leak into the release contract.
+- Shim spawns share `run_shim` (retries `ExecutableFileBusy`).
+- CI is `workflow_dispatch`-only on main: dispatch it explicitly on the branch
+  (`gh workflow run ci.yml --ref feat/13-sloth-single-binary`) and read the run.
+
+Pointers for leg 6 (the coherence review):
+- Review target: the whole relay result against the charter + unit doc
+  (`docs/features/13-sloth-single-binary/SPEC.md`, AC1–AC14, frozen ac-hash
+  `080fa8ec…`) + CLAUDE.md; findings go in the unit's `## Findings` table and
+  the log; verdict recorded in `status.md`.
+- AC13's evidence is CI run 51672305188 (ubuntu green, macOS cancelled on
+  capacity); AC7's live-Release run and AC14's macOS half are recorded gaps
+  (SPEC E29/E31) carried by the release unit — not review blockers unless the
+  reviewer can show a missing in-scope obligation.
+- Diff-guard exceptions G1/G2/G3 (SPEC Log) are the recorded tests-first
+  breach cases — review them, do not re-litigate the phase split.
+- PR body/head: https://github.com/gtrabanco/dotSloth/pull/348 at 4e259e5.
+  `Closes #342` present.

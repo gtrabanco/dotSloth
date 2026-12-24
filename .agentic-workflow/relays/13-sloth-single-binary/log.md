@@ -239,3 +239,50 @@ parity batteries red→green).
   verified; obligations O6, O7, O8 verified.
 - Next: leg 5 — P5 (PR `Closes #342`, green gate/CI, roadmap rows 13 → done);
   then leg 6 coherence review (attempt 1 of 3).
+
+## Leg 5 — P5 complete (2026-12-24)
+
+Slice chosen: the baton's armed P5 — open the PR against `main` with
+`Closes #342`, green gate + green CI, roadmap rows 13 → `done · [#<PR>]`.
+
+- Obligations ledger closed first: `relay obligations` refused with O1/O2
+  open (rows still read `planned` although their P1 evidence E8/E12 existed).
+  Flipped O1 → `E8`, O2 → `E12, E35, E38`; re-run 8/8 verified (commit
+  8e7a504).
+- PR #348 opened (https://github.com/gtrabanco/dotSloth/pull/348) with a
+  Markdown body-file carrying `Closes #342` — PR body covers what/why/how/
+  verification, AC7 + AC14 recorded gaps named; head 8e7a504.
+- Roadmap rows 13 → `done · [#348](https://github.com/gtrabanco/dotSloth/pull/348)`
+  in both `docs/ROADMAP.md` and `docs/features/ROADMAP.md` (132cf0d) —
+  AC13's roadmap transition.
+- CI is `workflow_dispatch`-only on main (`189289c`), so the PR carries no
+  automatic checks; dispatches were run explicitly on the branch. Three CI
+  runs, three real defects found and fixed (each one was green locally, red
+  on the runner):
+  1. **host `open` shadows the fixtures** — the ubuntu runner ships
+     `/usr/bin/open`; the launcher's PATH scan fired before the OS branch the
+     P3 fixtures assert. Fix: hermetic tools-only PATH (`system_tools_path`,
+     no host `open`) in the open-path fixtures.
+     **no local `main` ref** — `git show main:bin/<name>` is the pre-P3
+     oracle; a PR checkout has only `origin/main`. Fix `base_ref()`
+     (`main` → `origin/main` → `HEAD^`) in both batteries.
+     **shim spawn race** — `ExecutableFileBusy` was retried in one shim
+     test only; all shim spawns share `run_shim`. → b5f9fd7
+  2. **umask-dependent bundle modes** — the P1 ledger copied the checkout
+     mode verbatim (002 umask tree 0775/0664), so the 022 umask runner failed
+     the bundle battery. Fix: `build.rs` canonicalizes (exec bit → 0755,
+     else 0644); battery asserts the canonical pair. → 4e259e5
+  3. **macOS arms cancelled** after 15 min queued on hosted-runner capacity —
+     no code delta, the known pattern (unit 01 E22 / unit 02 E23).
+- Final CI run 51672305188 at 4e259e5: ubuntu `🦀 Rust (dot-cli + sloth-cli
+  workspace)`, `🚀 Build`, `🧪 Tests`, `💅 Lint`, `💅 Format`, `💿 Static
+  analysis` green; macOS arms cancelled (environment). AC13 ubuntu slice
+  verified.
+- Pre-PR re-run at 8e7a504: workspace `cargo test --locked` 209 pass / 0 fail,
+  fmt/clippy clean, release build 0, repo gate (charter env) 0.
+- CI-shaped simulation (022 umask clone, no local `main`, host `/usr/bin/open`,
+  release build before tests as the workflow orders them): 209 pass / 0 fail.
+- Commits: 8e7a504 (obligations), 132cf0d (roadmap rows), b5f9fd7 (P3 battery
+  hermeticity), 4e259e5 (canonical bundle modes) — all pushed.
+
+Next: leg 6 — coherence review (attempt 1 of 3) over the whole relay result.
