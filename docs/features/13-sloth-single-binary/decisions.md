@@ -27,6 +27,8 @@ D6 | 2026-12-24 | decision | Q6 | human-owner | ask fed8f901 | `sloth up` delega
 D7 | 2026-12-24 | decision | Q7 | human-owner | ask fed8f901 | The script runner ALSO ships in the binary as `sloth sloth <script> [args…]` (wider surface accepted by owner): native paths = no-args exit 0, `-h`/`-v` render via docparser (parity with docs::parse_docopt, the unit-02 pattern), non-executable script → exec `bin/dot` argv-equal; the executable-script path (docs::parse gating + variable-export + source) delegates to `bin/sloth` with `DOT_SLOTH_LEGACY=true` so its legacy body runs byte-identically; install boundary documented: the binary's runner requires bin/sloth for the executable-source path (the runner is the owner's day-1 extension, not in the issue's closed subcommand list whose acceptance text binds) | Keeping the runner Bash-only (rejected by owner) | cross-unit
 ```
 
+| D8 | 2026-12-24 | decision | R3 (review attempt 1, AC9-adjacent `help` exit code) | leg-7 runner (deciding leg per the attempt-1 verdict route) | fold E41/E42 | `sloth help [sub]` renders help and exits 0 — clap's own convention, symmetric with `--help`; keeping exit 2 (rejected: the exit-2 arm guards genuinely unknown subcommands, and a help request is not one — `bin/dot help`-style surfaces also succeed) | unit-only
+
 ```text
 residual-promise@1
 surface | consumer | date | owner
