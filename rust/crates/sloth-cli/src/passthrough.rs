@@ -11,7 +11,6 @@
 //!   shebang's interpreter layer), with `DOT_UP_EXTENSIONS` filtering the
 //!   `<package_managers>…` list binary-side (D4).
 
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// The environment a delegated child receives — `bin/dot`'s own preamble
@@ -99,16 +98,4 @@ fn package_target_exists(root: &Path, entry: &str) -> bool {
 /// The stderr warning line for one unmatched `DOT_UP_EXTENSIONS` entry (D4).
 pub fn unmatched_warning(entry: &str) -> String {
     format!("warning: no package target matches '{entry}'")
-}
-
-/// The environment `DOT_UP_EXTENSIONS` hands the child: the variable is
-/// exported as given (D4 — the script layer still sees it).
-pub fn up_env(passthrough: Option<&OsString>) -> Vec<(String, OsString)> {
-    Vec::from([(
-        "DOT_UP_EXTENSIONS".to_string(),
-        passthrough.cloned().unwrap_or_default(),
-    )])
-    .into_iter()
-    .filter(|(_, value)| !value.is_empty())
-    .collect()
 }

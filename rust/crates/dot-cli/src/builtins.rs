@@ -227,7 +227,9 @@ pub fn latest_version(
 
 /// `sort -V`-style ordering for `v`-prefixed version tags: split on `.` and
 /// compare numeric components numerically, string components lexically.
-fn version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+/// Public so sibling crates share one comparator with the Bash `sort -V`
+/// contract (unit 13 R1's runner pick reuses it).
+pub fn version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     let parse = |s: &str| -> Vec<VersionPart> {
         s.trim_start_matches('v')
             .split('.')

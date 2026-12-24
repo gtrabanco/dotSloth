@@ -45,12 +45,10 @@ pub const UNSUPPORTED_MESSAGE: &str = "Unsupported feature";
 
 /// Decide the clipboard op against `path_var` (`PATH`).
 ///
-/// `self_dir` is the directory the invoking entrypoint lives in: the Bash
-/// scripts invoked `xclip`/`pbcopy` through `PATH` and `command -vp` (which
-/// searches the standard path), so no self-exclusion applies here — the
-/// parameter stays for signature symmetry with the launcher.
-pub fn plan(op: ClipboardOp, path_var: Option<&Path>, self_dir: &Path) -> ClipboardOutcome {
-    let _ = self_dir;
+/// The Bash `bin/{pbcopy,pbpaste}` invoked `xclip`/the platform tool through
+/// `PATH` and `command -vp` (which searches the standard path), so no
+/// self-exclusion applies — `PATH` alone decides, unlike the launcher.
+pub fn plan(op: ClipboardOp, path_var: Option<&Path>) -> ClipboardOutcome {
     let path_var = path_var.unwrap_or(Path::new(""));
 
     if let Some(xclip) = find_in_path("xclip", path_var) {

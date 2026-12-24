@@ -181,6 +181,146 @@ fn version_renders_the_script_version_line() {
     );
 }
 
+/// The `bin/sloth -v` oracle: docs::parse's `--version` branch serves
+/// `docs::parse_version` (scripts/core/src/docs.sh:100-101) under bin/sloth's
+/// `SCRIPT_NAME=$(basename "$1")` preamble (bin/sloth:23) — called directly
+/// here so the battery stays hermetic (no docopts).
+fn version_oracle(script: &Path) -> (String, bool) {
+    let script_path = script.display().to_string();
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let output = Command::new("bash")
+        .arg("-c")
+        .arg(format!(
+            "set -uo pipefail; source '{repo}/scripts/core/src/_main.sh'; \
+             SCRIPT_NAME=\"$(basename '{script_path}')\"; docs::parse_version '{script_path}'; exit $?",
+            repo = repo.display(),
+            script_path = script_path,
+        ))
+        .env("SLOTH_PATH", &repo)
+        .env("DOTFILES_PATH", "/tmp/sloth-cli-no-dotfiles")
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .expect("bash must run the docs::parse_version oracle");
+    (
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        output.status.success(),
+    )
+}
+
+fn runner_version(script: &Path) -> String {
+    let outcome = runner::run(
+        &argv(&[script.display().to_string().as_str(), "-v"]),
+        Path::new("."),
+    );
+    let RunnerOutcome::Print { text, .. } = outcome else {
+        panic!("-v must print, got {outcome:?}");
+    };
+    text
+}
+
+#[test]
+fn version_matches_the_bash_oracle_version_line() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/oracle.sh");
+    write_script(
+        &script,
+        "#!/usr/bin/env bash\n##? Oracle\n##?\n##? Usage:\n##?    oracle\n#? v2.0.1\n",
+    );
+    let outcome = runner::run(
+        &argv(&[script.display().to_string().as_str(), "-v"]),
+        sb.root.path(),
+    );
+    let RunnerOutcome::Print { text, .. } = outcome else {
+        panic!("-v must print, got {outcome:?}");
+    };
+    assert_eq!(text.trim(), "v2.0.1");
+}
+
+/// R1 (review attempt 1, AC4): the highest-version pick must match the
+/// oracle's `sort -Vr`, so `1.10.0` beats `1.9.0` (lexicographic sort
+/// disagrees).
+#[test]
+fn version_pick_follows_the_oracle_version_sort() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/multiver.sh");
+    write_script(
+        &script,
+        "#!/usr/bin/env bash\nSCRIPT_VERSION=\"1.9.0\"\nSCRIPT_VERSION=\"1.10.0\"\n",
+    );
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(oracle.trim(), "multiver.sh 1.10.0", "oracle sanity");
+    assert_eq!(
+        runner_version(&script).trim(),
+        oracle.trim(),
+        "the highest version must be picked with the oracle's version sort + SCRIPT_NAME prefix"
+    );
+}
+
+/// R1: the runner's docstring-vs-implementation gap — on the SCRIPT_VERSION
+/// and fallback branches the oracle emits the `SCRIPT_NAME` prefix
+/// (`<basename> <version>`). The header-only branch echoes raw (docs.sh:s
+/// `version="$(awk …#?…)" && echo "$version" && return` runs before the
+/// SCRIPT_NAME block), so a header-only script is unprefixed.
+#[test]
+fn version_output_carries_the_script_name_prefix_like_the_oracle() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/prefixed.sh");
+    write_script(
+        &script,
+        "#!/usr/bin/env bash\nSCRIPT_VERSION=\"2.1.7\"\necho hi\n",
+    );
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert!(
+        oracle.trim().starts_with("prefixed.sh "),
+        "oracle sanity: {oracle:?}"
+    );
+    assert_eq!(runner_version(&script).trim(), oracle.trim());
+}
+
+/// R1: a `SCRIPT_VERSION` assignment anywhere in the line matches the
+/// oracle's awk (`/SCRIPT_VERSION…$/`), not just a line-leading one.
+#[test]
+fn version_matches_the_oracle_on_mid_line_assignments() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/midline.sh");
+    write_script(&script, "#!/usr/bin/env bash\nx=1 SCRIPT_VERSION=\"5.0\"\n");
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(oracle.trim(), "midline.sh 5.0", "oracle sanity");
+    assert_eq!(runner_version(&script).trim(), oracle.trim());
+}
+
+/// R1: a multi-line `#?` header echoes line-per-line exactly as the oracle
+/// (no space-join), with no SCRIPT_NAME prefix — docs.sh's header branch
+/// echoes before the SCRIPT_NAME block runs.
+#[test]
+fn version_header_lines_echo_like_the_oracle_unjoined() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/header.sh");
+    write_script(
+        &script,
+        "#!/usr/bin/env bash\n#? one line\n#? second line\n",
+    );
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(oracle, "one line\nsecond line\n", "oracle sanity");
+    assert_eq!(runner_version(&script), "one line\nsecond line\n");
+}
+
+/// The `v0.0.0` fallback is the oracle's, prefix included.
+#[test]
+fn version_fallback_is_the_oracle_v0_0_0_with_prefix() {
+    let sb = sandbox();
+    let script = sb.root.path().join("scripts/core/bare.sh");
+    write_script(&script, "#!/usr/bin/env bash\necho hi\n");
+    let (oracle, ok) = version_oracle(&script);
+    assert!(ok, "the oracle must run: {oracle}");
+    assert_eq!(oracle.trim(), "bare.sh v0.0.0", "oracle sanity");
+    assert_eq!(runner_version(&script).trim(), oracle.trim());
+}
+
 // -------------------------------------------------------------- delegates ----
 
 #[test]
@@ -329,24 +469,6 @@ fn help_matches_the_bash_oracle_with_ansi_stripped() {
         !text.contains('\u{1b}'),
         "off-TTY help must carry no ANSI: {text:?}"
     );
-}
-
-#[test]
-fn version_matches_the_bash_oracle_version_line() {
-    let sb = sandbox();
-    let script = sb.root.path().join("scripts/core/oracle.sh");
-    write_script(
-        &script,
-        "#!/usr/bin/env bash\n##? Oracle\n##?\n##? Usage:\n##?    oracle\n#? v2.0.1\n",
-    );
-    let outcome = runner::run(
-        &argv(&[script.display().to_string().as_str(), "-v"]),
-        sb.root.path(),
-    );
-    let RunnerOutcome::Print { text, .. } = outcome else {
-        panic!("-v must print, got {outcome:?}");
-    };
-    assert_eq!(text.trim(), "v2.0.1");
 }
 
 #[test]

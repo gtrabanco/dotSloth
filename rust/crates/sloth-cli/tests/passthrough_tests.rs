@@ -435,3 +435,83 @@ fn cli_dot_scripts_dir_override_falls_through_to_the_chain() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.starts_with(".Sloth "), "{stdout}");
 }
+
+// ----------------------------------------- unresolvable-install + help (R2/R3) ----
+
+#[test]
+fn cli_dot_unresolvable_install_matches_the_bin_dot_oracle() {
+    // R2 (review attempt 1, AC2's unset-byte-identical on the failure branch):
+    // with the install unresolvable, `sloth dot` equals the `bin/dot` oracle —
+    // same wording (stdout), same exit code.
+    let envs: &[(&str, Option<&str>)] = &[
+        ("SLOTH_PATH", None),
+        ("DOTLY_PATH", None),
+        ("DOTFILES_PATH", None),
+        ("HOME", None),
+        ("PATH", Some("/usr/bin:/bin")),
+    ];
+    let sandbox = tempfile::tempdir().unwrap();
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .canonicalize()
+        .unwrap();
+    let oracle = Command::new(repo.join("bin/dot"))
+        .arg("core")
+        .arg("version")
+        .env_clear()
+        .envs(envs.iter().filter_map(|(k, v)| v.map(|val| (*k, val))))
+        .current_dir(sandbox.path())
+        .output()
+        .unwrap();
+    let actual = Command::new(env!("CARGO_BIN_EXE_sloth-cli"))
+        .args(["dot", "core", "version"])
+        .env_clear()
+        .envs(envs.iter().filter_map(|(k, v)| v.map(|val| (*k, val))))
+        .current_dir(sandbox.path())
+        .output()
+        .unwrap();
+
+    assert_eq!(oracle.status.code(), Some(1), "{oracle:?}");
+    assert_eq!(
+        (
+            actual.status.code(),
+            String::from_utf8_lossy(&actual.stdout),
+            String::from_utf8_lossy(&actual.stderr)
+        ),
+        (
+            oracle.status.code(),
+            String::from_utf8_lossy(&oracle.stdout),
+            String::from_utf8_lossy(&oracle.stderr)
+        ),
+        "sloth dot with no resolvable install must equal the bin/dot oracle byte-for-byte"
+    );
+    assert!(
+        String::from_utf8_lossy(&actual.stdout).contains("Could not find the .Sloth source code."),
+        "the bin/dot failure wording is the oracle: {actual:?}"
+    );
+}
+
+#[test]
+fn cli_help_subcommand_exits_zero_like_the_flags() {
+    // R3 (review attempt 1, AC9-adjacent): clap's convention renders `help`/
+    // `help <sub>` with exit 0, symmetric with `--help`.
+    let cases: [&[&str]; 3] = [&["help"], &["help", "dot"], &["help", "self-update"]];
+    for args in cases {
+        let output = Command::new(env!("CARGO_BIN_EXE_sloth-cli"))
+            .args(args)
+            .env_remove("SLOTH_PATH")
+            .env_remove("DOTLY_PATH")
+            .env_remove("DOTFILES_PATH")
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "`sloth {args:?}` must render help and exit 0: {output:?}"
+        );
+        assert!(
+            !output.stdout.is_empty(),
+            "`sloth {args:?}` must render a help body"
+        );
+    }
+}

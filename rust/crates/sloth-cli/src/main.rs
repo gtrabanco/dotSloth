@@ -37,6 +37,17 @@ fn main() -> ExitCode {
         "pbpaste" => run_clipboard(ClipboardOp::Paste, &argv[1..]),
         "open" => run_open(&argv[1..]),
         "self-update" => run_self_update(&argv[1..]),
+        // Clap's own `help` subcommand renders the same pages as `--help`
+        // with exit 0 (R3, review attempt 1): route it through the same
+        // clap machinery instead of the unknown-argv arm's exit 2.
+        "help" => {
+            let rest: Vec<String> = std::iter::once("sloth".to_string())
+                .chain(std::iter::once("help".to_string()))
+                .chain(argv[1..].iter().cloned())
+                .collect();
+            let _ = clap_command().get_matches_from(rest);
+            ExitCode::SUCCESS
+        }
         "-h" | "--help" | "-V" | "--version" => {
             let matches = clap_command()
                 .get_matches_from(std::iter::once("sloth".to_string()).chain(argv.iter().cloned()));
@@ -145,7 +156,9 @@ fn install_root(env: &ProcessEnv) -> Option<PathBuf> {
 fn run_dot(argv: &[String]) -> ExitCode {
     let env = process_env();
     let Some(root) = install_root(&env) else {
-        eprintln!("Error: Could not find where the .Sloth is installed.");
+        // bin/dot:24's unresolvable-install line — stdout, exit 1 (R2). The
+        // wording is the installed entrypoint's, not a binary-specific one.
+        println!("Error: Could not find the .Sloth source code.");
         return ExitCode::from(1);
     };
     let dirs = resolve_scripts_dir(
@@ -159,10 +172,11 @@ fn run_dot(argv: &[String]) -> ExitCode {
     // install's own bin/dot, below).
     if let (Some(override_root), Some(ctx), Some(script)) =
         (dirs.scripts_dir.as_ref(), argv.first(), argv.get(1))
-        && dirs
-            .scripts_dir
-            .as_ref()
-            .is_some_and(|r| r.join("scripts").join(ctx).join(script).is_file())
+        && override_root
+            .join("scripts")
+            .join(ctx)
+            .join(script)
+            .is_file()
     {
         return run_override_script(argv, override_root);
     }
@@ -216,7 +230,10 @@ fn run_override_script(argv: &[String], override_root: &Path) -> ExitCode {
 fn run_up(argv: &[String]) -> ExitCode {
     let env = process_env();
     let Some(root) = install_root(&env) else {
-        eprintln!("Error: Could not find where the .Sloth is installed.");
+        // bin/dot:24's unresolvable-install line — stdout, exit 1 (R2): the
+        // Python-free runner delegates through bin/dot, so its failure branch
+        // is the oracle's too.
+        println!("Error: Could not find the .Sloth source code.");
         return ExitCode::from(1);
     };
 
@@ -231,9 +248,8 @@ fn run_up(argv: &[String]) -> ExitCode {
         for entry in &filter.warned {
             eprintln!("{}", unmatched_warning(entry));
         }
-        let mut kept = filter.kept;
-        kept.append(&mut forwarded);
-        forwarded = kept;
+        forwarded = filter.kept;
+        forwarded.extend(argv.iter().cloned());
     }
 
     let (program, args) = up_argv(&forwarded, &root);
@@ -302,7 +318,7 @@ fn run_clipboard(op: ClipboardOp, argv: &[String]) -> ExitCode {
         });
     }
     let path_var = std::env::var_os("PATH").map(PathBuf::from);
-    match clipboard::plan(op, path_var.as_deref(), Path::new(".")) {
+    match clipboard::plan(op, path_var.as_deref()) {
         ClipboardOutcome::Run { program, args } => spawn(program, &args, &Default::default()),
         ClipboardOutcome::Unsupported { message } => {
             println!("{message}");

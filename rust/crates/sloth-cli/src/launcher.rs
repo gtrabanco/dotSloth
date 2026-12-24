@@ -51,20 +51,6 @@ pub enum OpenOutcome {
     Fail { message: String, code: u8 },
 }
 
-impl OpenOutcome {
-    /// Append the user's arguments and return the final argv of the run.
-    pub fn argv(&self, forwarded: &[String]) -> Vec<String> {
-        match self {
-            OpenOutcome::Run { args, .. } => {
-                let mut all = args.clone();
-                all.extend(forwarded.iter().cloned());
-                all
-            }
-            OpenOutcome::Fail { .. } => Vec::new(),
-        }
-    }
-}
-
 /// The two `bin/open` failure texts (`echo -e` payloads, no colours).
 pub const LINUX_FAIL_MESSAGE: &str = "Not possible to use `open` command in this system";
 pub const UNKNOWN_OS_FAIL_MESSAGE: &str =

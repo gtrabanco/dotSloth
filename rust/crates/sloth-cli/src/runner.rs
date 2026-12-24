@@ -114,37 +114,71 @@ fn print_help(script: &str) -> RunnerOutcome {
     RunnerOutcome::Print { text, exit_code: 0 }
 }
 
-/// `docs::parse_version`: a `SCRIPT_VERSION` assignment or the `#?` header
-/// line, prefixed with the script name (`bin/sloth`'s `SCRIPT_NAME`).
+/// `docs::parse_version` output for `sloth sloth <script> -v` — bin/sloth's
+/// `-v` branch (docs.sh:100-101 calls `docs::parse_version` with
+/// `SCRIPT_NAME=$(basename "$1")` already set, bin/sloth:23). Branch order
+/// and wording are scripts/core/src/docs.sh:7-31's:
+///
+/// - SCRIPT_VERSION assignments → the `sort -Vr`-highest value, echoed as
+///   `"${SCRIPT_NAME} ${version}"` (docs.sh:26-29);
+/// - no assignment → the `#?` header lines echoed line-per-line, no prefix
+///   (docs.sh:13-16, the early `echo "$version" && return`);
+/// - neither → `"${SCRIPT_NAME} v0.0.0"` (docs.sh:30).
 fn print_version(script: &str) -> RunnerOutcome {
     let content = std::fs::read_to_string(script).unwrap_or_default();
-    let version = script_version(&content);
-    let text = format!("{version}\n");
-    RunnerOutcome::Print { text, exit_code: 0 }
+    let name = script_name(script);
+    let outcome_text = version_text(&content, &name);
+    RunnerOutcome::Print {
+        text: outcome_text,
+        exit_code: 0,
+    }
 }
 
-/// The `docs::parse_version` resolution order: the highest `SCRIPT_VERSION`
-/// assignment, else the `#?` lines joined, else `v0.0.0`.
+/// One `docs::parse_version` branch over the raw script content, ending in a
+/// trailing newline (the oracle's `echo`): the highest `SCRIPT_VERSION`
+/// assignment with the script-name prefix, else the raw `#?` header lines
+/// (no prefix, their own early return), else `<name> v0.0.0`.
 pub fn script_version(content: &str) -> String {
-    let mut declared: Vec<String> = content
+    version_text(content, "")
+}
+
+/// The `docs::parse_version` branch tree for the given `SCRIPT_NAME` prefix
+/// (empty when the caller — `script_version`'s tests and dot-cli's
+/// dispatcher-equivalent — renders without one).
+fn version_text(content: &str, name: &str) -> String {
+    // scripts/core/src/docs.sh:12 — `awk '/SCRIPT_VERSION[=| ]"?(.[^";]*)"?;?$/ {gsub(/[=|"]/, " "); print $NF}'`:
+    // an assignment anywhere in the line whose value ends it, separators
+    // `[=|"]` collapse away, and awk's `$NF` hands the bare value.
+    let declared: Vec<String> = content
         .lines()
         .filter_map(|line| {
-            let rest = line.trim_start();
-            let rest = rest.strip_prefix("SCRIPT_VERSION")?;
-            Some(rest)
-        })
-        .filter_map(|rest| {
-            let rest = rest.trim_start_matches(['=', ' ']);
-            let value = rest.trim().trim_matches('"').trim_end_matches(';').trim();
+            let marker = line.find("SCRIPT_VERSION")?;
+            let after = marker + "SCRIPT_VERSION".len();
+            if after > line.len() {
+                return None;
+            }
+            let rest = &line[after..];
+            let value = rest
+                .trim_start_matches(|c: char| c == '=' || c == '|' || c.is_whitespace())
+                .trim()
+                .trim_matches('"')
+                .trim_end_matches(';')
+                .trim();
             (!value.is_empty()).then(|| value.to_string())
         })
         .collect();
-    if !declared.is_empty() {
-        declared.sort();
-        declared.reverse();
-        return declared.remove(0);
+    if let Some(highest) = declared
+        .iter()
+        .max_by(|a, b| dot_cli::builtins::version_cmp(a, b))
+    {
+        if name.is_empty() {
+            return format!("{highest}\n");
+        }
+        return format!("{name} {highest}\n");
     }
 
+    // docs.sh:13-16 — the `#?` headers echo raw, one per line, before any
+    // SCRIPT_NAME block runs: no prefix on this branch.
     let header: Vec<String> = content
         .lines()
         .filter_map(|line| {
@@ -154,31 +188,31 @@ pub fn script_version(content: &str) -> String {
         })
         .collect();
     if !header.is_empty() {
-        return header.join(" ");
+        let mut text = String::new();
+        for line in header {
+            text.push_str(&line);
+            text.push('\n');
+        }
+        return text;
     }
-    "v0.0.0".to_string()
+
+    if name.is_empty() {
+        "v0.0.0\n".to_string()
+    } else {
+        format!("{name} v0.0.0\n")
+    }
 }
 
-/// The `SCRIPT_NAME` the Bash runner exports: `basename(script)` when the
-/// path is outside a `scripts/<context>/` tree, else
-/// `${SLOTH_SCRIPT_BASE_NAME} <context> <script>` (`docs.sh:24-27`).
+/// The `SCRIPT_NAME` bin/sloth exports for the runner surface: line 23 sets
+/// `SCRIPT_NAME=$(basename "$1")` unconditionally before `docs::parse`, so
+/// the runner's `-v` prefix is always the bare file name — the
+/// `${SLOTH_SCRIPT_BASE_NAME} <context> <script>` derivation (docs.sh:24-27)
+/// belongs to `bin/dot`'s dispatcher surface, not here.
 fn script_name(script: &str) -> String {
-    let path = Path::new(script);
-    let mut components = path.components().rev();
-    let file = components
-        .next()
-        .map(|c| c.as_os_str().to_string_lossy().to_string())
-        .unwrap_or_default();
-    if path.to_string_lossy().contains("scripts/")
-        && let Some(context) = components.next()
-    {
-        return format!(
-            "{} {} {file}",
-            dot_cli::builtins::SCRIPT_BASE_NAME,
-            context.as_os_str().to_string_lossy()
-        );
-    }
-    file
+    Path::new(script)
+        .file_name()
+        .map(|file| file.to_string_lossy().to_string())
+        .unwrap_or_default()
 }
 
 /// `[[ -x path ]]` over a regular file — the `bin/sloth` `-x` gate.

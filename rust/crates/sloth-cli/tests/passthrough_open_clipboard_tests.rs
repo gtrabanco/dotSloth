@@ -172,11 +172,7 @@ fn clipboard_prefers_xclip_with_the_selection_flag_for_copy() {
     stub(path_dir.path(), "pbcopy", capture.path());
     let path = format!("{}:/usr/bin:/bin", path_dir.path().display());
 
-    let spec = clipboard::plan(
-        clipboard::ClipboardOp::Copy,
-        Some(Path::new(&path)),
-        Path::new("."),
-    );
+    let spec = clipboard::plan(clipboard::ClipboardOp::Copy, Some(Path::new(&path)));
     let ClipboardOutcome::Run { program, args } = spec else {
         panic!("xclip is on PATH: expected a Run plan, got {spec:?}");
     };
@@ -194,11 +190,7 @@ fn clipboard_paste_uses_the_xclip_output_flag() {
     stub(path_dir.path(), "xclip", capture.path());
     let path = format!("{}:/usr/bin:/bin", path_dir.path().display());
 
-    let spec = clipboard::plan(
-        clipboard::ClipboardOp::Paste,
-        Some(Path::new(&path)),
-        Path::new("."),
-    );
+    let spec = clipboard::plan(clipboard::ClipboardOp::Paste, Some(Path::new(&path)));
     let ClipboardOutcome::Run { program, args } = spec else {
         panic!("expected a Run plan: {spec:?}");
     };
@@ -221,11 +213,7 @@ fn clipboard_falls_back_to_the_platform_pbcopy_pbpaste() {
     stub(path_dir.path(), "pbpaste", capture.path());
     let path = format!("{}:/usr/bin:/bin", path_dir.path().display());
 
-    let copy = clipboard::plan(
-        clipboard::ClipboardOp::Copy,
-        Some(Path::new(&path)),
-        Path::new("."),
-    );
+    let copy = clipboard::plan(clipboard::ClipboardOp::Copy, Some(Path::new(&path)));
     assert_eq!(
         copy,
         ClipboardOutcome::Run {
@@ -235,11 +223,7 @@ fn clipboard_falls_back_to_the_platform_pbcopy_pbpaste() {
         "xclip absent: the Copy op falls through to pbcopy"
     );
 
-    let paste = clipboard::plan(
-        clipboard::ClipboardOp::Paste,
-        Some(Path::new(&path)),
-        Path::new("."),
-    );
+    let paste = clipboard::plan(clipboard::ClipboardOp::Paste, Some(Path::new(&path)));
     assert_eq!(
         paste,
         ClipboardOutcome::Run {
@@ -254,11 +238,7 @@ fn clipboard_unsupported_prints_the_bash_message() {
     // A PATH with neither xclip nor pbcopy/pbpaste, plus the entrypoint's own
     // directory (so the exclusion is what decides, not the lookup).
     let dir = tempfile::tempdir().unwrap();
-    let outcome = clipboard::plan(
-        clipboard::ClipboardOp::Copy,
-        Some(Path::new(dir.path())),
-        dir.path(),
-    );
+    let outcome = clipboard::plan(clipboard::ClipboardOp::Copy, Some(Path::new(dir.path())));
     assert_eq!(
         outcome,
         ClipboardOutcome::Unsupported {
@@ -273,11 +253,7 @@ fn responseless_clipboard_scripts_report_unsupported_when_tools_are_missing() {
     // #!/usr/bin/env sloth scripts have no `bin/` die — a missing clipboard
     // tool must still degrade to the Bash wording.
     let dir = tempfile::tempdir().unwrap();
-    let outcome = clipboard::plan(
-        clipboard::ClipboardOp::Paste,
-        Some(Path::new(dir.path())),
-        Path::new("/tmp"),
-    );
+    let outcome = clipboard::plan(clipboard::ClipboardOp::Paste, Some(Path::new(dir.path())));
     assert!(matches!(outcome, ClipboardOutcome::Unsupported { .. }));
 }
 
