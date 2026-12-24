@@ -286,3 +286,40 @@ Slice chosen: the baton's armed P5 — open the PR against `main` with
   hermeticity), 4e259e5 (canonical bundle modes) — all pushed.
 
 Next: leg 6 — coherence review (attempt 1 of 3) over the whole relay result.
+
+## Leg 6 — coherence review attempt 1 of 3 (2026-12-24)
+
+Slice: the fresh-context final review — the whole relay result vs the charter
++ unit doc + CLAUDE.md, per `review-change` under the recorded standard tier
+(`ceremony review topology` → fused-inline; review-verify isolated).
+
+- Verified identity up front: the frozen `ac-hash` re-derives exactly with
+  the runner's own `sectionText` reader (`scaffold-contract authoring` →
+  SCAFFOLD OK); `bin/dot`+`bin/up` and `scripts/core/src/*.sh` untouched vs
+  origin/main; Non-goals hold; shims keep their pre-P2/P3 bodies as
+  fallbacks; G1/G2/G3 breex reviewed and accepted (tests-first, phase is one
+  contract).
+- Fresh battery at 1bff0c7 (E39): cargo test 209/0, fmt 0, clippy 0,
+  release build 0, repo gate 0. Topology: 2 sessions — fused axes
+  (code/security/perf/brand/docs) + isolated review-verify (live AC drive).
+- Sessions returned FAIL with 7 candidates; every candidate re-verified in
+  this context (live shells, real oracles incl. the `DOT_SLOTH_LEGACY=true`
+  path) before classification — R1's `-v` divergences are real (lexicographic
+  sort vs `sort -Vr`; missing SCRIPT_NAME prefix the module's own docstring
+  promises; `#?` multi-line join; mid-line match). The JSC `sort()` note in
+  the fused table is a stray cross-project remark; the finding stands on the
+  sort -Vr evidence.
+- Findings R1–R7 persisted in SPEC `## Findings`; Log E39/E40/G4 appended.
+- Verdict **REVIEW-FAIL cycle 1** (attempt 1 of 3). Typed
+  `review-change:fail` receipt posted at the reviewed head 1bff0c7
+  (pushed first so PR head == reviewed head; `review-receipt verify` exit 0).
+  `Review: receipt current at 1bff0c7 · pr
+  https://github.com/gtrabanco/dotSloth/pull/348`.
+- Commits: 1bff0c7 (findings + log receipt row). Packet updated (status legs
+  6 → 7).
+- Substantive corrections deliberately NOT made here — the review-end turn
+  boundary keeps review findings-only; corrections belong to the fold leg.
+
+Next: leg 7 — fold R1+R2 (plus cheap R4–R7) with tests-first batteries; leg 8
+— re-review attempt 2 of 3. R3 (`help` exit code) needs the owner's decision
+recorded as `D<n>`; options in status.

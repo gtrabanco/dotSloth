@@ -1,63 +1,61 @@
 # Baton — 13-sloth-single-binary
 
 State: Active
-Legs: 5 → 6
+Legs: 6 → 7
 Phase: done
-Location: branch `feat/13-sloth-single-binary` @ a15641f (P5 delivery head
-4e259e5 + packet commit) — PR #348 open, delivery head 4e259e5 (pushed to
-origin; worktree `../dotSloth-feat/13-sloth-single-binary`)
-Progress: P1 + P2 + P3 + P4 + P5 complete; PR #348 open with `Closes #342`;
-roadmap rows 13 → `done · [#348]` in both ROADMAP files.
-- P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
-  bundle/extract/manifest (D2), CI surface extended.
-- P2: `sloth dot` side-pass (AC2/AC3), `sloth up` via the sloth interpreter
-  (D6) with the D4 binary-side `DOT_UP_EXTENSIONS` filter + `--split`
-  pass-through (AC6), `sloth sloth` runner paths (AC4/D7), `bin/sloth` shim.
-- P3: native `sloth open`/`pbcopy`/`pbpaste` (`launcher.rs` + `clipboard.rs`,
-  INV-011), the three binary-first shims with pre-P3 bodies preserved (D5),
-  `SLOTH_BIN_MODE=open` re-entry for self-exclusion.
-- P4: native `sloth self-update` (`self_update` crate, A1 template,
-  rename-into-place, `SLOTH_UPDATE_PATH`), docs (`rust/README.md` sloth-cli +
-  sloth-lib contracts, root `README.md` `## The sloth binary`).
-- P5: PR #348 (`Closes #342`), roadmap rows 13 → done, obligations ledger
-  closed 8/8, and the CI-discovered defects fixed (see below).
-Evidence: SPEC Log E24–E38, G3; obligations O1–O8 all `verified`
-(`relay obligations` → 8/8 PASS).
-Checks: workspace `cargo test --locked` 209 pass / 0 fail · `cargo fmt --check`
-0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
---release` 0 · repo gate (charter env) lint + static_analysis 0 ·
-`git diff --exit-code -- bin/dot bin/up` clean. CI run 51672305188 at
-4e259e5: ubuntu `🦀 Rust (dot-cli + sloth-cli workspace)` + Build/Tests/Lint/
-Format/Static-analysis green; macOS arms cancelled on hosted-runner capacity
-(environment, no code delta).
-Review: none yet — leg 6 is coherence review attempt 1 of 3. Review attempts
-used: 0 of 3.
-Blockers: none.
+Location: branch `feat/13-sloth-single-binary` @ 1bff0c7 (review-attempt-1
+findings commit, pushed to origin) — PR #348 open, delivery head still
+4e259e5 (code); worktree `../dotSloth-feat/13-sloth-single-binary`
+Progress: P1 + P2 + P3 + P4 + P5 complete; PR #348 (`Closes #342`); roadmap
+row 13 → `done · [#348]`; obligations 8/8 verified (`relay obligations` PASS).
+Coherence review **attempt 1 of 3 done: REVIEW-FAIL (cycle 1)** — findings
+R1–R7 persisted in the unit doc `## Findings`; typed `review-change:fail`
+verdict receipt posted at 1bff0c7 (`review-receipt verify` exit 0).
+- Review coverage: fused axes session (code/security/perf/brand/docs) +
+  isolated review-verify session (live AC re-verification); topology
+  `fused-inline` per `ceremony review topology` (standard tier). Battery
+  re-run at the review head (E39): 209 pass / fmt 0 / clippy 0 / release
+  build 0 / repo gate 0. AC9-literal, AC5, AC6, AC7-negative, AC1/AC11/AC12
+  re-verified live (E40); ac-hash re-derives exactly (`scaffold-contract
+  authoring` OK); diff-guard exceptions G1/G2/G3 reviewed and accepted
+  (tests-first doubles counts; the phase contracts hold).
+Evidence: SPEC Log E24–E40, G1–G4; findings table R1–R7; PR receipt comment
+(`review-change:fail` cycle 1, findings 3) at the head of PR #348.
+Checks: `relay check` PASS; `relay obligations` 8/8 PASS; battery E39 all
+green; verdict receipt current at 1bff0c7.
+Review: attempt 1 of 3 → REVIEW-FAIL. Remaining attempts: 2 (post-correction
+reviews only), corrections must land before attempt 2; attempt 2 focuses on
+the corrections + changed evidence.
+Blockers: none — the fail route is the normal ladder: fold + re-review.
 
-CI notes (the runner is stricter than a local tree — three real defects were
-fixed this leg at b5f9fd7 / 4e259e5):
-- The ubuntu runner ships `/usr/bin/open`; the launcher's PATH scan wins over
-  the xdg-open branch. The open-path fixtures now use a tools-only PATH
-  (`system_tools_path` — bash/env/dirname/basename/which/grep/sed/tr/cat/uname,
-  no `open`).
-- A PR checkout has no local `main` ref: the pre-P3/pre-P2 oracles resolve
-  `base_ref()` (`main` → `origin/main` → `HEAD^`).
-- The bundle mode ledger canonicalizes to 0755/0644 (exec bit or not); the
-  checkout's own umask (0775/0664) must not leak into the release contract.
-- Shim spawns share `run_shim` (retries `ExecutableFileBusy`).
-- CI is `workflow_dispatch`-only on main: dispatch it explicitly on the branch
-  (`gh workflow run ci.yml --ref feat/13-sloth-single-binary`) and read the run.
+Open findings (SPEC `## Findings`, full impact text there):
+- **R1 (high, AC4, fix-now)** — `sloth sloth <script> -v` oracle parity:
+  version pick sorts lexicographically vs the oracle's `sort -Vr` (live
+  divergence: `1.9.0` wins over `1.10.0`); the `SCRIPT_NAME` prefix the
+  oracle emits (docs.sh:24-27) is dropped despite runner.rs:128's docstring
+  promising it; multi-line `#?` headers space-join where the oracle echoes
+  lines; mid-line `SCRIPT_VERSION` matches shell awk but not `strip_prefix`.
+  The P2 oracle receipt (runner_tests `version_matches_the_bash_oracle_...`,
+  E16) pins only the single-line fixture — receipts overstate parity.
+- **R2 (low, AC2, fix-now)** — unresolvable-install path: `sloth dot` prints
+  `Could not find where the .Sloth is installed.` while `bin/dot` prints
+  `Could not find the .Sloth source code.` (live-verified, both `-h` and an
+  unresolved `<ctx> <script>`; exit codes match).
+- **R3 (low, decision-required, owner)** — clap's built-in `help` subcommand
+  falls through to the unknown-argv arm: `sloth help` / `sloth help dot`
+  render help but exit 2. AC9's literal wording (`--help`) is satisfied;
+  needs the owner's call (clap convention is 0) or a battery-line fix.
+- **R4–R7 (low, proposals)** — redundant `is_some_and` re-check in `run_dot`;
+  three-step `kept.append` dance in `run_up` (one `extend` suffices, order
+  verified); dead `up_env` with a misleading docstring; dead
+  `OpenOutcome::argv()` + `clipboard::plan`'s discarded `self_dir` with a
+  false "symmetry" docstring claim.
 
-Pointers for leg 6 (the coherence review):
-- Review target: the whole relay result against the charter + unit doc
-  (`docs/features/13-sloth-single-binary/SPEC.md`, AC1–AC14, frozen ac-hash
-  `080fa8ec…`) + CLAUDE.md; findings go in the unit's `## Findings` table and
-  the log; verdict recorded in `status.md`.
-- AC13's evidence is CI run 51672305188 (ubuntu green, macOS cancelled on
-  capacity); AC7's live-Release run and AC14's macOS half are recorded gaps
-  (SPEC E29/E31) carried by the release unit — not review blockers unless the
-  reviewer can show a missing in-scope obligation.
-- Diff-guard exceptions G1/G2/G3 (SPEC Log) are the recorded tests-first
-  breach cases — review them, do not re-litigate the phase split.
-- PR body/head: https://github.com/gtrabanco/dotSloth/pull/348 at 4e259e5.
-  `Closes #342` present.
+Next leg (7): fold the fix-now rows R1+R2 (and cheaply R4/R5/R6/R7) with
+tests-first batteries covering each live-verified oracle divergence, gate,
+commit, push; then leg 8 performs re-review attempt 2 of 3 over the
+corrections + changed evidence. Attempt count and receipts carry forward.
+R3 needs an owner decision on `help`'s exit code (option: keep exit 2 and
+record it in `decisions.md` as the deliberate clap fall-through, or special-
+case `help` → exit 0 in main.rs) — the deciding leg records the decision in
+the unit doc Log (`D<n>`) and resolves the row's route.
