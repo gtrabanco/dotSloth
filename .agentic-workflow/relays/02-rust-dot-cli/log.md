@@ -56,3 +56,39 @@
   on the PR).
 - Commits: 1ec77c6 (code + CI), 804c72f (unit doc evidence).
 - Handoff: leg 2 — P2.
+- 2026-12-24 — Leg 2 dispatched on transport: pi-web (auto: bridge present)
+- 2026-12-24 — Leg 2 (P2) — Sliced: triaged phase P2 (built-ins + docparser
+  help renderer + rust/README.md CLI contract). Transport: pi-web (auto:
+  bridge present).
+- Red: `cargo test --test builtins_tests` exit 101 —
+  `error[E0432]: unresolved import dot_cli::builtins` (battery written before
+  `src/builtins.rs` existed).
+- Green: `cargo test` workspace exit 0 · 84 passed (50 docparser + 34
+  dot-cli: 9 resolve_tests + 25 builtins_tests) · `cargo fmt --check` exit 0 ·
+  `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build --locked
+  --release` exit 0 → target/release/dot-cli 417576 bytes.
+- Implementation: `builtins.rs` — `classify` (the Bash `args::total_is 1`
+  gates preserved: `self-update`/`update`/`async-update`/`--prefix` only as
+  the whole argv; `shellenv` on the first arg), `current_version`
+  (`git -C $SLOTH_PATH describe --tags --abbrev=0`; brew branch),
+  `latest_version` (`git -C … ls-remote --tags --refs <url> 'v*.*.*'` +
+  `sort -V`-equivalent version-order max; brew branch), `render_help`
+  (docparser-validates the `##?` block, then the `docs::parse_docopt`
+  transformation: `\$`/`` \` `` un-escape, `$0` → SCRIPT_NAME, backtick-span
+  green only on TTY), `run`/`emit`/`Outcome`, `Operator`/`ProcessOperator`
+  (test seam) and `Env`.
+- Oracle receipts: `-v` → `.Sloth v4.3.1\n` (byte-identical to `bin/dot -v`),
+  `--prefix` → $PWD (identical), `-l` offline → `.Sloth v\n` (identical),
+  `-h` plain text 1012 bytes identical to `docs::parse_docopt bin/dot` with
+  ANSI stripped (AC1/AC3); delegation argv (stub install): `self-update` →
+  `core update`, `update` → `core update`, `async-update` → `core update
+  --async`, `shellenv` → `core loader shellenv` (AC10); `self-update extra`
+  falls through to dispatch exit 1.
+- Docs: `rust/README.md` now documents the dot-cli CLI contract (table of
+  built-ins, exit codes, the `only` gate, resolution + error shape, library
+  use, D2 delegation boundaries) and names both crate binaries.
+- Obligations: O1 (AC1/AC3 parity) → verified (E11).
+- Diff guard: BREACH recorded as exception (G5): 1156 > 400 lines, 6 ≤ 8
+  files — tests-first doubles the count by design; no shrink performed.
+- Commits: be5b2da (code + README), then unit-doc evidence.
+- Handoff: leg 3 — P3.

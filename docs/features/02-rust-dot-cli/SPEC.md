@@ -291,7 +291,7 @@ Frozen at design: the section's SHA-256 is recorded in frontmatter as
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | parity battery green | E lines | planned |
+| O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | `cargo test --test builtins_tests` exits 0 | E lines | verified |
 | O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | dispatch battery green | E lines | planned |
 | O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | planned |
 | O4 | AC6/D3 | CI cargo job green on PR | P1 | CI job | lane/leg | CI run receipt | E line | planned |
@@ -431,12 +431,55 @@ progress · `F<n>` folded finding.
   exported for unit 03), CI cargo job (D3/O4), decisions ledger Q1/Q2 rows
   repaired to the canary needs-input grammar, `.gitignore` + derived-index
   ignore → 1ec77c6 — next: relay leg 2 (P2).
+- **E9** — 2026-12-24, P2 tests-first RED (`tests/builtins_tests.rs` written
+  before `src/builtins.rs` existed): `cd rust && cargo test --test
+  builtins_tests` · exit 101 · `error[E0432]: unresolved import
+  dot_cli::builtins` — red proof before implementation.
+- **E10** — 2026-12-24, P2 workspace green (commit be5b2da): `cargo test` ·
+  exit 0 · 84 passed (docparser 50 + dot-cli 34 = 9 resolve_tests + 25
+  builtins_tests) · `cargo fmt --check` exit 0 · `cargo clippy --all-targets
+  -- -D warnings` exit 0 · `cargo build --locked --release` exit 0 →
+  `rust/target/release/dot-cli` (417576 bytes).
+- **E11** — 2026-12-24, built-in parity receipts against the Bash oracle
+  (SLOTH_PATH=$PWD, DOTFILES_PATH=/tmp/nonexistent-dotfiles):
+  `bin/dot -v` ≡ `dot-cli -v` (`.Sloth v4.3.1\n`) · `bin/dot --prefix` ≡
+  `dot-cli --prefix` ($PWD) · `bin/dot -l` ≡ `dot-cli -l` (`.Sloth v\n`,
+  offline) — byte-identical via `diff`. Help parity: `docs::parse_docopt
+  bin/dot` plain text = 1012 bytes = `dot-cli -h` output with ANSI stripped
+  (`diff` empty) — AC1/AC3 verified. TTY highlight: `render_help(..., true)`
+  produces `\u{1b}[0;32m` spans + `\u{1b}[0m\n` tail (the Bash awk shape).
+  Delegation argv receipt (stub install `bin/dot`): `self-update` →
+  `core update` · `update` → `core update` · `async-update` →
+  `core update --async` · `shellenv` → `core loader shellenv` · with a
+  second token `self-update extra` falls through to dispatch (exit 1) —
+  AC10 verified by argv equality.
+- **E12** — 2026-12-24, `rust/README.md` carries the dot-cli CLI contract
+  (built-in table with exit codes, the `only` gate, install-root resolution
+  and error shape, library use of `classify`/`render_help`/`Env`/`Operator`,
+  D2 delegation boundaries).
+- **G4** — 2026-12-24, repo verification gate at commit be5b2da:
+  `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint`
+  · exit 0 · `./scripts/core/static_analysis` · exit 0 (pre-existing
+  doc-index grep noise only).
+- **G5** — 2026-12-24, `diff-guard --base 7c7534d` at P2 (new files tracked
+  via `git add -N`): `Lines: 1156 > 400 · Files: 6 (limit 8)` — BREACH on
+  lines recorded as exception: P2's validator content is the built-in
+  battery + its implementation (452-line `builtins.rs`, 538-line
+  `tests/builtins_tests.rs`, README contract); tests-first doubles the
+  count by design (the INV/tests-first workflow forbids shrinking tests).
+  Files within limit. Case recorded for the coherence review; no shrink
+  performed.
+- **P3** — 2026-12-24 11:20 — P2 (relay leg 2): `builtins.rs`
+  (`classify`, `current_version`, `latest_version`, `render_help`, `run` +
+  `Operator`/`ProcessOperator`/`Env`/`Outcome`), `main.rs` wired to it,
+  25-test battery, rust/README.md dot-cli contract → be5b2da — next: relay
+  leg 3 (P3).
 
 ## Next
 
-Relay leg 1 closed (P1 done, commit 1ec77c6). The baton
+Relay leg 2 closed (P2 done, commit be5b2da). The baton
 `.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
-position; next leg 2 — P2.
+position; next leg 3 — P3.
 
 ## References
 
