@@ -4,9 +4,12 @@
 //! P1 lands scripts-directory resolution with the `DOT_SCRIPTS_DIR`
 //! first-searched binding (D3) and the `DOT_UP_EXTENSIONS` parser (D4).
 //! P2 lands the `dot`/`up` side-pass (`passthrough`) and the `sloth` script
-//! runner (`runner`). P3/P4 land the native passthroughs and self-update.
+//! runner (`runner`). P3 adds the native passthroughs (`launcher` for `open`,
+//! `clipboard` for `pbcopy`/`pbpaste`); P4 lands self-update.
 
+pub mod clipboard;
 pub mod env_config;
+pub mod launcher;
 pub mod passthrough;
 pub mod runner;
 

@@ -1,5 +1,64 @@
 # Log — 13-sloth-single-binary relay
 
+## Leg 3 — P3 complete (2026-12-24)
+
+Slice chosen: the baton's armed P3 — native `sloth open`/`pbcopy`/`pbpaste`
+(AC5, INV-011) and the three `bin/{open,pbcopy,pbpaste}` binary-first shims
+with their pre-P3 bodies preserved as the fallback (D5).
+
+- `clipboard.rs` — selection rules: `xclip -selection clipboard` (+ `-o`
+  for paste) when `xclip` is on `PATH`, else the platform `pbcopy`/`pbpaste`,
+  else `Unsupported feature` on stdout with exit 0 (the Bash `echo` branch's
+  exact behavior, parity kept). PATH lookup is `command -v` order.
+- `launcher.rs` — selection rules: an executable `open` earlier on `PATH`
+  (minus the entrypoint itself), else the OS branch — linux: WSL `cmd.exe /C
+  start` (`Microsoft` in `/proc/version`), `xdg-open`, `gnome-open`, else the
+  red `Not possible to use \`open\` command in this system` + exit 4; cygwin:
+  `cygstart` else the same red text + exit 4; anything else the unknown-OS
+  red text + exit 1. `Os::parse` is the Bash `case` glob (`linux*`,
+  `*cygwin*`), `is_wsl` the Microsoft token.
+- `main.rs` — clap surface adds `pbcopy|pbpaste|open` (each accepts argv,
+  `--help` is clap's); `run_clipboard` spawns the planned tool and forwards
+  its exit code; `run_open` plans through the shim re-entry: when
+  `$SLOTH_PATH/bin/open` exists the binary injects `SLOTH_BIN_MODE=open` and
+  re-enters the shim so its own `type -a open` minus `FULL_SCRIPT_PATH`
+  decides (self-exclusion exact); without a root the binary decides with its
+  own `$SLOTH_PATH/bin/open` excluded (`bin/open` on PATH stays a candidate).
+- `bin/{open,pbcopy,pbpaste}` — binary-first preamble (workspace release
+  target → `sloth-cli` on PATH → original body); the original body kept
+  verbatim as the fallback (canonical line comparison against
+  `git show main:bin/<name>` in the battery); `DOT_OPEN_LEGACY` /
+  `DOT_PBCOPY_LEGACY` / `DOT_PBPASTE_LEGACY=true` escape hatches;
+  `SLOTH_BIN_MODE` is the "already inside the binary" marker so the two never
+  hop into each other. `bin/dot`, `bin/up` untouched.
+
+Evidence (SPEC Log E20–E23, G2; O4/O5 verified):
+- tests-first RED proven: `passthrough_open_clipboard_tests.rs` written
+  before `clipboard.rs`/`launcher.rs` → `error[E0432]: unresolved import
+  sloth_cli::clipboard` / `sloth_cli::launcher`.
+- passthrough_open_clipboard 26/26; workspace `cargo test --locked` 198
+  pass / 0 fail (172 at P2 + 26 new); fmt + clippy `-D warnings` clean;
+  `cargo build --locked --release` ok; repo gate + shellcheck on the three
+  shims green.
+- AC5 receipts: `sloth pbcopy`/`pbpaste` byte-equal to the `bin/{pbcopy,pbpaste}`
+  oracle with xclip present (argv `-selection clipboard [-o]` recorded) and
+  absent (`Unsupported feature`); `sloth open` byte-equal on the linux
+  failure branch (exit 4, red text), the unknown-OS branch (exit 1), and the
+  xdg-open branch with args forwarded; a sandbox `open` on PATH answers.
+- diff-guard P3 (base db7549a): 1310 lines / 8 files — BREACH recorded as
+  exception in SPEC G2 (tests-first 837-line battery; one AC5 contract; no
+  shrink).
+- Commit 5b77810 (branch feat/13-sloth-single-binary).
+
+Decisions worth remembering: the binary's `open` re-enters the shim with
+`SLOTH_BIN_MODE=open` so `FULL_SCRIPT_PATH` self-exclusion is exact (an
+in-process plan cannot reproduce `type -a open` minus the running file with
+the repo on PATH — it would exec itself); the clipboard ops plan from the
+inherited `PATH` exactly as the Bash scripts' `command -v` / `command -vp`
+did; `Unsupported feature` keeps exit 0 (Bash `echo` parity, not a failure).
+
+Next: leg 4 — P4 (self-update + docs + fmt/clippy climate battery).
+
 ## Leg 2 — P2 complete (2026-12-24)
 
 Slice chosen: the baton's armed P2 — `sloth dot`/`sloth up` side-pass (AC2,

@@ -3,13 +3,16 @@
 //!
 //! P1 landed the library core (env-config resolution, the D3/D4 bindings).
 //! P2 lands the `dot`/`up` side-pass and the `sloth` runner subcommand;
-//! P3/P4 add the native passthroughs and self-update.
+//! P3 adds the native passthroughs (`open`, `pbcopy`, `pbpaste`); P4 adds
+//! self-update.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use clap::{Arg, ArgAction, Command as ClapCommand};
+use sloth_cli::clipboard::{self, ClipboardOp, ClipboardOutcome};
 use sloth_cli::env_config::{resolve_scripts_dir, up_extensions};
+use sloth_cli::launcher::{self, OpenOutcome};
 use sloth_cli::passthrough::{delegation_env, dot_argv, unmatched_warning, up_argv, up_filter};
 use sloth_cli::runner::{self, DelegateEnv, RunnerOutcome};
 
@@ -27,6 +30,9 @@ fn main() -> ExitCode {
         "dot" => run_dot(&argv[1..]),
         "up" => run_up(&argv[1..]),
         "sloth" => run_runner(&argv[1..]),
+        "pbcopy" => run_clipboard(ClipboardOp::Copy, &argv[1..]),
+        "pbpaste" => run_clipboard(ClipboardOp::Paste, &argv[1..]),
+        "open" => run_open(&argv[1..]),
         "-h" | "--help" | "-V" | "--version" => {
             let matches = clap_command()
                 .get_matches_from(std::iter::once("sloth".to_string()).chain(argv.iter().cloned()));
@@ -43,7 +49,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// The declared CLI surface (P2: `dot`, `up`, `sloth`; P3/P4 extend it).
+/// The declared CLI surface (P3 adds the three native passthroughs).
 fn clap_command() -> ClapCommand {
     ClapCommand::new("sloth")
         .version(env!("CARGO_PKG_VERSION"))
@@ -67,6 +73,21 @@ fn clap_command() -> ClapCommand {
                 .about("Run a .Sloth script through the script runner")
                 .arg(Arg::new("args").num_args(0..).action(ArgAction::Append))
                 .allow_external_subcommands(true),
+        )
+        .subcommand(
+            ClapCommand::new("pbcopy")
+                .about("Copy stdin to the system clipboard")
+                .arg(Arg::new("args").num_args(0..).action(ArgAction::Append)),
+        )
+        .subcommand(
+            ClapCommand::new("pbpaste")
+                .about("Paste the system clipboard to stdout")
+                .arg(Arg::new("args").num_args(0..).action(ArgAction::Append)),
+        )
+        .subcommand(
+            ClapCommand::new("open")
+                .about("Open a file or URL through the system opener")
+                .arg(Arg::new("args").num_args(0..).action(ArgAction::Append)),
         )
 }
 
@@ -256,6 +277,115 @@ fn run_runner(argv: &[String]) -> ExitCode {
             env: delegate,
         } => spawn_with_runner_env(program, &args, &delegate),
     }
+}
+
+/// `sloth pbcopy` / `sloth pbpaste` — the native clipboard passthrough
+/// (AC5, INV-011).
+///
+/// The Bash scripts invoked `xclip`/the platform tool through `PATH`, so the
+/// lookup uses the inherited `PATH`; a missing tool reports the Bash wording
+/// on stdout and exits 0.
+fn run_clipboard(op: ClipboardOp, argv: &[String]) -> ExitCode {
+    if wants_clap_help(argv) {
+        return clap_help(match op {
+            ClipboardOp::Copy => "pbcopy",
+            ClipboardOp::Paste => "pbpaste",
+        });
+    }
+    let path_var = std::env::var_os("PATH").map(PathBuf::from);
+    match clipboard::plan(op, path_var.as_deref(), Path::new(".")) {
+        ClipboardOutcome::Run { program, args } => spawn(program, &args, &Default::default()),
+        ClipboardOutcome::Unsupported { message } => {
+            println!("{message}");
+            ExitCode::SUCCESS
+        }
+    }
+}
+
+/// A subcommand's `--help`/`--version` request: clap owns the response, so the
+/// passthrough must not run the real thing (and must not bounce through the
+/// shim either).
+fn wants_clap_help(argv: &[String]) -> bool {
+    argv.iter()
+        .any(|arg| matches!(arg.as_str(), "-h" | "--help" | "-V" | "--version"))
+}
+
+/// Print clap's own help for `sub` and exit 0.
+fn clap_help(sub: &str) -> ExitCode {
+    let mut command = clap_command();
+    match command.find_subcommand_mut(sub) {
+        Some(child) => {
+            let _ = child.print_help();
+            println!();
+        }
+        None => {
+            let _ = command.print_help();
+        }
+    }
+    ExitCode::SUCCESS
+}
+
+/// The env marker the `bin/open` shim exports after it injects the `open`
+/// subcommand: set means "already inside the binary", so the binary plans the
+/// open directly instead of bouncing back through the shim.
+pub const OPEN_BIN_MODE: &str = "open";
+
+/// `sloth open <args…>` — the native launcher passthrough (AC5, INV-011).
+///
+/// The binary plans the decision itself. When `$SLOTH_PATH/bin/open` is the
+/// P3 shim, the plan re-enters it with `SLOTH_BIN_MODE=open` so the shim's
+/// own self-exclusion answers (its `type -a open` minus itself keeps user
+/// `open` binaries and the linux/cygwin chain identical to the Bash body); the
+/// shim sees already-inside, skips its binary-first preamble and serves the
+/// body with that exact `FULL_SCRIPT_PATH`. Without a root (or without the
+/// shim) the binary's own launcher decides directly.
+fn run_closed_open(argv: &[String]) -> ExitCode {
+    let root = install_root(&process_env());
+    let shim = root.as_ref().map(|root| root.join("bin/open"));
+    if let Some(shim) = shim.as_ref().filter(|shim| shim.is_file()) {
+        let mut command = Command::new(shim);
+        command.args(argv).env("SLOTH_BIN_MODE", OPEN_BIN_MODE);
+        return finish(command, shim);
+    }
+
+    let self_root = root.unwrap_or_else(|| PathBuf::from("."));
+    let path_var = std::env::var_os("PATH").map(PathBuf::from);
+    let os = std::env::var("SLOTH_OS").unwrap_or_else(|_| {
+        let name = Command::new("uname").arg("-s").output();
+        name.ok()
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_default()
+    });
+    let wsl = std::fs::read_to_string("/proc/version")
+        .map(|content| launcher::is_wsl(&content))
+        .unwrap_or(false);
+
+    let bin_open = self_root.join("bin/open");
+    match launcher::plan(&os, path_var.as_deref(), &bin_open, wsl) {
+        OpenOutcome::Run { program, args } => {
+            let mut all = args;
+            all.extend(argv.iter().cloned());
+            spawn(program, &all, &Default::default())
+        }
+        OpenOutcome::Fail { message, code } => {
+            println!(
+                "{RED}{message}{RESET}",
+                RED = launcher::RED,
+                RESET = launcher::RESET
+            );
+            ExitCode::from(code)
+        }
+    }
+}
+
+/// `sloth open <args…>`: clap owns `--help`/`--version`; everything else is
+/// `run_closed_open`.
+fn run_open(argv: &[String]) -> ExitCode {
+    if wants_clap_help(argv) {
+        return clap_help("open");
+    }
+    run_closed_open(argv)
 }
 
 /// Spawn a delegated child with the three path variables the Bash preamble

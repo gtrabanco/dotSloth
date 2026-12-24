@@ -300,8 +300,8 @@ POSIX-compatible; no Bash→Rust call back except the shims' exec.
 | O1 | AC2 | env-config binding (D3, DOTLY compat) | P1 | crate scaffold | lane/leg | `cargo test --test env_config_tests` exits 0 | E lines | planned |
 | O2 | AC13 | CI surface carries sloth-cli | P1 | CI extension | lane/leg | cargo job includes sloth-cli (workflow text + run receipt) | E line | planned |
 | O3 | AC3/AC4/AC6 | side-pass parity (dot/up/runner surfaces) | P2 | side-pass | lane/leg | passthrough + runner + shim batteries exit 0 | E lines | verified |
-| O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | planned |
-| O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | planned |
+| O4 | AC5 | native passthroughs parity | P3 | passthroughs | lane/leg | passthrough battery exit 0 | E lines | verified |
+| O5 | AC6 (D4 filter) | up-extensions filter contract for row 03 | P3 | up filter | lane/leg | filter battery exit 0 | E lines | verified |
 | O6 | AC7, AC14 | self-update replace + platform coverage | P4 | self-update | lane/leg | rename battery + macOS spot receipt or recorded gap | E lines | planned |
 | O7 | AC8 | bundle + extraction + manifest | P1/P4 | sloth-lib | lane/leg | extract battery + manifest receipt | E lines | planned |
 | O8 | AC10–AC12 | workspace health + docs + repo gate | P4 | docs+gate | lane/leg | full battery + gate exits 0 | E lines | planned |
@@ -492,12 +492,21 @@ progress · `F<n>` folded finding.
 - **G1** — 2026-12-24 21:30, `diff-guard --base cfefdfb` at P2 (new files tracked via `git add -N`): `Lines: 1765 > 400 · Files: 11 > 8` — BREACH on both lines and files recorded as exception: P2's validator content is the three tests-first batteries (passthrough 437, runner 409, shim 261 = 1107 lines of tests) plus the implementation they drove (`passthrough.rs` 114, `runner.rs` 197, `main.rs` +290, `bin/sloth` shim +18) and the doc/log receipts; tests-first doubles the count by design (the workflow forbids shrinking tests, and the phase cannot honestly be split — the shim battery, the runner and the side-pass are one P2 contract). Case recorded for the coherence review; no shrink performed.
 - **P2** — P2 complete: `sloth dot` side-pass (AC2 D3 override first-searched via `dot_cli::dispatch`, AC3 parity to the `bin/dot` oracle), `sloth up` through the sloth interpreter (D6) with the `DOT_UP_EXTENSIONS` binary-side filter (D4) + `--split` pass-through (AC6), `sloth sloth` runner paths (AC4/D7), `bin/sloth` unit-02-pattern shim (binary-first → legacy fallback, `DOT_SLOTH_LEGACY` escape hatch). sloth-cli now depends on `docparser` (runner help), `dot-cli` (resolution/dispatch reuse), `sloth-lib` (extract). Validators: passthrough 19/19, runner 12/12, shim 8/8, workspace 172 pass, fmt+clippy clean, repo gate + shellcheck green. Next: P3.
 
+- **E20** — 2026-12-24 22:10, P3 tests-first RED (`tests/passthrough_open_clipboard_tests.rs` written before `clipboard.rs`/`launcher.rs` existed): `cargo test --locked -p sloth-cli --test passthrough_open_clipboard_tests` · exit 101 · `error[E0432]: unresolved import sloth_cli::clipboard` / `sloth_cli::launcher` — red proof before implementation
+- **E21** — 2026-12-24 22:40, `cargo test --locked -p sloth-cli --test passthrough_open_clipboard_tests` · exit 0 · 26/26 green: INV-011 selection rules (clipboard: xclip → platform pbcopy/pbpaste → Unsupported feature; launcher: PATH `open` minus self → WSL cmd.exe / xdg-open / gnome-open / cygstart → exit 4 linux, exit 1 unknown), plus CLI ↔ `bin/{open,pbcopy,pbpaste}` oracle parity receipts (present/absent xclip, linux failure branch, unknown-OS branch, xdg-open with args) and binary-first shim receipts
+- **E22** — 2026-12-24 22:45, `cargo test --locked` · exit 0 · 198 passed / 0 failed (was 172; +26 P3 tests) · `cargo fmt --check` exit 0 · `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build --locked --release` exit 0
+- **E23** — 2026-12-24 22:45, `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint && ./scripts/core/static_analysis` · exit 0 · repo gate green with the three passthrough shims in the scanned tree; `shellcheck -S warning bin/open bin/pbcopy bin/pbpaste` exit 0; `git diff --exit-code -- bin/dot bin/up` clean (only the three passthrough entrypoints edited)
+- **G2** — 2026-12-24 22:50, `diff-guard --base db7549a` at P3 (new files tracked via `git add -N`): `Lines: 1310 > 400 · Files: 8 > 8` — BREACH recorded as exception: the P3 validator content is the tests-first battery (837 lines) plus the two purpose-named modules (`launcher.rs` 181, `clipboard.rs` 108) and the three shim preambles (48) with the main.rs wiring (134); tests-first doubles the count and the phase is one AC5 contract; no shrink performed (same treatment as P2's G1)
+- **P3** — P3 complete: native `sloth open`/`pbcopy`/`pbpaste` (`launcher.rs` + `clipboard.rs`, INV-011 selection rules, pure std), the three `bin/{open,pbcopy,pbpaste}` binary-first shims with the pre-P3 bodies preserved as fallback (D5), `open`'s self-exclusion honored through the shim re-entry (`SLOTH_BIN_MODE=open`). Validators: passthrough battery 26/26, workspace 198 pass, fmt+clippy clean, repo gate + shellcheck green. Next: P4.
+
 ## Next
 
-Relay leg 3 — phase P3 (native passthroughs `sloth open`/`pbcopy`/`pbpaste`
-per INV-011; `bin/{open,pbcopy,pbpaste}` binary-first fallbacks with their
-bodies byte-preserved). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
-(State: Active, leg 3 armed). Legs 3–5 = P3–P5, leg 6 = coherence review.
+Relay leg 4 — phase P4 (self-update via `self_update` crate + asset template
+A1 + rename-into-place battery; docs: `rust/README.md` sloth-cli/sloth-lib
+contracts, root `README.md` `sloth` usage + env vars + fallback contract;
+fmt/clippy climate battery). Packet:
+`.agentic-workflow/relays/13-sloth-single-binary` (State: Active, leg 4).
+Legs 4–5 = P4–P5, leg 6 = coherence review.
 
 ## References
 
