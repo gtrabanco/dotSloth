@@ -293,9 +293,9 @@ Frozen at design: the section's SHA-256 is recorded in frontmatter as
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC1/AC3 | builtins + help byte parity Bash↔Rust | P2 | builtins+usage | lane/leg | `cargo test --test builtins_tests` exits 0 | E lines | verified |
 | O2 | AC2 | dispatch parity incl. exec-vs-source split | P3 | dispatch core | lane/leg | `cargo test --test dispatch_tests` exits 0 | E lines | verified |
-| O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | planned |
+| O3 | AC5/A3 | shim fallback = legacy behavior | P4 | shim | lane/leg | fallback battery green | E lines | verified |
 | O4 | AC6/D3 | CI cargo job green on PR | P1 | CI job | lane/leg | CI run receipt | E line | planned |
-| O5 | AC7 | fmt+clippy+test+release build clean | P4 | hardening | lane/leg | 4 commands exit 0 | E lines | planned |
+| O5 | AC7 | fmt+clippy+test+release build clean | P4 | hardening | lane/leg | 4 commands exit 0 | E lines | verified |
 | O6 | AC8 | repo gate unaffected | P5 | PR task | lane/leg | gate exit 0 | G line | planned |
 
 ## Risk tier
@@ -515,12 +515,63 @@ progress · `F<n>` folded finding.
   `list_scripts_path`/`list_context_scripts`, `fzf_available`/`run_picker`,
   `run`/`execute`/`source`), `main.rs` wired to the dispatch outcomes, 24-test
   battery → 7f08d3e — next: relay leg 4 (P4).
+- **E16** — 2026-12-24, P4 tests-first RED (`tests/shim_tests.rs` written
+  before `src/completions.rs` and the `bin/dot` shim existed, 10-test
+  battery): `cd rust && cargo test --test shim_tests` · exit 1 ·
+  `dot completions --shell bash` answered by `builtins::classify` → dispatch
+  (`doesn't exist` exit 1, not 0) and the A3 lookup tests answered by the
+  legacy body (no `sentinel:` prefix) — red proof before implementation. The
+  two lookup tests (`shim_prefers_workspace_target_binary`,
+  `shim_falls_back_to_path_lookup`) were re-run against the pre-P4 `bin/dot`
+  after the shim landed and stayed red until the shim existed.
+- **E17** — 2026-12-24, P4 workspace green (commit f19d9bf): `cargo test` ·
+  exit 0 · 119 passed (docparser 50 + dot-cli 69 = 9 resolve_tests + 25
+  builtins_tests + 24 dispatch_tests + 11 shim_tests) · `cargo fmt --check`
+  exit 0 · `cargo clippy --all-targets -- -D warnings` exit 0 · `cargo build
+  --locked --release` exit 0 → `rust/target/release/dot-cli`.
+- **E18** — 2026-12-24, P4 AC5/AC9 receipts. AC9: `dot-cli completions
+  --shell bash|zsh|fish|powershell|elvish` exit 0, stdout bytes 8102 / 5374 /
+  3115 / 4364 / 2261; `dot-cli completions --shell bash | bash -n` exits 0
+  (parseable script); missing `--shell` → clap usage exit 2. AC5 by
+  construction: the legacy fallback body is the pre-P4 `bin/dot` file itself
+  (`git show 47e8422:bin/dot` byte-identical body, only the 17-line lookup
+  prepended), and the fallback battery compares `--prefix`, `-v`, `-h`,
+  `ghost ghost`, `core legacy.sh` between the pre-P4 script and the new
+  `bin/dot` with `DOT_DOT_CLI_LEGACY=true` and with the binary absent — all
+  byte-identical. A3 lookup: `$SLOTH_PATH/rust/target/release/dot-cli` wins
+  over PATH (`sentinel:` argv receipt), PATH `dot-cli` is used when the
+  workspace target is absent, `DOT_DOT_CLI_LEGACY=true` forces the legacy
+  body. Note: the legacy `-h` path keeps today's `docopts`-missing error
+  (docopts is not installed here), while the binary renders the `##?` block
+  through docparser for AC1/AC3 — the intended D1 improvement, not a parity
+  break.
+- **G8** — 2026-12-24, repo verification gate at commit f19d9bf:
+  `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint`
+  · exit 0 · `./scripts/core/static_analysis` · exit 0 (`bin/dot` shim
+  prepended, shfmt + shellcheck clean on it).
+- **G9** — 2026-12-24, `diff-guard --base 47e8422` at P4 (new files tracked
+  via `git add`): `DIFF-GUARD BREACH — 47e8422..HEAD · Lines: 586 > 400 ·
+  Files: 9 > 8` — exception recorded: P4's validator content is the shim +
+  completions emitter + the 11-test shim/completions battery
+  (`shim_tests.rs` 321 lines, `completions.rs` 181 lines, `bin/dot` 17,
+  README 29, Cargo wiring 12); tests-first doubles the count by design (the
+  INV/tests-first workflow forbids shrinking tests). Files over by one (the
+  clap_complete workspace pin adds `Cargo.toml` + `Cargo.lock`). Case
+  recorded for the coherence review; no shrink performed.
+- **P5** — 2026-12-24 06:40 — P4 (relay leg 4): `bin/dot` three-level A3
+  exec shim (workspace target → PATH `dot-cli` → legacy body, escape hatch
+  `DOT_DOT_CLI_LEGACY=true`), `completions.rs` (`clap_complete` over a clap
+  `Command` definition, `Preset` bash|zsh|fish|powershell|elvish,
+  `parse_completions` misuse → exit 2), `main.rs` wired before the built-in
+  classification, `rust/README.md` completions + shim contract, 11-test
+  battery → f19d9bf — next: relay leg 5 (P5, PR + CI + roadmap row).
 
 ## Next
 
-Relay leg 3 closed (P3 done, commit 7f08d3e). The baton
+Relay leg 4 closed (P4 done, commit f19d9bf). The baton
 `.agentic-workflow/relays/02-rust-dot-cli/status.md` holds the current
-position; next leg 4 — P4.
+position; next leg 5 — P5 (PR `Closes #237`, CI green, roadmap row 02 →
+done), then the coherence review (attempt 1 of 3).
 
 ## References
 
