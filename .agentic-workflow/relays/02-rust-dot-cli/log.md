@@ -257,3 +257,45 @@
 - Commits: 18e71df (ledger F1 + R1 + `## Next`), pushed (PR head 18e71df).
 - Handoff: leg 7 — correction leg recycling F1; then leg 8 — coherence
   review attempt 2 of 3.
+
+## Leg 7 — F1 correction fold (2026-12-24)
+
+- Sliced: the leg-6 verdict's single fix-now row — fold F1 (docs-coherence ·
+  WARNING · blocking · source · fold). Transport: pi-web.
+- Root cause confirmed beyond R1: the frozen digest at 91670ac was computed
+  with the obligations table already inside the hashed window (f5d8eef0 over
+  3729 bytes, all rows `planned`); legs 1–4 flipped O1/O2/O3/O5
+  `planned → verified` in place (fb45ad2, 47e8422, d317a16), drifting it to
+  d76d0186. The table itself was a post-freeze insertion.
+- Fix (ab30e62, 12+/12− confined to the SPEC): `### Obligations` rehomed to
+  the template's canonical slot under `## Tasks` (after `### Dev scenarios`,
+  the UnitDoc.ts template home — it was never an AC-window member), ac-hash
+  re-derived from `sectionText("Acceptance criteria")` →
+  `906caff034c35dccd9370ed168e6947dec30ecc64f21c26654df239cdafa6a18`
+  (2820 bytes) and re-pinned; AC bullet block byte-identical to the freeze
+  (2854 bytes). O4/O6 completed `planned → verified` from leg-5's E22 (CI
+  run 51525785700) and G11 — `relay obligations` had gone FAIL at head (2
+  open rows) on the same bookkeeping lag; the fold rule "the fold ends when
+  nothing still asserts what is no longer true" covers them.
+- F1 closed through the machine writer (`ceremony findings update --id F1
+  --folded true`): row left `## Findings` (table now empty), `## Log` F-line
+  appended, fold citation backfilled with ab30e62 in the docs commit
+  707484d (repo precedent 3d12953).
+- Checks (all RUN, pasted): ac-hash re-derives = pinned ✓ · relay
+  obligations PASS 6/6 ✓ · unit-doc validate ok:true ✓ · gate lint +
+  static_analysis exit 0 at ab30e62 and 707484d ✓ · phase-lint and
+  scaffold-contract baseline-equal pre/post ✓ · verify 15→13 (both
+  obligations-open cleared; 13 baseline violations pre-existing, equal at
+  head; recorded in the baton for the owner) ✓ · path-guard
+  `fail — malformed-declaration` degraded (quoted in the receipt; fold
+  proceeds) · diff-guard n/a (docs-only, 12+12−).
+- Receipt: `runner repair-receipt emit --pr 344 --unit 02-rust-dot-cli
+  --reviewed 2ef32a9` → posted at PR head 707484d; verify → current:true,
+  class ceremony, route RE-REVIEW-REQUIRED (the encoded re-review route leg
+  8 satisfies; no merge currency claimed).
+- Commits: ab30e62 (fold), 707484d (F-line citation + Next advance), packet
+  commit (this entry). Pushed after each commit.
+- Handoff: leg 8 — coherence review attempt 2 of 3, fresh full pass at head
+  707484d per R1's note (the correction changed bytes; the next review is a
+  fresh pass at the new head). After APPROVED: close-out ladder (pass
+  receipt at PR head, `relay check`, baton Complete). Budget: 1 of 3 used.
