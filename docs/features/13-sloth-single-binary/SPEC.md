@@ -475,6 +475,14 @@ progress · `F<n>` folded finding.
   INV-001…INV-026, decisions D1–D7 + residual promises + assumptions) +
   pre-spec + relay packet seeded + roadmap row 13 registered → a7161f9
   (pushed to origin) — next: relay leg 1 (P1)
+- **E7** — 2026-12-24 20:09, `cargo test --locked` · exit 0 · 133 passed (119 prior + 14 new); workspace green (AC1)
+- **E8** — 2026-12-24 20:09, `cargo test -p sloth-cli --test env_config_tests` · exit 0 · 7/7 green: D3 first-searched binding (override, carry-only, fallthrough sloth→dotfiles, missing-override degrade, unset byte-identical) + DOT_UP_EXTENSIONS parser (commas/whitespace, empties dropped,
+- **E9** — 2026-12-24 20:09, `cargo test -p sloth-lib --test bundle_tests` · exit 0 · 7/7 green: both trees embedded (build.rs muted walk; 140 files = repo regular-file count), manifest digests match embedded content, exec-bit ledger (775/664) restored on extract, byte-exact extraction
+- **E10** — 2026-12-24 20:09, `cargo fmt --check && cargo clippy --all-targets -- -D warnings` · exit 0 · clean (sloth-cli + sloth-lib included)
+- **E11** — 2026-12-24 20:09, `SLOTH_PATH=$PWD DOTFILES_PATH=/tmp/nonexistent-dotfiles ./scripts/core/lint && ./scripts/core/static_analysis` · exit 0 · repo gate green on the branch
+- **E12** — 2026-12-24 20:09, `ci.yml cargo job inspection` · exit 0 · job text carries sloth-cli: name 'Rust (dot-cli + sloth-cli workspace)', Release build step covers both bins, test step named 'incl. sloth-cli env-config + sloth-lib bundle' (PR-run receipt at P5)
+- **E13** — 2026-12-24 20:09, `ceremony tier classify --paths (scoped)` · exit 0 · risk-tier-verdict@1 tier standard, reason executable-content (rust/Cargo.toml), signals [] — E4's empty-change resolved
+- **P1** — P1 complete: sloth-cli + sloth-lib scaffolded; env-config red→green (D3/D4); bundle+extract+manifest (D2); CI surface extended. Validators: env_config_tests 7/7, bundle_tests 7/7, workspace cargo test --locked 133 pass, fmt+clippy -D warnings clean, repo gate green (charter env). Scoped tier: standard, signals []. Next: P2.
 
 ## Next
 

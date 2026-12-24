@@ -1,0 +1,22 @@
+[package]
+name = "sloth-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The single self-contained sloth binary — dot/up/sloth/pbcopy/pbpaste/open/self-update subcommands over the existing Rust workspace"
+
+[dependencies]
+clap.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+
+[[bin]]
+name = "sloth-cli"
+path = "src/main.rs"
+
+[lib]
+name = "sloth_cli"
+path = "src/lib.rs"

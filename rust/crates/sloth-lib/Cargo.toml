@@ -1,0 +1,20 @@
+[package]
+name = "sloth-lib"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Compile-time bundle of dotSloth's scripts/ + shell/ trees (include_dir) — extraction and the build manifest the release unit consumes"
+
+[dependencies]
+include_dir = "0.7.4"
+sha2 = "0.10.9"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[build-dependencies]
+# Bundle building is a std-only directory walk; no third-party build deps.
+
+[lib]
+name = "sloth_lib"
+path = "src/lib.rs"
