@@ -2,6 +2,10 @@
 
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
+Q1 | 2026-12-23 | open-question | Dispatch architecture for the Rust dot port | dot-cli crate shape, bin/dot shim contract | owner ask 8d5d82d3; pre-spec Q1 docs/pre-spec/2026-12-23-rust-dot-cli.md | Option A: Rust front + Bash core | Option B: full Rust port with bin/dot exec shim | Option C: thin clap wrapper | design
+D1 | 2026-12-23 | decision | Q1 | human-owner | ask 8d5d82d3-8aef-4af7-ad81-2f2e24a2f04f answered B-full-port | Option B: full Rust port of bin/dot dispatch into dot-cli | Option A: Rust front + Bash core | Option C: thin clap wrapper | cross-unit
+Q2 | 2026-12-23 | open-question | CI cargo runner for the rust workspace (absent today) | AC6/D3 verification on the PR | INV-020 read 2026-12-23: unit-01 non-goal defers CI wiring to first consumer unit | Option a: owner provides CI infra | Option b: promote missing feature as dependency | Option c: build cargo job inside this unit | Option d: change scope AC | design
+D2 | 2026-12-23 | decision | Q2 | human-owner | owner answer within the batched design ask, 2026-12-23 session | Option c: build the CI cargo job inside this unit as a prerequisite task (P1) | Option a: owner provides CI infra | Option b: promote as dependency | Option d: change scope AC | cross-unit
 
 ## Open-question count
 
@@ -102,7 +106,9 @@ dot-cli-bin-shim | unit:04-infra | 2026-12-23 | unit-lane
 ci-cargo-job | unit:03-rust-up-cli | 2026-12-23 | unit-lane
 ```
 
-(residual-promise note: `dot-cli-bin-shim`'s consumer is the installer/distribution
+## Residual promise note
+
+`dot-cli-bin-shim`'s consumer is the installer/distribution
 story recorded as Future #1 in unit 01's SPEC; `unit:04-infra` is the nearest
 resolvable slot — corrected whenever the owner registers that unit. All three
 surfaces have named planned consumers today; none orphan.)
