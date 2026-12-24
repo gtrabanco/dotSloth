@@ -3,9 +3,9 @@
 State: Active
 Legs: 5 → 6
 Phase: done
-Location: branch `feat/13-sloth-single-binary` @ 4e259e5 (P5 + CI fixes) — PR
-#348 open, head 4e259e5 (pushed to origin; worktree
-`../dotSloth-feat/13-sloth-single-binary`)
+Location: branch `feat/13-sloth-single-binary` @ a15641f (P5 delivery head
+4e259e5 + packet commit) — PR #348 open, delivery head 4e259e5 (pushed to
+origin; worktree `../dotSloth-feat/13-sloth-single-binary`)
 Progress: P1 + P2 + P3 + P4 + P5 complete; PR #348 open with `Closes #342`;
 roadmap rows 13 → `done · [#348]` in both ROADMAP files.
 - P1: `sloth-cli` + `sloth-lib` scaffolded, env-config (D3/D4) green,
