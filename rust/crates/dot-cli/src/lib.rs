@@ -3,10 +3,12 @@
 //!
 //! P1 landed SLOTH_PATH resolution; P2 lands the built-ins (`-v`, `-l`,
 //! `--prefix`, `shellenv`, update delegation) and `-h` help rendered from the
-//! shipped `##?` block through the docparser library. Dispatch
-//! (`<context> <script>`), the picker and completions arrive in P3/P4.
+//! shipped `##?` block through the docparser library; P3 lands the dispatch
+//! core (`<context> <script>` resolution, exec-vs-source, argv forwarding).
+//! Completions arrive in P4.
 
 pub mod builtins;
+pub mod dispatch;
 pub mod resolve;
 
 pub use resolve::{Resolution, resolve_sloth_path};

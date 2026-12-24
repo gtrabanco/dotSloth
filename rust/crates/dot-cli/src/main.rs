@@ -2,13 +2,16 @@
 //!
 //! P1 landed SLOTH_PATH resolution; P2 lands the built-ins (`-v`, `-l`,
 //! `--prefix`, `shellenv`, update delegation) and the `-h` help rendered from
-//! the shipped `##?` block through the docparser library. Dispatch
-//! (`<context> <script>`), the picker and completions arrive in P3/P4.
+//! the shipped `##?` block through the docparser library; P3 lands the
+//! dispatch core (`<context> <script>` resolution, exec-vs-source, argv
+//! forwarding, script-owned `-h`/`-v`, the picker guard). Completions arrive
+//! in P4.
 
 use std::io::{IsTerminal, Write};
 use std::process::{Command, ExitCode};
 
 use dot_cli::builtins::{self, Env, ProcessOperator};
+use dot_cli::dispatch::{self, DispatchOutcome, ProcessOperator as DispatchOperator};
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -16,47 +19,77 @@ fn main() -> ExitCode {
     let tty = std::io::stdout().is_terminal();
     let operator = ProcessOperator;
 
-    match builtins::run(&argv, &env, &operator, tty) {
-        Some(outcome) => {
-            if let Some((program, args)) = outcome.exec {
-                // Delegated built-ins exec the install's own `bin/dot` with
-                // the same argv the Bash chain used (D2), keeping the child's
-                // exit code.
-                let status = Command::new(&program)
-                    .args(&args)
-                    .stdin(std::process::Stdio::inherit())
-                    .stdout(std::process::Stdio::inherit())
-                    .stderr(std::process::Stdio::inherit())
-                    .status();
-                return match status {
-                    Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8),
-                    Err(err) => {
-                        eprintln!("dot-cli: cannot exec {}: {err}", program.display());
-                        ExitCode::from(1)
-                    }
-                };
-            }
-
-            let mut stdout = std::io::stdout().lock();
-            let mut stderr = std::io::stderr().lock();
-            match builtins::emit(&outcome, &mut stdout, &mut stderr) {
-                Ok(code) => {
-                    let _ = stdout.flush();
-                    let _ = stderr.flush();
-                    ExitCode::from(code)
+    if let Some(outcome) = builtins::run(&argv, &env, &operator, tty) {
+        if let Some((program, args)) = outcome.exec {
+            // Delegated built-ins exec the install's own `bin/dot` with the
+            // same argv the Bash chain used (D2), keeping the child's exit
+            // code.
+            let status = Command::new(&program)
+                .args(&args)
+                .stdin(std::process::Stdio::inherit())
+                .stdout(std::process::Stdio::inherit())
+                .stderr(std::process::Stdio::inherit())
+                .status();
+            return match status {
+                Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8),
+                Err(err) => {
+                    eprintln!("dot-cli: cannot exec {}: {err}", program.display());
+                    ExitCode::from(1)
                 }
-                Err(_) => ExitCode::from(1),
+            };
+        }
+
+        let mut stdout = std::io::stdout().lock();
+        let mut stderr = std::io::stderr().lock();
+        return match builtins::emit(&outcome, &mut stdout, &mut stderr) {
+            Ok(code) => {
+                let _ = stdout.flush();
+                let _ = stderr.flush();
+                ExitCode::from(code)
             }
+            Err(_) => ExitCode::from(1),
+        };
+    }
+
+    // Dispatch / picker: the `<context> <script>` path (bin/dot:142-198).
+    let dispatch_operator = DispatchOperator;
+    let outcome = dispatch::run(
+        &argv,
+        env.dotfiles_path.as_deref(),
+        env.sloth_path.as_deref(),
+        tty,
+        &dispatch_operator,
+    );
+    emit_dispatch(outcome)
+}
+
+/// Turn a dispatch decision into process behaviour and its exit code.
+fn emit_dispatch(outcome: DispatchOutcome) -> ExitCode {
+    match outcome {
+        DispatchOutcome::Exec(plan) => ExitCode::from(dispatch::execute(&plan)),
+        DispatchOutcome::Source(plan) => {
+            let content = std::fs::read_to_string(&plan.full_path).unwrap_or_default();
+            ExitCode::from(dispatch::source(&plan, &content))
         }
-        None => {
-            // P3 replaces this with dispatch/picker; until then the argv that
-            // reaches dispatch is reported the way the Bash missing-script
-            // path does.
-            let message = "The script doesn't exist";
+        DispatchOutcome::Help(plan) => {
+            let mut stdout = std::io::stdout().lock();
+            let _ = stdout.write_all(plan.text.as_bytes());
+            let _ = stdout.flush();
+            ExitCode::SUCCESS
+        }
+        DispatchOutcome::Version(plan) => {
+            let mut stdout = std::io::stdout().lock();
+            let _ = writeln!(stdout, "{}", plan.line);
+            let _ = stdout.flush();
+            ExitCode::SUCCESS
+        }
+        DispatchOutcome::Error { message, exit_code } => {
             let mut stderr = std::io::stderr().lock();
-            let _ = writeln!(stderr, "{}", builtins::error_line(message));
-            ExitCode::from(1)
+            let _ = writeln!(stderr, "{}", dispatch::error_output(&message));
+            let _ = stderr.flush();
+            ExitCode::from(exit_code)
         }
+        DispatchOutcome::PickerUnavailable { exit_code } => ExitCode::from(exit_code),
     }
 }
 
