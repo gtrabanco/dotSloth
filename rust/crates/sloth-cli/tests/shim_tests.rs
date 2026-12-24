@@ -31,6 +31,37 @@ fn set_exec(path: &Path) {
     }
 }
 
+/// The ref carrying the pre-P2 `bin/sloth` body: `main` when the clone has
+/// it, else `origin/main` (a PR checkout carries the base branch only as a
+/// remote ref), else the lane parent commit — the oracle must resolve on
+/// every checkout, not just a local one.
+fn base_ref() -> String {
+    for candidate in ["main", "origin/main"] {
+        let ok = Command::new("git")
+            .args([
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("{candidate}^{{commit}}"),
+            ])
+            .current_dir(repo_root())
+            .output()
+            .map(|out| out.status.success())
+            .unwrap_or(false);
+        if ok {
+            return candidate.to_string();
+        }
+    }
+    Command::new("git")
+        .args(["rev-parse", "HEAD^"])
+        .current_dir(repo_root())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_else(|| "HEAD".to_string())
+}
+
 /// A scratch install root mirroring `bin/` and `scripts/core/src` — the
 /// fallback path sources those files.
 fn scratch_install(legacy_sloth: bool) -> tempfile::TempDir {
@@ -41,13 +72,14 @@ fn scratch_install(legacy_sloth: bool) -> tempfile::TempDir {
 
     let shim = root.join("bin/sloth");
     if legacy_sloth {
-        // The pre-P2 body: `git show main:bin/sloth` — the oracle the shim
+        // The pre-P2 body: `git show <base>:bin/sloth` — the oracle the shim
         // must preserve behaviour for.
+        let ref_name = base_ref();
         let output = Command::new("git")
-            .args(["show", "main:bin/sloth"])
+            .args(["show", &format!("{ref_name}:bin/sloth")])
             .current_dir(repo_root())
             .output()
-            .expect("git show main:bin/sloth must run");
+            .expect("git show <base>:bin/sloth must run");
         assert!(output.status.success(), "git show failed: {output:?}");
         std::fs::write(&shim, output.stdout).unwrap();
     } else {

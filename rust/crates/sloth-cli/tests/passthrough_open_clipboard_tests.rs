@@ -65,6 +65,28 @@ fn oracle_copy(name: &str) -> (tempfile::TempDir, PathBuf) {
     (dir, path)
 }
 
+/// A PATH directory holding the system tools a fixture needs (bash, env,
+/// dirname, basename, which, grep, sed, tr, cat, uname) and no `open` — the
+/// host's `/usr/bin` may carry one (Linux runners ship `/usr/bin/open` from
+/// `xdg-utils`' relatives), and an `open` earlier on PATH would win the
+/// launcher's scan before the OS branch the test asserts.
+fn system_tools_path() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    for tool in [
+        "bash", "env", "dirname", "basename", "which", "grep", "sed", "tr", "cat", "uname",
+    ] {
+        for base in ["/bin", "/usr/bin"] {
+            let source = Path::new(base).join(tool);
+            if source.exists() {
+                let _ = std::os::unix::fs::symlink(&source, dir.path().join(tool));
+                break;
+            }
+        }
+    }
+    dir
+}
+
 /// A sandbox `PATH` directory holding executable stubs named `name` that
 /// record their argv (one token per line) into `<$CAPTURE_DIR>/<name>.argv`
 /// and echo a fixed marker.
@@ -82,6 +104,22 @@ fn stub(dir: &Path, name: &str, capture: &Path) -> PathBuf {
 
 fn sloth_bin() -> &'static str {
     env!("CARGO_BIN_EXE_sloth-cli")
+}
+
+/// Spawn a shim script 10 ms apart until the kernel has released the freshly
+/// written temp file (`ExecutableFileBusy` — a race on CI runners, not a test
+/// failure). Returns the completed output.
+fn run_shim(command: &mut Command) -> Output {
+    for attempt in 0..20 {
+        match command.output() {
+            Ok(output) => return output,
+            Err(err) if err.kind() == std::io::ErrorKind::ExecutableFileBusy && attempt < 19 => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("shim spawn failed: {err:?}"),
+        }
+    }
+    unreachable!("20 attempts with a growing sleep cannot still be busy")
 }
 
 /// Read a stub's recorded argv (NUL-separated, see `stub`).
@@ -249,7 +287,8 @@ fn responseless_clipboard_scripts_report_unsupported_when_tools_are_missing() {
 fn open_prefers_an_earlier_binary_named_open() {
     let path_dir = tempfile::tempdir().unwrap();
     stub(path_dir.path(), "open", path_dir.path());
-    let path = format!("{}:/usr/bin:/bin", path_dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", path_dir.path().display(), tools.path().display());
 
     let outcome = launcher::plan(
         "linux",
@@ -273,7 +312,8 @@ fn open_excludes_itself_from_the_scan() {
     let xdg = dir.path().join("xdg-open");
     std::fs::write(&xdg, "#!/usr/bin/env bash\nexit 0\n").unwrap();
     set_exec(&xdg);
-    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", dir.path().display(), tools.path().display());
 
     let outcome = launcher::plan("linux", Some(Path::new(&path)), &me, false);
     assert_eq!(
@@ -306,7 +346,8 @@ fn open_linux_without_any_opener_fails_with_exit_4_and_the_bash_text() {
 fn open_linux_uses_xdg_open_then_gnome_open() {
     let dir = tempfile::tempdir().unwrap();
     let xdg = stub(dir.path(), "xdg-open", dir.path());
-    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", dir.path().display(), tools.path().display());
     let with_xdg = launcher::plan(
         "linux",
         Some(Path::new(&path)),
@@ -324,7 +365,8 @@ fn open_linux_uses_xdg_open_then_gnome_open() {
     // gnome-open only (the xdg stub stays, so this asserts the order: xdg wins).
     let dir2 = tempfile::tempdir().unwrap();
     let gnome = stub(dir2.path(), "gnome-open", dir2.path());
-    let path2 = format!("{}:/usr/bin:/bin", dir2.path().display());
+    let tools2 = system_tools_path();
+    let path2 = format!("{}:{}", dir2.path().display(), tools2.path().display());
     let without_xdg = launcher::plan(
         "linux",
         Some(Path::new(&path2)),
@@ -345,7 +387,8 @@ fn open_wsl_uses_cmd_exe_start_before_xdg_open() {
     let dir = tempfile::tempdir().unwrap();
     let cmd_exe = stub(dir.path(), "cmd.exe", dir.path());
     let xdg = stub(dir.path(), "xdg-open", dir.path());
-    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", dir.path().display(), tools.path().display());
 
     let outcome = launcher::plan(
         "linux",
@@ -368,7 +411,8 @@ fn open_wsl_uses_cmd_exe_start_before_xdg_open() {
 fn open_cygwin_uses_cygstart_and_fails_4_without_it() {
     let dir = tempfile::tempdir().unwrap();
     let cyg = stub(dir.path(), "cygstart", dir.path());
-    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", dir.path().display(), tools.path().display());
     let ok = launcher::plan(
         "cygwin",
         Some(Path::new(&path)),
@@ -545,7 +589,8 @@ fn cli_open_matches_the_oracle_using_xdg_open_with_args() {
     let dir = tempfile::tempdir().unwrap();
     let capture = tempfile::tempdir().unwrap();
     stub(dir.path(), "xdg-open", capture.path());
-    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let tools = system_tools_path();
+    let path = format!("{}:{}", dir.path().display(), tools.path().display());
     let envs: Vec<(&str, String)> = vec![
         ("PATH", path),
         ("SLOTH_OS", "linux".to_string()),
@@ -618,17 +663,51 @@ fn shim_script(name: &str) -> String {
     std::fs::read_to_string(repo_root().join("bin").join(name)).unwrap()
 }
 
-/// The pre-P3 body of each passthrough script (`git show main:bin/<name>`):
+/// The ref carrying the pre-P3 body: `main` when the clone has it (developer
+/// checkouts), else `origin/main` (a PR checkout has the base branch only as
+/// a remote ref), else the merge-base with the base branch — the fixture
+/// must resolve on every checkout, not just a local one.
+fn base_ref() -> String {
+    for candidate in ["main", "origin/main"] {
+        let ok = Command::new("git")
+            .args([
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("{candidate}^{{commit}}"),
+            ])
+            .current_dir(repo_root())
+            .output()
+            .map(|out| out.status.success())
+            .unwrap_or(false);
+        if ok {
+            return candidate.to_string();
+        }
+    }
+    // A PR checkout without the base ref: derive it from the commit that sits
+    // under all of ours (the lane branch's parent).
+    Command::new("git")
+        .args(["rev-parse", "HEAD^"])
+        .current_dir(repo_root())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_else(|| "HEAD".to_string())
+}
+
+/// The pre-P3 body of each passthrough script (`git show <base>:bin/<name>`):
 /// the shim must keep it byte-for-byte as the binary-less fallback (D5).
 fn main_body(name: &str) -> String {
+    let ref_name = base_ref();
     let output = Command::new("git")
-        .args(["show", &format!("main:bin/{name}")])
+        .args(["show", &format!("{ref_name}:bin/{name}")])
         .current_dir(repo_root())
         .output()
         .unwrap();
     assert!(
         output.status.success(),
-        "git show main:bin/{name}: {output:?}"
+        "git show {ref_name}:bin/{name}: {output:?}"
     );
     String::from_utf8(output.stdout).unwrap()
 }
@@ -698,24 +777,15 @@ fn passthrough_shims_prefer_the_workspace_binary_injected_as_the_subcommand() {
         std::fs::write(&sentinel, "#!/usr/bin/env bash\nprintf '%s\\n' \"$*\"\n").unwrap();
         set_exec(&sentinel);
 
-        let run = || {
-            Command::new(&shim)
-                .args(["alpha", "beta"])
-                .env("SLOTH_PATH", install.path())
-                .env("PATH", "/usr/bin:/bin")
-                .env_remove("DOT_SLOTH_LEGACY")
-                .env_remove("DOT_OPEN_LEGACY")
-                .env_remove("DOT_PBCOPY_LEGACY")
-                .output()
-        };
-        let output = match run() {
-            Ok(output) => output,
-            Err(err) if err.kind() == std::io::ErrorKind::ExecutableFileBusy => {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-                run().unwrap()
-            }
-            Err(err) => panic!("bin/{name}: {err:?}"),
-        };
+        let mut command = Command::new(&shim);
+        command
+            .args(["alpha", "beta"])
+            .env("SLOTH_PATH", install.path())
+            .env("PATH", "/usr/bin:/bin")
+            .env_remove("DOT_SLOTH_LEGACY")
+            .env_remove("DOT_OPEN_LEGACY")
+            .env_remove("DOT_PBCOPY_LEGACY");
+        let output = run_shim(&mut command);
         assert_eq!(output.status.code(), Some(0), "{name}: {output:?}");
         assert_eq!(
             String::from_utf8_lossy(&output.stdout).trim(),
@@ -745,22 +815,22 @@ fn passthrough_shims_keep_serving_their_body_without_a_binary() {
         let path = shell_only.path().display().to_string();
         let legacy_var = format!("DOT_{}_LEGACY", name.to_uppercase());
 
-        let without_binary = Command::new(&shim)
+        let mut without_cmd = Command::new(&shim);
+        without_cmd
             .args(&extra)
             .env("SLOTH_PATH", install.path())
             .env("PATH", &path)
             .env("SLOTH_OS", "linux")
-            .env_remove(&legacy_var)
-            .output()
-            .unwrap();
-        let forced_legacy = Command::new(&shim)
+            .env_remove(&legacy_var);
+        let without_binary = run_shim(&mut without_cmd);
+        let mut legacy_cmd = Command::new(&shim);
+        legacy_cmd
             .args(&extra)
             .env("SLOTH_PATH", install.path())
             .env("PATH", &path)
             .env("SLOTH_OS", "linux")
-            .env(&legacy_var, "true")
-            .output()
-            .unwrap();
+            .env(&legacy_var, "true");
+        let forced_legacy = run_shim(&mut legacy_cmd);
         assert_eq!(
             (
                 without_binary.status.code(),
@@ -793,13 +863,13 @@ fn passthrough_shims_keep_serving_their_body_without_a_binary() {
         .unwrap();
         set_exec(&sentinel);
 
-        let output = Command::new(&shim)
+        let mut escape = Command::new(&shim);
+        escape
             .env("SLOTH_PATH", install.path())
             .env("PATH", "/usr/bin:/bin")
             .env("SLOTH_OS", "dragonfly")
-            .env(format!("DOT_{}_LEGACY", name.to_uppercase()), "true")
-            .output()
-            .unwrap();
+            .env(format!("DOT_{}_LEGACY", name.to_uppercase()), "true");
+        let output = run_shim(&mut escape);
         let stdout = String::from_utf8_lossy(&output.stdout);
         assert!(
             !stdout.contains("sentinel:"),
