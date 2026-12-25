@@ -169,9 +169,18 @@ degradation recorded per protocol, work not blocked.
 
 | AC | command | exit/digest | output (≤2 lines) | verified-by |
 |---|---|---|---|---|
-| — | not yet executed | — | — | — |
+| AC7 | `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/static_analysis && bats --recursive tests/` | 0 | lint 0, static_analysis 0, bats 203 ok / 0 failures | leg 1 (P1) |
 
 ## Progress log
+
+2026-12-25 — P1 cache layer (`shell/init-sloth.sh`): `sloth::cached` +
+`sloth::mtime` helpers under `$XDG_CACHE_HOME/sloth` (fallback
+`~/.cache/sloth`, `chmod 700`, unwritable dir disables caching instead of
+failing startup); `brew-prefix`/`gem-gempath`/`python-user-base` entries
+stamped with the producing binary mtime; `GEM_HOME` already on PATH skips the
+gem block; `USER_BASE` computed once and reused. Gate green (lint 0,
+static_analysis 0) and `bats --recursive tests/` 203 ok. → next: P2 init
+battery (AC1–AC6, AC8).
 
 2026-12-25 — SPEC drafted from issue #341 (alive check passed; pre-spec at
 docs/pre-spec/2026-12-25-341-cache-interpreter-resolution.md) → (uncommitted)
