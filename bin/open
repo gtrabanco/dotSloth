@@ -1,6 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Native binary lookup: the workspace release build, then `sloth-cli` on PATH.
+# When neither exists the original body below runs byte-unchanged (the
+# documented binary-less fallback, D5). `DOT_OPEN_LEGACY=true` forces it.
+# The binary's `open` subcommand is skipped when we are already inside it
+# (`SLOTH_BIN_MODE=open`) so the two never hop into each other.
+sloth_cli_bin=""
+if [[ "${DOT_OPEN_LEGACY:-false}" != true && "${SLOTH_BIN_MODE:-}" != open ]]; then
+  if [[ -x "${SLOTH_PATH:-${DOTLY_PATH:-}}/rust/target/release/sloth-cli" ]]; then
+    sloth_cli_bin="${SLOTH_PATH:-${DOTLY_PATH:-}}/rust/target/release/sloth-cli"
+  elif command -v sloth-cli > /dev/null 2>&1; then
+    sloth_cli_bin="$(command -v sloth-cli)"
+  fi
+fi
+
+if [[ -n "$sloth_cli_bin" ]]; then
+  exec env SLOTH_BIN_MODE=open "$sloth_cli_bin" open "$@"
+fi
+
 # Open command if open exists in system
 SCRIPT_PATH="$(cd -- "$(dirname "$0")" && pwd -P)"
 FULL_SCRIPT_PATH="$SCRIPT_PATH/$(basename "$0")"

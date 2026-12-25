@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Native binary lookup (see bin/open): binary-first, original body as the
+# fallback; `DOT_PBPASTE_LEGACY=true` forces the fallback.
+sloth_cli_bin=""
+if [[ "${DOT_PBPASTE_LEGACY:-false}" != true && "${SLOTH_BIN_MODE:-}" != pbpaste ]]; then
+  if [[ -x "${SLOTH_PATH:-${DOTLY_PATH:-}}/rust/target/release/sloth-cli" ]]; then
+    sloth_cli_bin="${SLOTH_PATH:-${DOTLY_PATH:-}}/rust/target/release/sloth-cli"
+  elif command -v sloth-cli > /dev/null 2>&1; then
+    sloth_cli_bin="$(command -v sloth-cli)"
+  fi
+fi
+
+if [[ -n "$sloth_cli_bin" ]]; then
+  exec env SLOTH_BIN_MODE=pbpaste "$sloth_cli_bin" pbpaste "$@"
+fi
+
 if command -v xclip > /dev/null 2>&1; then
   xclip -selection clipboard -o
 

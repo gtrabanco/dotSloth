@@ -29,6 +29,7 @@
   - [Migration from Dotly](#migration-from-dotly)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
+- [The `sloth` binary](#the-sloth-binary)
 - [Packages &amp; Recipes](#packages--recipes)
   - [Install any package in one command](#install-any-package-in-one-command)
   - [Create custom recipes](#create-custom-recipes)
@@ -167,6 +168,50 @@ code "$DOTFILES_PATH"
 ```
 
 .Sloth automatically loads `JAVA_HOME`, Python, Ruby, Go, Homebrew, MacPorts, Nix, and other common paths. For anything else, use a [custom recipe](#create-custom-recipes) or an [init script](#init-scripts).
+
+## The `sloth` binary
+
+`.Sloth` ships a single self-contained binary, `sloth`, that fronts the
+entrypoints (`bin/dot`, `bin/up`, `bin/sloth`, `bin/open`, `bin/pbcopy`,
+`bin/pbpaste`) and can update itself. Build it from the Rust workspace
+(`cargo build --release` in `rust/`) or take a release asset; the `bin/*`
+entrypoints pick it up automatically.
+
+```bash
+sloth dot package add zsh        # the same as `dot package add zsh`
+sloth up                         # the same as `up`
+sloth sloth <script> [args...]   # run a .Sloth script
+sloth open <file-or-url>         # the system opener
+sloth pbcopy < file               # copy to the clipboard
+sloth pbpaste                    # paste from the clipboard
+sloth self-update                # update the binary from GitHub Releases
+```
+
+`sloth --help` and `sloth <subcommand> --help` print the CLI surface; an
+unknown subcommand or flag is a usage error (exit 2).
+
+### Environment variables
+
+| Variable | Effect |
+|----------|--------|
+| `DOT_SCRIPTS_DIR` | A scripts directory searched **first** for `<context>/<script>` and context listings, before the usual `SLOTH_PATH` → `DOTFILES_PATH` → `DOTLY_PATH` chain. Unset (or missing) leaves resolution exactly as it was. |
+| `DOT_UP_EXTENSIONS` | Comma/whitespace-separated package managers `sloth up` should run. Each entry is matched against `scripts/package/*`; unmatched entries warn on stderr and are skipped. Unset = `up` auto-detects. |
+
+Self-update consumes GitHub Releases using the asset name
+`sloth-{tag}-{os}-{arch}.tar.gz` (`os` ∈ `darwin`/`linux`, `arch` ∈
+`x86_64`/`aarch64`) and replaces the running binary in place. No published
+Release exists yet, so the live run is a manual step; the updater's replace
+and failed-download paths are covered by the crate's battery.
+
+### Fallback contract
+
+`bin/sloth`, `bin/open`, `bin/pbcopy` and `bin/pbpaste` are shims: they run
+the binary when it is built (`$SLOTH_PATH/rust/target/release/sloth-cli` or
+`sloth-cli` on `PATH`) and otherwise fall back to their original Bash bodies,
+so a checkout with no binary behaves exactly as before. `bin/dot` and `bin/up`
+are untouched. The fallbacks stay until a release unit retires them; the
+`DOT_SLOTH_LEGACY`, `DOT_OPEN_LEGACY`, `DOT_PBCOPY_LEGACY` and
+`DOT_PBPASTE_LEGACY` variables force the legacy body.
 
 ## Packages & Recipes
 

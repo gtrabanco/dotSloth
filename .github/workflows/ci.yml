@@ -187,7 +187,7 @@ jobs:
     # Optional on manual runs: pass -f run_cargo=false to skip it.
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_cargo != 'false' }}
     runs-on: ${{ matrix.os }}
-    name: 🦀 Rust (dot-cli workspace)
+    name: 🦀 Rust (dot-cli + sloth-cli workspace)
     strategy:
       fail-fast: false
       matrix:
@@ -215,11 +215,13 @@ jobs:
           key: cargo-${{ matrix.os }}-${{ hashFiles('rust/Cargo.lock') }}
           restore-keys: cargo-${{ matrix.os }}-
 
-      - name: Release build (dot-cli)
+      # Workspace default build: dot-cli + sloth-cli + docparser + sloth-lib
+      # (sloth-cli carries the unit-13 sloth binary; sloth-lib the bundle).
+      - name: Release build (dot-cli + sloth-cli)
         run: cargo build --locked --release
 
       - name: Build workspace
         run: cargo build --locked --all-targets
 
-      - name: Run workspace tests
+      - name: Run workspace tests (incl. sloth-cli env-config + sloth-lib bundle)
         run: cargo test --locked
