@@ -61,3 +61,35 @@
   timing receipt (AC6) still needs its loop.
 - Next leg: P2 under the unit doc's Tasks P2 (bats battery AC1–AC6, AC8).
 
+## Leg 2 — P2 bats battery (2026-12-25)
+
+- Added `tests/shell/init_sloth.bats` (9 cases) driving the real
+  `shell/init-sloth.sh` in a scratch tree (HOME, XDG_CACHE_HOME, dotfiles
+  template, repo-shaped `SLOTH_PATH`) with counting `brew`/`gem`/`python3`
+  stubs and a renderer holding the running bash: AC1 warm 0 spawns and
+  cold==warm PATH, AC2 cold diff against the base `97795e3` init empty, AC3
+  single python3 spawn, AC4 touch brew/gem each re-resolves exactly one entry
+  and rewrites its cache file, AC5 GEM_HOME-on-PATH skips the gem block vs
+  off-PATH still resolving, AC6 warm spawn count 0 + wall-time report, AC8
+  scratch cold and warm completion.
+- Harness lessons worth keeping: functions do not cross `env -i`, so probe
+  snippets are pasted; `cp -R dir target` nests when the target exists — a
+  nested `dotfiles_template` subdir makes the init file take its
+  missing-paths fallback and reset PATH (first red run); `exports.sh` sets
+  `GEM_HOME="$HOME/.gem"` unconditionally, so the AC5 fixture puts
+  `$HOME/.gem/bin` on PATH rather than exporting its own GEM_HOME.
+- Non-vacuous check (E4): the battery against the base `97795e3` init fails
+  7 of 9 — AC1, AC3, AC4-brew, AC4-gem, AC5-skip, AC6, AC8; the two that pass
+  are the ones whose behavior must hold on both sides (AC2 cold parity, AC5
+  GEM_HOME-off-PATH still resolving).
+- AC6 receipt (E5): 50 ms-per-spawn stubs, 5 runs — warm 248 ms total / 49 ms
+  avg per sourced section vs pre-cache base 1301 ms / 260 ms avg, delta
+  210 ms per shell (3 spawns removed plus the duplicate python3 call). The
+  manual macOS `zsh -i -c exit` loop is not runnable here (Linux sandbox) —
+  the SPEC keeps that manual row open (E6) while the automated layer passes.
+- Obligations O1–O8 set `verified`; E1–E6 appended to the SPEC `### E lines`.
+- Commit `858c336` test(shell) on the branch; packet refresh is a separate
+  chore on `main`. Gate at `858c336`: lint 0, static_analysis 0, `bats
+  --recursive tests/` 212 ok / 0 failures (203 existing + 9 new).
+- Next leg: P3 (full gate re-run, push, PR with `Closes #341`, review receipt
+  at the PR head, `runner relay check`) before `State: Complete`.
