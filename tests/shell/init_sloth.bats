@@ -252,6 +252,9 @@ setup() {
   _t1="$(date +%s%N)"
   _ms=$(((_t1 - _t0) / 1000000))
   printf 'warm sourced startup: %s ms for 3 runs (incl. bash fork)\n' "${_ms}" >&3
+  # Walk clock, 3 runs of a full bash boot + source on a busy CI box; the AC6
+  # 50 ms target is measured per sourced section in the receipt, this bound
+  # only catches a warm path that falls back to spawning interpreters.
   [ "${_ms}" -lt 900 ]
   [ "$(spawns "${ROOT}" brew)" -eq 0 ]
   [ "$(spawns "${ROOT}" gem)" -eq 0 ]
