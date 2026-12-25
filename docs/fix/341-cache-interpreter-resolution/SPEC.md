@@ -6,6 +6,7 @@ written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+ac-hash: 94408a400b8f307f34b5060f9201e8d3a0941e5079a4be0a918ad1b46ee16cb3
 ```
 
 ## Objective
@@ -117,6 +118,19 @@ GitHub comment content only — committed tests carry no AI markers.
 - `${HOMBREW_SLOTH:-false}` typo (line ~72) — pre-existing; out of scope.
 
 ## Tasks
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1 | warm cache ⇒ zero interpreter spawns | P1 | cache layer | lane/leg | init battery warm-cache stub counts = 0 | E lines | planned |
+| O2 | AC2 | cold behavior byte-identical (incl. exported vars) | P1/P2 | cache layer + battery | lane/leg | init battery cold A/B exit 0 | E lines | planned |
+| O3 | AC3 | USER_BASE computed once (no double python3 spawn) | P1/P2 | python block | lane/leg | init battery python-count stub = 1 | E lines | planned |
+| O4 | AC4 | staleness invalidation on binary mtime change | P2 | battery | lane/leg | init battery touch-revalidate test exits 0 | E lines | planned |
+| O5 | AC5 | `GEM_HOME` set ⇒ gem block skipped | P2 | battery | lane/leg | init battery GEM_HOME test exits 0 | E lines | planned |
+| O6 | AC6 | warm section cost < 50 ms | P2/P3 | timing | lane/leg | timed loop receipt in Evidence | E lines | planned |
+| O7 | AC7 | repo gate green (lint + static analysis + bats) | P1/P3 | gate | lane/leg | `./scripts/core/lint && ./scripts/core/static_analysis` exit 0 + bats green | E lines | planned |
+| O8 | AC8 | startup sanity (scratch env, warm + cold) | P2 | battery | lane/leg | init battery smoke exits 0 | E lines | planned |
 
 - P1 — Cache layer: make the brew/gem/python blocks spawn-free when fresh, in `shell/init-sloth.sh` — helpers use `$XDG_CACHE_HOME/sloth` (fallback `~/.cache/sloth`), `mkdir -m 700`-guarded so an unwritable cache never aborts startup, staleness keyed to producing-binary mtime, explicit env (`HOMEBREW_PREFIX`, `GEM_HOME`) wins over cache, the USER_BASE lookup computed once and reused, new helper variables unset in the trailing loader `unset` line (validator: `./scripts/core/lint && ./scripts/core/static_analysis` both exit 0, `bats --recursive tests/` stays green)
 - P2 — Bats suite: new bats file driving the real init file in a scratch env with counting stubs covering AC1 (warm zero spawns), AC2 (cold byte-identical), AC3 (one python spawn), AC4 (mtime invalidation), AC5 (`GEM_HOME` skip), AC8 (startup sanity), plus an informational AC6 timing run (validator: `bats tests/shell/init_sloth.bats` exit 0 and `bats --recursive tests/` exit 0)
