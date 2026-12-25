@@ -138,3 +138,35 @@
 - Remaining: fold F1/F2, re-review attempt 2 of 3, pass receipt + `Review:`
   line, diff-guard exception, `State: Complete` (AC6 manual macOS row stays open
   in the SPEC E6).
+
+## Leg 4 — fold F1/F2 + review attempt 2 of 3 (2026-12-25)
+
+- Slice: fold the two fix-now findings from attempt 1, then run the fresh-context
+  final re-review (attempt 2 of 3) at the corrected head.
+- **F1 folded** (`shell/init-sloth.sh`): `sloth::cached` short-circuits to live
+  resolution when the stamp is `unknown` (and when the cache dir is unusable),
+  so no entry is written and none can match itself. New regression case
+  `AC4 an unreadable mtime stamp is never cached` puts a failing `stat` on PATH;
+  it fails on the pre-fix init (`[ ! -e …/cache/sloth/gem-gempath ]`) and passes
+  after — the battery stays non-vacuous.
+- **F2 folded** (`tests/shell/init_sloth.bats`): the AC6 timing reads the wall
+  clock through `now_ms`, a portable millisecond helper that scales whole
+  seconds up when `date +%N` prints a non-numeric value (BSD/macOS prints
+  literal `N`). Simulated BSD output yields a numeric ms value instead of the
+  `value too great for base` arithmetic error.
+- Commits: `a0b5136` fix(shell,test) + `1deaf4c` docs(review-findings folded)
+  + `71ea584` docs(SPEC E7 + progress). Pushed to origin.
+- Checks at `a0b5136`/`71ea584`: `bats tests/shell/init_sloth.bats` 10 ok /
+  0 failures; `bats --recursive tests/` 213 ok / 0 failures; core lint +
+  static_analysis exit 0.
+- Review attempt 2 of 3: **REVIEW-PASS** — receipt current at
+  `71ea58412f2e700b4780259277926688cddd21dd` on PR #349
+  (`review-receipt emit --pr 349 --head … --scope-base origin/main` →
+  `{"current": true}`), `review-state` head recorded. Budget used 2 of 3.
+- Remaining: diff-guard exception (BREACH 672 lines / 10 files vs 400 / 8 — a
+  decision for the owner, not a code blocker) and the AC6 manual macOS row
+  (E6). No code gap left; review gate satisfied for the current head.
+- Next: leg 5 decides whether the diff-guard exception can be recorded and
+  the packet set `State: Complete` (any branch commit voids the SHA-bound
+  receipt — re-emit after committing), or whether the owner must answer the
+  diff-guard question first.
