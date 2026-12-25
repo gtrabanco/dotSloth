@@ -100,3 +100,41 @@
   PATH on both runs, containing the resolved `prefix/bin` and `pybase/bin`
   entries. Checks re-run at `31c602e`: battery 9 ok, `bats --recursive tests/`
   212 ok, gate exit 0.
+
+## Leg 3 — P3 push, PR #349, final review attempt 1 (2026-12-25)
+
+- Slice: P3 operational finish (gate re-run, push, PR) plus the fresh-context
+  final review that the leg-2 baton left pending (relay-runner: a fresh runner
+  finding implementation complete with review pending performs the review).
+- Gate at `31c602e`: lint 0, static_analysis 0, `bats --recursive tests/` 212
+  ok, `bats tests/shell/init_sloth.bats` 9 ok; re-verified by this leg.
+- Pushed `fix/341-cache-interpreter-resolution` to origin and opened PR #349
+  against `main` with the AC1–AC8 table, evidence pointers, the AC6 manual
+  caveat and `Closes #341` (body rendered and checked via `gh pr view`).
+  `merge-tree` vs `origin/main` clean — no conflicts.
+- Diff guard: `agentic-workflow diff-guard --base 299686a` → BREACH (672 lines
+  / 10 files vs 400 / 8). Not shrunk (docs/tests untouched per anti-gaming);
+  recorded as an open item (exception/owner decision), not a code blocker.
+- Final review attempt 1 of 3 (fresh context; isolated axes run inline per
+  `review-change` fallback): verdict **REVIEW-FAIL**, 2 fix-now findings
+  persisted to branch `docs/fix/341-cache-interpreter-resolution/review-findings.md`
+  and fail trace posted at `9f541df` (`review-change:fail`, cycle 1, findings 2):
+  - **F1** `shell/init-sloth.sh:157` — `sloth::mtime` returns `unknown` when
+    both `stat` forms fail, and `sloth::cached` writes/compares that stamp, so
+    the cached entry never invalidates. Reproduced with a probe: cold
+    `unknown` writes `unknown\nOLDVALUE`, warm `unknown` prints `OLDVALUE`.
+    Contradicts the leg-1 decision ("`unknown` … no cache hits, live
+    resolution") and weakens AC4.
+  - **F2** `tests/shell/init_sloth.bats:248,252` — `date +%s%N` is GNU-only;
+    BSD/macOS `date` prints literal `N`, so `_ms=$((...))` fails
+    (`value too great for base`) and the AC6 case fails on the target platform;
+    CI runs `make test` on `macos-latest` (`.github/workflows/ci.yml`).
+- Note: `agentic-workflow ceremony review cite` is unusable in this repo
+  (`docs/workflow/GATE_INVENTORY.md` absent); `relay obligations` passes only
+  on the branch worktree (`--repo .worktrees/…`) — main's SPEC still holds the
+  pre-P1 `planned` snapshot. `review-findings.md` is the legacy side carrier
+  (the SPEC has no `## Findings` section).
+- Branch commits: `9f541df` (ledger). Packet refreshed on main (this commit).
+- Remaining: fold F1/F2, re-review attempt 2 of 3, pass receipt + `Review:`
+  line, diff-guard exception, `State: Complete` (AC6 manual macOS row stays open
+  in the SPEC E6).
