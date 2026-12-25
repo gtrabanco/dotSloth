@@ -123,14 +123,14 @@ GitHub comment content only — committed tests carry no AI markers.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1 | warm cache ⇒ zero interpreter spawns | P1 | cache layer | lane/leg | init battery warm-cache stub counts = 0 | E lines | planned |
-| O2 | AC2 | cold behavior byte-identical (incl. exported vars) | P1/P2 | cache layer + battery | lane/leg | init battery cold A/B exit 0 | E lines | planned |
-| O3 | AC3 | USER_BASE computed once (no double python3 spawn) | P1/P2 | python block | lane/leg | init battery python-count stub = 1 | E lines | planned |
-| O4 | AC4 | staleness invalidation on binary mtime change | P2 | battery | lane/leg | init battery touch-revalidate test exits 0 | E lines | planned |
-| O5 | AC5 | `GEM_HOME` set ⇒ gem block skipped | P2 | battery | lane/leg | init battery GEM_HOME test exits 0 | E lines | planned |
-| O6 | AC6 | warm section cost < 50 ms | P2/P3 | timing | lane/leg | timed loop receipt in Evidence | E lines | planned |
-| O7 | AC7 | repo gate green (lint + static analysis + bats) | P1/P3 | gate | lane/leg | `./scripts/core/lint && ./scripts/core/static_analysis` exit 0 + bats green | E lines | planned |
-| O8 | AC8 | startup sanity (scratch env, warm + cold) | P2 | battery | lane/leg | init battery smoke exits 0 | E lines | planned |
+| O1 | AC1 | warm cache ⇒ zero interpreter spawns | P1 | cache layer | lane/leg | init battery warm-cache stub counts = 0 | E lines | verified |
+| O2 | AC2 | cold behavior byte-identical (incl. exported vars) | P1/P2 | cache layer + battery | lane/leg | init battery cold A/B exit 0 | E lines | verified |
+| O3 | AC3 | USER_BASE computed once (no double python3 spawn) | P1/P2 | python block | lane/leg | init battery python-count stub = 1 | E lines | verified |
+| O4 | AC4 | staleness invalidation on binary mtime change | P2 | battery | lane/leg | init battery touch-revalidate test exits 0 | E lines | verified |
+| O5 | AC5 | `GEM_HOME` set ⇒ gem block skipped | P2 | battery | lane/leg | init battery GEM_HOME test exits 0 | E lines | verified |
+| O6 | AC6 | warm section cost < 50 ms | P2/P3 | timing | lane/leg | timed loop receipt in Evidence | E lines | verified |
+| O7 | AC7 | repo gate green (lint + static analysis + bats) | P1/P3 | gate | lane/leg | `./scripts/core/lint && ./scripts/core/static_analysis` exit 0 + bats green | E lines | verified |
+| O8 | AC8 | startup sanity (scratch env, warm + cold) | P2 | battery | lane/leg | init battery smoke exits 0 | E lines | verified |
 
 - P1 — Cache layer: make the brew/gem/python blocks spawn-free when fresh, in `shell/init-sloth.sh` — helpers use `$XDG_CACHE_HOME/sloth` (fallback `~/.cache/sloth`), `mkdir -m 700`-guarded so an unwritable cache never aborts startup, staleness keyed to producing-binary mtime, explicit env (`HOMEBREW_PREFIX`, `GEM_HOME`) wins over cache, the USER_BASE lookup computed once and reused, new helper variables unset in the trailing loader `unset` line (validator: `./scripts/core/lint && ./scripts/core/static_analysis` both exit 0, `bats --recursive tests/` stays green)
 - P2 — Bats suite: new bats file driving the real init file in a scratch env with counting stubs covering AC1 (warm zero spawns), AC2 (cold byte-identical), AC3 (one python spawn), AC4 (mtime invalidation), AC5 (`GEM_HOME` skip), AC8 (startup sanity), plus an informational AC6 timing run (validator: `bats tests/shell/init_sloth.bats` exit 0 and `bats --recursive tests/` exit 0)
@@ -170,8 +170,32 @@ degradation recorded per protocol, work not blocked.
 | AC | command | exit/digest | output (≤2 lines) | verified-by |
 |---|---|---|---|---|
 | AC7 | `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/static_analysis && bats --recursive tests/` | 0 | lint 0, static_analysis 0, bats 203 ok / 0 failures | leg 1 (P1) |
+| AC7 | `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/static_analysis` · `bats --recursive tests/` | 0 | gate 0; bats 212 ok / 0 failures (9 new in `tests/shell/init_sloth.bats`) | leg 2 (P2) |
+| AC1 AC2 AC3 AC4 AC5 AC8 | `bats tests/shell/init_sloth.bats` | 0 | 9 ok / 0 failures; warm 0 spawns and cold PATH identical; pre-cache baseline diff empty; 1 python3 spawn; touch re-resolves 1 entry; GEM_HOME-on-PATH skip; scratch cold+warm complete | leg 2 (P2) |
+| AC6 | timed loop over sourced section, 50 ms-per-spawn stubs, 5 runs: `tests/shell/init_sloth.bats` AC6 case prints wall time; manual macOS `zsh -i -c exit` pending | 0 | warm avg 49 ms vs base avg 260 ms, delta 210 ms per shell; warm stub spawns 0 | leg 2 (P2) |
+
+### E lines
+
+- **E1** — 2026-12-25, `bats tests/shell/init_sloth.bats` at `09501d0` + battery (leg 2) · exit 0 · 9 ok / 0 failures: AC1 warm=0 spawns and cold==warm PATH, AC2 cold diff vs `97795e3:shell/init-sloth.sh` empty, AC3 python3=1, AC4 touch brew re-resolves 1 entry (gem/python untouched) and rewrites the file, AC4 touch gem same, AC5 GEM_HOME-on-PATH 0 gem spawns, AC5 GEM_HOME-off-PATH 1 gem spawn, AC6 warm spawns 0, AC8 cold+warm completion.
+- **E2** — 2026-12-25, `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/static_analysis` · exit 0 · gate green.
+- **E3** — 2026-12-25, `bats --recursive tests/` · exit 0 · 212 ok / 0 failures (203 existing + 9 new).
+- **E4** — 2026-12-25, **negative control**: battery re-run against `97795e3:shell/init-sloth.sh` (pre-cache init) · 7 of 9 cases fail (AC1, AC3, AC4-brew, AC4-gem, AC5-skip, AC6, AC8) — the battery is not vacuous; the two passing cases are the ones whose behavior must hold on both sides (AC2 cold parity, AC5 GEM_HOME-off-PATH still resolving).
+- **E5** — 2026-12-25, AC6 timing receipt: 50 ms-per-spawn stubs, 5 runs each — warm cache 248 ms total / 49 ms avg per sourced section; pre-cache base 1301 ms / 260 ms avg; delta 210 ms per shell, matching the 3 interpreter spawns eliminated (brew, gem, python3) plus the removed duplicate python3 call (~4 spawns on macOS). Warm stub spawn count 0.
+- **E6** — 2026-12-25, AC6 manual macOS `zsh -i -c exit` loop: **not run here** (Linux sandbox, no macOS shell) — carried in Evidence as an open manual row per AC6's manual layer; the bats timing helper and the stub-env receipt above satisfy the automated layer.
 
 ## Progress log
+
+2026-12-25 — P2 bats battery (`tests/shell/init_sloth.bats`, 9 cases):
+AC1 warm 0 spawns + cold==warm PATH, AC2 cold diff against the base
+`97795e3` init empty, AC3 single python3 spawn, AC4 touch brew/gem each
+re-resolves one entry and rewrites it, AC5 GEM_HOME-on-PATH skips the gem
+block / GEM_HOME-off-PATH still resolves, AC6 warm spawn count 0 + wall-time
+report, AC8 scratch cold and warm completion. Battery is non-vacuous: run
+against the base init 7/9 fail. Gate green (lint 0, static_analysis 0), `bats
+--recursive tests/` 212 ok / 0 failures. Obligations O1–O8 set `verified`,
+E1–E6 recorded. AC6 manual macOS `zsh -i -c exit` row stays open (no macOS
+here) — the stub-env receipt covers the automated layer. → next: P3 gate
+re-run, push, PR.
 
 2026-12-25 — P1 cache layer (`shell/init-sloth.sh`): `sloth::cached` +
 `sloth::mtime` helpers under `$XDG_CACHE_HOME/sloth` (fallback
