@@ -502,3 +502,31 @@ exhausted → `Needs help`.
   F10 manually outside the relay. Decision recorded in status.md.
 - Decision: no close-out ladder run (attempt 3 failed; the ladder only runs
   on pass). No squash/no code edits by the review — F10 routes to fold.
+
+## Leg 11 — 2026-12-24 — owner-authorized exceptional fold F10 + cycle-4 coherence review APPROVED + close-out
+
+- Scope: owner decision D9 (ask cacd898e, `f10_route` = authorize_fold_rereview)
+  lifted the exhausted attempt budget for one final pass — fold F10, re-run
+  the coherence review (cycle 4), run the close-out ladder on pass.
+- Fold F10: one-line rustfmt fix at `rust/crates/sloth-cli/src/runner.rs:152`
+  (the `let declared` chain collapses to one line) — commit 77dd7df. Pure
+  formatting; semantics byte-identical. `cargo fmt --check` now 0 (was 1 at
+  a15d397).
+- Battery at 77dd7df (E44): `cargo test --locked` 219/0 · `cargo fmt --check`
+  0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked
+  --release` 0 · repo gate lint + static_analysis 0 · `runner_tests` 20/20.
+- Coherence review cycle 4 (G7): scope = F10 correction + battery receipts
+  (reviewed head 77dd7df, code state unchanged at 78ca978); fold verified
+  (fmt drift closed, no semantics change, prior supported decisions carry
+  forward), 0 confirmed findings, APPROVED.
+- Ledger: F10 row deleted through the machine writer
+  (`ceremony findings delete --id F10`; `## Findings` empty, defects []),
+  F10 Log line rewritten to the fold form (root cause → fix → fold commit
+  77dd7df), E44 / D9 / G7 appended, `## Next` advanced to relay complete —
+  commit 78ca978.
+- Close-out ladder: all commits pushed; `review-receipt emit --pr 348` at the
+  reviewed PR head (scope manifest vs base `main`) → `review-receipt verify`
+  current; `Review: receipt current at <head> · pr
+  https://github.com/gtrabanco/dotSloth/pull/348` recorded in status.md;
+  `relay check` PASS; baton `State: Complete` (terminal flip left
+  disk-durable per the unit-02 precedent).
