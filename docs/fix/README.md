@@ -19,6 +19,7 @@ history lives in git log + closed issues.
 | `329-bun-dump-readonly-error` | fix `dot package dump` crash with custom manager files lacking dump function | done · [#331](https://github.com/gtrabanco/dotSloth/pull/331) | — | #329 |
 | `333-happy-path-import-test` | add happy-path integration test for skills::import | done · [#335](https://github.com/gtrabanco/dotSloth/pull/335) | — | #333 |
 | `338-package-import` | correct skills::import install command (skills add subcommand) | done · [#339](https://github.com/gtrabanco/dotSloth/pull/339) | — | #338 |
+| `341-cache-interpreter-resolution` | cache brew/gem/python resolution in init-sloth.sh to cut shell startup | in-progress | — | #341 |
 
 ## Conventions
 

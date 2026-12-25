@@ -136,6 +136,65 @@ elif [[ -x "/opt/local/bin/port" ]]; then
 fi
 ###### End of Macports support ######
 
+###### Interpreter resolution cache (issue #341) ######
+# Deterministic interpreter spawns (`brew --prefix`, `gem env gempath`,
+# `python3 site.USER_BASE`) are cached under `$XDG_CACHE_HOME/sloth` (falling
+# back to `~/.cache/sloth`). A cache file holds two lines: the mtime of the
+# binary that produced the value and the value itself, so an upgrade of the
+# toolchain invalidates the entry. A warm cache spawns no interpreter; a cold
+# or stale entry resolves live and rewrites the file. An unwritable cache dir
+# disables caching instead of failing startup.
+_sloth_cache_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/sloth"
+_sloth_cache_ready=false
+if mkdir -p "$_sloth_cache_dir" 2> /dev/null; then
+  chmod 700 "$_sloth_cache_dir" 2> /dev/null
+  [[ -w "$_sloth_cache_dir" ]] && _sloth_cache_ready=true
+fi
+
+# sloth::mtime <path>
+# Prints the modification time of <path>; `stat` differs between GNU and BSD.
+sloth::mtime() {
+  stat -c %Y "$1" 2> /dev/null || stat -f %m "$1" 2> /dev/null || echo unknown
+}
+
+# sloth::python_user_base
+# Prints the python user base directory, trimmed of surrounding whitespace.
+sloth::python_user_base() {
+  command python3 -c 'import site; print(site.USER_BASE)' | command -p xargs
+}
+
+# sloth::cached <cache-name> <stamp> <resolver...>
+# Prints the cached value while <stamp> still matches the producing binary,
+# otherwise runs the resolver, stores the result and prints it.
+sloth::cached() {
+  local _name="$1" _stamp="$2" _file _stored_stamp _stored
+  shift 2
+  # An unknown stamp cannot be compared, so it must never be stored: a cached
+  # `unknown` would match itself forever and freeze a stale value.
+  if [[ $_sloth_cache_ready != true || $_stamp == unknown ]]; then
+    "$@"
+    return $?
+  fi
+  _file="${_sloth_cache_dir}/${_name}"
+  if [[ -r "$_file" ]]; then
+    {
+      IFS= read -r _stored_stamp
+      IFS= read -r _stored || true
+    } < "$_file"
+    if [[ $_stored_stamp == "$_stamp" ]]; then
+      printf '%s\n' "$_stored"
+      return 0
+    fi
+  fi
+  _stored="$("$@")" || return $?
+  if [[ -n "$_stored" ]]; then
+    printf '%s\n%s\n' "$_stamp" "$_stored" > "$_file.tmp.$$" 2> /dev/null &&
+      mv -f "$_file.tmp.$$" "$_file" 2> /dev/null || rm -f "$_file.tmp.$$" 2> /dev/null
+  fi
+  printf '%s\n' "$_stored"
+}
+###### End of interpreter resolution cache ######
+
 ###### Brew Package manager support ######
 
 # BREW_BIN is necessary because maybe is not set the path where it is brew installed
@@ -170,7 +229,10 @@ if [[ -z "${BREW_BIN:-}" || ! -x "$BREW_BIN" ]]; then
 fi
 
 if [[ -n "$BREW_BIN" ]]; then
-  HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-$("$BREW_BIN" --prefix)}"
+  if [[ -z "${HOMEBREW_PREFIX:-}" ]]; then
+    HOMEBREW_PREFIX="$(sloth::cached brew-prefix "$(sloth::mtime "$BREW_BIN")" "$BREW_BIN" --prefix)"
+  fi
+  HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-}"
   HOMEBREW_CELLAR="${HOMEBREW_PREFIX}/Cellar"
   HOMEBREW_REPOSITORY="${HOMEBREW_PREFIX}/Homebrew"
   HOMEBREW_SHELLENV_PREFIX="$HOMEBREW_REPOSITORY"
@@ -224,9 +286,9 @@ fi
 # Conditional paths
 [ -d "${HOME}/.cargo/bin" ] && path+=("${HOME}/.cargo/bin")
 [ -d "${JAVA_HOME:-}" ] && path+=("${JAVA_HOME}/bin")
-if command -v gem > /dev/null 2> /dev/null || command -vp gem > /dev/null 2>&1; then
+if [[ -z "${GEM_HOME:-}" || ":${PATH}:" != *":${GEM_HOME}/bin:"* ]] && { command -v gem > /dev/null 2> /dev/null || command -vp gem > /dev/null 2>&1; }; then
   gem_bin="$(command -v gem || command -vp gem)"
-  gem_paths="$("$gem_bin" env gempath 2> /dev/null)"
+  gem_paths="$(sloth::cached gem-gempath "$(sloth::mtime "$gem_bin")" "$gem_bin" env gempath 2> /dev/null)"
   path+=("${GEM_HOME}/bin")
 
   #shellcheck disable=SC2207
@@ -236,8 +298,10 @@ fi
 [ -d "${GOHOME:-}" ] && path+=("${GOHOME}/bin")
 [ -d "${HOME}/.deno/bin" ] && path+=("${HOME}/.deno/bin")
 if command -v python3 > /dev/null 2>&1; then
-  python_path="$(command python3 -c 'import site; print(site.USER_BASE)' | command -p xargs)/bin"
-  [[ -d "$python_path" ]] && path+=("$(command python3 -c 'import site; print(site.USER_BASE)' | command -p xargs)/bin")
+  python3_bin="$(command -v python3)"
+  python_base="$(sloth::cached python-user-base "$(sloth::mtime "$python3_bin")" sloth::python_user_base)"
+  python_path="${python_base%/}/bin"
+  [[ -n "$python_base" && -d "$python_path" ]] && path+=("$python_path")
 fi
 
 if [ -d "${HOME}/.local/bin" ]; then
@@ -319,4 +383,6 @@ fi
 ###### End of User init scripts ######
 
 # Unset loader variables
-unset init_script init_scripts_path BREW_BIN user_paths gem_bin gem_paths python_path
+unset init_script init_scripts_path BREW_BIN user_paths gem_bin gem_paths python_path python3_bin python_base
+unset _sloth_cache_dir _sloth_cache_ready
+unset -f sloth::cached sloth::mtime sloth::python_user_base
