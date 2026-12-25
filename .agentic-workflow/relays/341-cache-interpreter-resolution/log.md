@@ -23,3 +23,37 @@
 - Next: leg 1 runs P1 (cache layer) under `/execute-phase`'s contract, commits,
   records evidence + progress in the unit doc, refreshes the baton, appends
   `## Leg 1`, dispatches leg 2 (P2) as its final operational action.
+
+## Leg 1 — P1 cache layer (2026-12-25)
+
+- Worktree relocated to `.worktrees/fix-341-cache-interpreter-resolution`
+  (inside the repo root, gitignored): the planned sibling
+  `../dotSloth-fix-341-cache-interpreter-resolution` is outside the agent write
+  guard, which refuses every edit there. Branch `fix/341-cache-interpreter-resolution`
+  opened from `97795e3`.
+- Implemented `sloth::cached` + `sloth::mtime` in `shell/init-sloth.sh`:
+  two-line cache records (mtime stamp + value) under
+  `$XDG_CACHE_HOME/sloth` (fallback `~/.cache/sloth`, `chmod 700`; an
+  unwritable dir disables caching instead of aborting startup) for
+  `brew-prefix`, `gem-gempath` and `python-user-base`; the stamp is the
+  producing binary's mtime (GNU `stat -c %Y` with BSD `stat -f %m` fallback,
+  `unknown` if neither works — no cache hits, live resolution).
+- `GEM_HOME` set and its `bin` already on `PATH` skips the whole gem block
+  (issue #341's own wording); `USER_BASE` is resolved once and reused; helper
+  vars and functions are unset at the trailing loader unset line.
+- Decisions: cache layout stays one file per lookup (see `decisions.md` row
+  from triage — no merge, no TTL); `sloth::cached` prints live output when the
+  cache is disabled so the callers have a single code path.
+- Checks at `81402d3`: core lint 0, static_analysis 0, `bats --recursive
+  tests/` 203 ok / 0 failures. Manual A/B harness (stub `brew`/`gem`/`python3`
+  counting invocations, scratch HOME/XDG_CACHE_HOME) — cold: 3 spawns (brew,
+  gem, python3), warm: 0 spawns, cold env dump byte-identical to `main`
+  modulo the repo path, touching the stub `brew` re-resolves exactly one entry
+  and rewrites its cache file, `HOMEBREW_PREFIX` preset skips the brew spawn,
+  read-only cache dir falls back to live resolution with rc 0, `env -i`
+  scratch shell sources to completion cold and warm.
+- Not done in P1 (P2 scope): the bats battery
+  `tests/shell/init_sloth.bats`, so no obligation row is `verified` yet; the
+  timing receipt (AC6) still needs its loop.
+- Next leg: P2 under the unit doc's Tasks P2 (bats battery AC1–AC6, AC8).
+
