@@ -66,3 +66,43 @@
 - Note for the review: the SPEC `## Tasks` O3 row's own wording says `213+ ok` while the file suite measures 206 ok — carried from the frozen plan; the Evidence row (206 ok) is the measured one.
 - Decisions: none new.
 - Next leg: coherence review attempt 1 of 3 — the finish line's close-out ladder (push, PR with `Closes #273`, receipt at the PR head, `relay check` PASS, `State: Complete`) still untouched. Dispatch `leg: "3"` as the final operational action.
+
+## Leg 3 — coherence review attempt 1 of 3 + close-out ladder (2026-12-25)
+
+- Slice: the triage block's final duty — push branch, open PR with `Closes #273`,
+  run the fresh-context coherence review (attempt 1 of 3), post the pass receipt
+  at the PR head, `relay check` PASS, baton `State: Complete`.
+- Ladder: gate re-run at leg-2 head `af83159` (lint 0, static_analysis 0,
+  bats file 9 ok, recursive 206 ok / 0 not ok); pushed
+  `feat/14-gem-functional-tests`; opened **PR #350** against `main` with the
+  AC1–AC6 verification table, `Closes #273` (body verified via `gh pr view`);
+  merge-tree vs `origin/main` clean.
+- Review (isolated topology per `review-topology@1`, tier missing → isolated;
+  `resolve-passes` → all three spawn:inline at the orchestrator model): axes
+  **review-code**, **review-security**, **review-verify** each ran as a fresh
+  context-clean subagent; skipped design/a11y/brand/seo/perf (no relevant
+  surface — bash test-file + docs diff). All three → **PASS**.
+- Verdict: **REVIEW-PASS** — 0 fix-now findings; 6 SUGGESTION report-only notes
+  (never persisted, never blocking): teardown could guard `${DOTLY_LOG_FILE:-}`;
+  `♦️  WARNING` assertion subsumed by the broader `WARNING` check;
+  `_strip_ansi` provenance justified; mock harness heredoc-escaping advisory for
+  a future harness unit (harness unchanged by this diff);
+  `ac-hash: PENDING_STAMP` in the SPEC frontmatter; O3's frozen "213+ ok"
+  validator wording vs measured 206 ok (Evidence row AC4 is the measured one).
+  Review-verify independently re-ran the gate, both bats commands, a
+  `--filter "gem::update_apps"` run and both mutation probes; per-criterion
+  coverage AC1–AC6 all `met`, zero `none`-mapped hunks.
+- Receipt: `review-receipt emit --pr 350 --head af8315928c46c0e293f8c7a7f25abb02b8c2777a
+  --scope-base origin/main` → posted; `verify` → current (exit 0).
+- Runner gaps recorded (same as the 341 precedent): pinned
+  @gtrabanco/agentic-workflow@5.1.0-canary.20261216.1 lacks
+  `self-supervising-diff` and `ceremony review cite`; the `ceremony review`
+  ledger API requires a migrated `## Log`/`## Findings` carrier absent from
+  this legacy-shape unit doc, so marks live here and the receipt on PR #350.
+- `relay check 14-gem-functional-tests` → PASS (state Complete, legs 3 → 4,
+  dispatch: none); `relay closeout` → PASS,
+  `→ Next: /audit-pr https://github.com/gtrabanco/dotSloth/pull/350`.
+- Worktree clean at af83159 (packet not touched); reviewed head = PR head.
+- Finish line met. PR #350 stays OPEN — merge requires explicit human
+  permission per CLAUDE.md merge gate; the closeout ladder routes `/audit-pr`
+  next. Relay stop.
