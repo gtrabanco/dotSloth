@@ -5,29 +5,25 @@ Ledger for fix-now findings from `review-change` (attempt 1 of 3, reviewed head
 
 | id | file:line | axis | severity | class | route | folded |
 |----|-----------|------|----------|-------|-------|--------|
-| F1 | shell/init-sloth.sh:157 | correctness | medium | fix-now | fix | no |
-| F2 | tests/shell/init_sloth.bats:248 | portability | medium | fix-now | fix | no |
+| F1 | shell/init-sloth.sh:157 | correctness | medium | fix-now | fix | yes |
+| F2 | tests/shell/init_sloth.bats:248 | portability | medium | fix-now | fix | yes |
 
-## Details
+## Fold record
 
-### F1 — `unknown` mtime stamp is cached and never invalidates
+Folded at `a0b5136` (leg 4) after review attempt 2 confirmed both fixes:
 
-`sloth::mtime` (`shell/init-sloth.sh:157`) returns the literal `unknown` when
-both `stat` forms fail. `sloth::cached` (`shell/init-sloth.sh:169`) then writes
-that `unknown` stamp together with the resolved value and, on the next shell,
-compares the stamp to itself and returns the stale value without re-resolving
-(probe: cold `unknown` writes `unknown\nOLDVALUE`; warm `unknown` prints
-`OLDVALUE`). This contradicts the documented design intent recorded at leg 1
-("`unknown` if neither works — no cache hits, live resolution") and weakens
-AC4 staleness invalidation in the one path the design names as its fallback.
+- **F1** — `sloth::cached` now short-circuits to live resolution when the
+  stamp is `unknown`, so nothing is written and the entry never matches
+  itself. Regression case `AC4 an unreadable mtime stamp is never cached`
+  fails on the pre-fix init (`git stash` probe) and passes on the fix.
+- **F2** — the AC6 case reads the wall clock through `now_ms`, which falls
+  back to whole seconds scaled up when `date +%N` prints a non-numeric value
+  (BSD/macOS prints a literal `N`). Simulated BSD `date` output yields a
+  numeric millisecond value instead of a `value too great for base` error.
 
-### F2 — `date +%s%N` is GNU-only; AC6 arithmetic fails on macOS/BSD
-
-`tests/shell/init_sloth.bats:248,252` uses `date +%s%N`. BSD/macOS `date`
-does not support `%N` and prints a literal `N` (`1735170000N`), so the
-arithmetic `_ms=$(((_t1 - _t0) / 1000000))` fails with `value too great for
-base` — AC6 fails on the target platform. CI runs `make test` (bats) on
-`macos-latest` and `ubuntu-latest` (`.github/workflows/ci.yml`).
+Battery at `a0b5136`: 10 ok / 0 failures;
+`bats --recursive tests/` 213 ok / 0 failures; core lint + static analysis
+ exit 0.
 
 ## Not blocking (notes)
 
