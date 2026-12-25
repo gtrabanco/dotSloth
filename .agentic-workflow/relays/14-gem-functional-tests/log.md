@@ -21,3 +21,39 @@
   final operational action. Leg 1: run P1 under `/execute-phase`'s contract,
   commit, record evidence + progress in the unit doc, refresh the baton, append
   `## Leg 1`, dispatch leg 2 (P2) as its final operational action.
+
+## Leg 1 — P1 (functional rewrite of tests 5-6 in tests/package/gem.bats)
+
+- Slice: P1 per the charter leg order — convert the two grep-based regression
+  guards (tests 5-6) into functional tests of `gem::update_apps` using
+  `mock_command` (exit 1 empty; exit 0 empty; exit 0 populated), keep the #265
+  false-positive and stderr-discard regressions, remove the grep bodies.
+- Implemented at 8fbc2c2: `tests/package/gem.bats` now 9 tests — `setup()`
+  clears mocks, binds `DOTLY_LOG_FILE` to `$BATS_TEST_TMPDIR/dotly.log`,
+  sources `gem.sh` + `log.sh` + `output.sh`; `_strip_ansi` strips colour codes
+  before text assertions. Three scenario tests + two regression tests:
+  (a) exit 1 empty → status 1 + "Error checking for updates (exit code 1)",
+  never "Already up-to-date"; (b) exit 0 empty → status 0 + "Already
+  up-to-date"; (c) exit 0 `rails (7.1.0 < 7.2.1)` → status 0 + `♦️  rails` /
+  `└ 7.1.0 -> 7.2.1` + `log::file` records "Updating ♦️ gem app: rails";
+  false-positive (exit 1 + error text on stdout never parsed); stderr-discard
+  (exit 0 + stderr text never parsed). `gem.sh` byte-identical at 8fbc2c2 vs
+  b021803.
+- Records: SPEC `### Obligations` O1–O4 → `verified` (O5 P2 `planned`),
+  Evidence rows AC1–AC6 + G1 diff-guard exception (466 lines > 400 · 10 files
+  > 8 — dominated by unit-doc/evidence carriers and mandated tests; no
+  production code touched; not shrunk per anti-gaming), Progress entry dated
+  22:05, section order fixed so `unit-doc validate` → ok (was misordered since
+  bootstrap). `decisions.md` gained the `path-protection-records@1` block
+  justifying the `tests/package/gem.bats` edit (P1, execute-phase).
+- Checks at 8fbc2c2: `SLOTH_PATH=$PWD bats tests/package/gem.bats` 9 ok ·
+  `bats --recursive tests/` 206 ok / 0 not ok · `./scripts/core/lint &&
+  ./scripts/core/static_analysis` exit 0 · `phase-lint` PASS both phases,
+  fingerprint 5583c0c4… unchanged · `unit-doc 14-gem-functional-tests validate`
+  ok · mutation probes: restoring `2>&1` fails test 9, removing the exit-code
+  check fails tests 5/8 (mutations reverted; `gem.sh` clean).
+- Decisions: keep `log::file` call assertion via the throwaway DOTLY_LOG_FILE
+  (the harness has no per-invocation recorder); `_strip_ansi` helper local to
+  the file (output.sh emits ANSI codes around text).
+- Next leg: P2 (gate & verify) per leg order; review attempt 1 of 3 pending
+  after P2. Dispatch `leg: "2"` as the final operational action.
