@@ -287,3 +287,9 @@ or "tidy" past entries — they're a record.
 ## 2026-12-25T15:17:14Z — feat/13-sloth-single-binary — narrative
 - **Commits:** 47 (`a7161f9c…0ec248b1`)
 - **Files:** 40 files
+## 2026-12-25T16:21:20Z — feat/13-sloth-single-binary — manual
+- **Commits:** 48 (`a7161f9c…1fbb6b18`)
+- **Files:** 40 files
+- **Summary:** Relay 13-sloth-single-binary wrap-up (post-close bookkeeping): the relay closed at leg 11 — F10 (the leg-9 fold's own rustfmt drift) folded at 77dd7df under owner authorization D9, cycle-4 coherence review APPROVED 0-findings at same code state, close-out ladder run. Since the session-summary entries: terminal baton flip committed f40aa92 (State: Complete, relay check PASS), a stray diagnostic line removed 0ec248b, and forge state re-verified this turn: PR #348 OPEN, MERGEABLE, head 1fbb6b1, review-change receipt still current (verify: current:true, non-affecting head delta over scope manifest b4a7df0c).
+- **Decisions:** 1) The terminal baton flip was eventually committed (f40aa92) — unlike the units 01/02 precedent — and receipt currency survives because verify reports the head delta non-affecting vs the recorded scope manifest; keep citing that verify line if the receipt is questioned at the merge gate. 2) Session-log hygiene: a stray diagnostic line in docs/LOGS.md was removed append-only-style by commit 0ec248b rather than an in-place history rewrite.
+- **Next:** No relay work remains (relay check 13-sloth-single-binary: Complete, PASS, 11/11 legs). PR #348 (OPEN, MERGEABLE, Closes #342) awaits the owner's explicit merge decision — the repo hard rule forbids merging without it. After merge, roadmap row 13 settles done; AC7 live-Release self-update run and AC14 macOS half ride the release unit. Verify any time: review-receipt verify --pr 348 and relay check 13-sloth-single-binary.
