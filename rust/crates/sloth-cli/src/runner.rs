@@ -152,10 +152,7 @@ fn version_text(content: &str, name: &str) -> String {
     // awk's `$NF` over the whole line after separators `[=|"]` collapse to
     // spaces — quirks included: `"5.0";` → `;`, `""` → the marker token,
     // `1|2` → `2` (live-probed against mawk 1.3.4, the docs.sh runtime).
-    let declared: Vec<String> = content
-        .lines()
-        .filter_map(assignment_nth_field)
-        .collect();
+    let declared: Vec<String> = content.lines().filter_map(assignment_nth_field).collect();
     if let Some(highest) = declared
         .iter()
         .max_by(|a, b| dot_cli::builtins::version_cmp(a, b))
