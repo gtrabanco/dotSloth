@@ -182,8 +182,19 @@ degradation recorded per protocol, work not blocked.
 - **E4** — 2026-12-25, **negative control**: battery re-run against `97795e3:shell/init-sloth.sh` (pre-cache init) · 7 of 9 cases fail (AC1, AC3, AC4-brew, AC4-gem, AC5-skip, AC6, AC8) — the battery is not vacuous; the two passing cases are the ones whose behavior must hold on both sides (AC2 cold parity, AC5 GEM_HOME-off-PATH still resolving).
 - **E5** — 2026-12-25, AC6 timing receipt: 50 ms-per-spawn stubs, 5 runs each — warm cache 248 ms total / 49 ms avg per sourced section; pre-cache base 1301 ms / 260 ms avg; delta 210 ms per shell, matching the 3 interpreter spawns eliminated (brew, gem, python3) plus the removed duplicate python3 call (~4 spawns on macOS). Warm stub spawn count 0.
 - **E6** — 2026-12-25, AC6 manual macOS `zsh -i -c exit` loop: **not run here** (Linux sandbox, no macOS shell) — carried in Evidence as an open manual row per AC6's manual layer; the bats timing helper and the stub-env receipt above satisfy the automated layer.
+- **E7** — 2026-12-25, review attempt 2 fold (leg 4) at `a0b5136`: `bats tests/shell/init_sloth.bats` exit 0 · 10 ok / 0 failures (new `AC4 an unreadable mtime stamp is never cached` fails on the pre-fix init, passes on the fix); `now_ms` reproduces a numeric millisecond value under BSD `date +%N` output; gate exit 0; `bats --recursive tests/` 213 ok / 0 failures. `review-receipt emit --pr 349` → current at `1deaf4c8b676ca8d7b5b5e6adf53b586668f88ba`.
 
 ## Progress log
+
+2026-12-25 — leg 4 review attempt 2: folded F1 (`sloth::cached` no longer
+stores the `unknown` stamp — live resolution every start) and F2 (AC6 timing
+reads a portable millisecond clock; BSD/macOS no longer aborts the
+arithmetic). New regression case proves the pre-fix behavior fails and the
+fix passes. `review-findings.md` rows marked `folded: yes`; review receipt
+emitted at `1deaf4c` (attempt 2 of 3, `REVIEW-PASS`), `review-state` head
+recorded. Gate re-run: lint 0, static_analysis 0, battery 10 ok, `bats
+--recursive tests/` 213 ok / 0 failures. Remaining: diff-guard exception
+(672 lines / 10 files vs 400 / 8) and the AC6 manual macOS row (E6).
 
 2026-12-25 — P2 bats battery (`tests/shell/init_sloth.bats`, 9 cases):
 AC1 warm 0 spawns + cold==warm PATH, AC2 cold diff against the base
