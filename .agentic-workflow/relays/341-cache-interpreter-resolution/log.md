@@ -170,3 +170,21 @@
   the packet set `State: Complete` (any branch commit voids the SHA-bound
   receipt — re-emit after committing), or whether the owner must answer the
   diff-guard question first.
+
+## Leg 4 close-out (2026-12-25)
+
+- Recorded the diff-guard breach as exception **G1** in the branch SPEC
+  (`diff-guard --base 299686a` → 756 lines / 11 files vs 400 / 8; no honest
+  split, no shrink — implementation is 78 lines, the rest is the mandated
+  test layer and the unit doc/evidence carriers). Follows the feature-unit
+  convention (G1/G2/G3 in 13-sloth-single-binary, G7/G9 in 02-rust-dot-cli).
+- Committed `05968c8` docs(SPEC G1) and re-emitted the SHA-bound review
+  receipt at that head — `review-receipt verify --pr 349` → current — then
+  marked the baton `State: Complete` / `Phase: done`.
+- `relay check` → PASS (`state: Complete`, `legs: 4 → 5`, `phase: done`,
+  `dispatch: none`); `relay closeout` → PASS with
+  `precondition: a current review-change receipt at the PR head` and
+  `→ Next: /audit-pr https://github.com/gtrabanco/dotSloth/pull/349`.
+- Finish line: AC1–AC8 automated layer green; AC6 manual macOS row (E6) stays
+  open — the environment has no macOS shell. PR #349 remains OPEN and merge
+  needs explicit human permission per repo rule.
