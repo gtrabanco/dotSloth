@@ -423,11 +423,10 @@ owner's Q5/D5 answer; leg 1 dispatches by code.)
 ## Findings
 
 OPEN rows only — rows are appended by `review-change`/`triage-issue` only.
-Currently empty: R1–R7 folded at leg 7 (F1–F7), R8–R9 folded at leg 9 (F8–F9).
+Currently empty: R1–R7 folded at leg 7 (F1–F7), R8–R9 folded at leg 9 (F8–F9), F10 folded at leg 11 (owner-authorized exceptional fold — D9; `## Log` F10).
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F10 | AC11 · rust/crates/sloth-cli/src/runner.rs:152 | code | WARNING | blocking | source | fold-findings |
 
 ## Log
 
@@ -537,16 +536,22 @@ progress · `F<n>` folded finding.
 - **F9** — 2026-12-24 (leg 9), folded R9 (AC4 `-v` assignment end anchor + `$NF`) — root cause: the assignment branch matched `SCRIPT_VERSION` anywhere with no `"?;?$` end anchor and re-derived the value from the marker substring instead of awk's `$NF` of the gsub-collapsed whole line. Fix: `version_text`'s declared filter is now `assignment_nth_field` — selection replays the ERE tail (`"? (.[^";]*) "? ;? $` against the tail after one mandatory `[=| ]` separator, mawk no-backtracking semantics) and the value is the gsub'd line's LAST whitespace field, so the oracle's quirks hold: `"5.0";` → `;`, `""` → the marker token, `1|2` → `2`, `SCRIPT_VERSION ="5.0"` never selects (single mandatory separator), an unclosed `"` still selects (`.` may be the quote). A 28-line differential check (single- + multi-line fixtures ran through the real `docs::parse_version` vs the rebuilt branch, byte `cmp`) plus the E43 tests-first battery pin every case; internal to `version_text`, no API change. Part of the leg-9 fold commit.
 - **V1** — AC11 · rust/crates/sloth-cli/src/runner.rs:152 · reviewer review-change · HEAD 785a419d427a46cc6e83409848c2bb3a9cd0ad70 · recheck `cargo fmt --check` from rust/ (reproduces: exit 1, single hunk — the `let declared` chain at line 152; corroboration: `git diff a4d67c8 -- rust/` empty and `git show 1e8bc19:.../runner.rs | rustfmt --check` exit 0, pinning the drift to a4d67c8's own bytes; `cargo test --locked` 219/0 and clippy 0 stay green) · confirmed
 - **G6** — 2026-12-24 (leg 10), review attempts used: 3 of 3 — re-review **REVIEW-FAIL** (cycle 3), post-correction attempt over the R8/R9 corrections + E43/F8/F9 with prior supported decisions carried forward. Corrections verified folded: 22 live fixtures byte-equal the `docs::parse_version` oracle on the release binary, incl. 6 probes beyond E43's set (multi-pick `sort -Vr`, inner vs trailing bare `#?`, header/assignment precedence, `SCRIPT_VERSION|5`, `x=foo ... y=bar` gsub, 3-way pick); the 3 E43 parity tests green; `runner_tests` 20/20; `cargo test --locked` 219/0 · clippy 0 · release 0 · repo gate lint + static_analysis 0 · obligations 8/8 PASS · unit-doc validate ok:true · relay check PASS. One residual finding: **F10** (WARNING, AC11) — the fold commit a4d67c8 ships a rustfmt drift on its own hunk (`let declared` chain, runner.rs:152), so `cargo fmt --check` exits 1 at HEAD under both installed toolchains; E43's `fmt 0` receipt does not hold (the PR's next CI Format job would fail this tree). The attempt-3 budget is exhausted (relay note: any further leg must start from Needs help for owner review) — next leg folds F10 (one-line format) and re-runs the battery, with the re-review route taken from the owner's decision recorded in the relay packet.
-- **F10** — 2026-12-24 (attempt 3, F-row for review finding R10) — AC11 `cargo fmt --check` does not hold at the reviewed head: the leg-9 fold commit a4d67c8 introduced a rustfmt drift on its own hunk (the `let declared: Vec<String>` chain at rust/crates/sloth-cli/src/runner.rs:152 must collapse to one line under rustfmt 1.10.0/1.11.0 stable), so the frozen AC11 gate exits 1 at HEAD while E43 records `fmt 0` (a mis-run cited check — the drift is inside the fold commit's bytes; `git diff a4d67c8 -- rust/` is empty and the pre-fold leg-7 head formats clean). WARNING · blocking impact · class source · route fold-findings (a one-line format fix; the relay packet's attempt note governs the next leg's route).
-- **E43** — 2026-12-24 (leg 9), tests-first R8/R9 battery red then green: 3 new oracle-parity tests (`version_header_whitespace_is_the_oracle_strip_not_a_trim`, `version_header_bare_marker_lines_match_the_oracle`, `version_assignment_end_anchor_and_nth_field_match_the_oracle` — the last over 8 end-anchor/`$NF` fixtures incl. the live-divergent `"5.0" # bump` / `SCRIPT_VERSION_X` / `1|2`) each RED against the pre-fix implementation (byte-exact divergences in the run log), GREEN after; `runner_tests` 20/20. Fold battery re-run: `cargo test --locked` 219 passed / 0 failed (was 216; +3) · `cargo fmt --check` 0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked --release` 0 · repo gate lint + static_analysis 0 (charter env) · `relay obligations` 8/8 PASS · `unit-doc validate` ok · `relay check` PASS · live surface (release binary `sloth-cli` and the `bin/sloth` shim): `#?   Deep indent` / `#? Trailing x   ` headers and `SCRIPT_VERSION="5.0" # bumped` + `SCRIPT_VERSION_X=1.2` byte-equal the `docs::parse_version` oracle (incl. the `$( )`-shaped `v0.0.0` fall-through).
+- **F10** — 2026-12-24 (leg 11), folded F10 (AC11 rustfmt drift, attempt-3 finding) — root cause: the leg-9 fold commit a4d67c8 introduced a rustfmt drift on its own hunk (the `let declared: Vec<String>` chain at rust/crates/sloth-cli/src/runner.rs:152 did not collapse to one line under rustfmt 1.10.0/1.11.0 stable), so the frozen AC11 gate exited 1 at HEAD while E43 recorded `fmt 0` (a mis-run cited check — the drift was inside the fold commit's bytes; `git diff a4d67c8 -- rust/` empty and the pre-fold leg-7 head formatted clean). Fix: the chain is one line (`content.lines().filter_map(assignment_nth_field).collect()`), pure formatting, semantics byte-identical (all 219 tests incl. the 20 runner oracle-parity tests stay green). Part of the leg-11 fold commit 77dd7df.
+- **E44** — 2026-12-24 (leg 11), fold F10 battery at head 77dd7df: `cargo test --locked` 219 passed / 0 failed · `cargo fmt --check` 0 (was 1 at a15d397 — F10 closed) · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked --release` 0 · repo gate lint + static_analysis 0 (charter env) · `runner_tests` 20/20 oracle-parity green.
+- **D9** — 2026-12-24 (leg 11), owner decision (ask cacd898e, `f10_route` = authorize_fold_rereview): authorize the exceptional fold of F10 plus one further coherence re-review (cycle 4) beyond the exhausted 3-attempt budget, then the close-out ladder on pass. Recorded here and in the relay log; the review cap is lifted for this one final pass only.
+- **G7** — 2026-12-24 (leg 11), coherence review cycle 4 (owner-authorized, D9), scope = F10 correction at 77dd7df + battery receipts E44: fold verified (one-line format drift closed, semantics unchanged), 0 confirmed findings, verdict **APPROVED**; review receipt posted at the PR head and verified current (baton `Review:` line).
 
 ## Next
 
-Relay leg 6 — coherence review (attempt 1 of 3) over the whole relay result
-against the charter and the unit doc (AC1–AC14 + the finish line's close-out
-ladder). Packet: `.agentic-workflow/relays/13-sloth-single-binary`
-(State: Active, leg 6). PR #348 is open at head 4e259e5; ubuntu CI green, the
-macOS arms cancelled on hosted-runner capacity (recorded environment gap).
+Relay complete. Legs 1–5 executed P1–P5; leg 6 ran coherence review
+attempt 1 of 3 (REVIEW-FAIL, R1–R7 folded F1–F7 at leg 7); leg 8 ran attempt
+2 of 3 (REVIEW-FAIL, R8–R9 folded F8–F9 at leg 9); leg 10 ran attempt 3 of 3
+(REVIEW-FAIL, F10 — the leg-9 fold's own rustfmt drift, fixed at leg 11 by
+owner-authorized exceptional fold D9); leg 11 folded F10 at 77dd7df, re-ran
+the battery (E44), passed the owner-authorized cycle-4 coherence review (G7,
+APPROVED) and ran the close-out ladder (`review-change:pass` receipt current
+at the PR head, `relay check` PASS, baton State: Complete). Merging PR #348
+is the owner's explicit call.
 
 ## References
 
