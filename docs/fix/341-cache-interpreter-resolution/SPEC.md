@@ -1,0 +1,177 @@
+# fix/341-cache-interpreter-resolution
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+## Objective
+
+Cut interactive shell startup cost by removing interpreter spawns from the warm
+path of `shell/init-sloth.sh` (tracked issue #341): cache `brew --prefix`,
+`gem env gempath`, and `python3 site.USER_BASE` resolution under a user cache
+dir, and stop spawning `python3` twice per shell start. Warm caches ⇒ zero
+interpreter subprocesses; cold cache ⇒ byte-identical behavior, just slower.
+Drafted from `docs/fix/_TEMPLATE/SPEC.md` (lighter fix ceremony) restructured
+to the unit-doc shape the router triages.
+
+## Why
+
+Every interactive shell start pays deterministic interpreter spawns for values
+that effectively never change between starts (evidence at HEAD 299686a):
+
+1. `"$BREW_BIN" --prefix` — `shell/init-sloth.sh:173` — a Ruby process
+   (~100–200 ms) whenever Brew lives outside the well-known-prefix chain.
+2. `gem env gempath` — `shell/init-sloth.sh:211-212` — a Ruby interpreter
+   (~100 ms) just to build PATH entries.
+3. `python3 -c 'import site; print(site.USER_BASE)'` spawned **twice** on each
+   of lines 239 and 240 (~50–100 ms per Python startup, ×4 forks); the second
+   spawn recomputes a value already stored in `python_path`.
+
+Root cause: the init file treats every shell start as cold resolution; there
+is no persistence between starts for these three lookups.
+
+## User outcome
+
+A warm shell adds no interpreter spawns to startup (issue target: the
+init-sloth PATH section adds < 50 ms warm); first run after a toolchain change
+still resolves correctly with zero user-visible difference.
+
+## Acceptance criteria
+
+Each maps to a test layer (bats = automated; manual = human check).
+
+1. **AC1 — warm cache zero spawns.** With fresh cache state present,
+   python/gem/brew stubs record **0 invocations** on the PATH-construction
+   path; the resolved `path`/`PATH` equals the cold run's values under the
+   same stubs. (bats, invocation-counting stubs.)
+2. **AC2 — cold behavior unchanged.** With no cache present, exported
+   `PATH`/`HOMEBREW_PREFIX`/`HOMEBREW_CELLAR`/`HOMEBREW_REPOSITORY`/`MANPATH`/
+   `INFOPATH`/`path` equal today's output under the same stubs. (bats, A/B.)
+3. **AC3 — double python3 spawn removed.** The USER_BASE lookup runs **once**
+   per shell start (was 4: two per line × two lines) and the stored value is
+   reused for `path+=`. (bats, invocation-counting stub.)
+4. **AC4 — staleness invalidation.** Touching the stub brew/gem/python binary
+   (simulating an upgrade) makes the next shell re-resolve live and rewrite
+   the cache; PATH stays correct. (bats.)
+5. **AC5 — `GEM_HOME` set ⇒ gem spawn block skipped.** With `GEM_HOME`
+   exported, no `gem` stub invocation and no gempath entries appended.
+   (bats.)
+6. **AC6 — warm section cost < 50 ms.** Timing loops over the sourced section
+   in a stub env; manual macOS `zsh -i -c exit` loop recorded in Evidence.
+   (bats timing helper + manual checklist row.)
+7. **AC7 — repo gate green.** `./scripts/core/lint &&
+   ./scripts/core/static_analysis` exit 0; new/extended bats suites pass.
+   (local + CI.)
+8. **AC8 — startup sanity.** `env -i`-cleaned scratch shell sources
+   `shell/init-sloth.sh` to completion without errors, warm and cold.
+   (bats smoke + manual.)
+
+## Impact
+
+- **Consumes**: `shell/init-sloth.sh` (single file, 322 lines) — the loader
+  sources it for every interactive shell (`scripts/core/loader:61-64,113-116`).
+- **Feeds**: nothing downstream yet; the Rust release unit that eventually
+  retires the Bash startup surface inherits a faster file worth porting.
+- **Blast radius**: every interactive shell on macOS/Linux/FreeBSD. A wrong
+  cache could point PATH at a stale prefix — mitigated by mtime-staleness
+  invalidation, explicit-env precedence (`HOMEBREW_PREFIX`, `GEM_HOME`
+  exported values win over cache), and read-miss fall-through to live
+  resolution (self-healing).
+- **Detection lead time**: instant — a wrong PATH is visible on the first
+  command; a broken init file kills every new shell.
+
+## Non-goals
+
+- Migrating shell init to the Rust binary — the Rust roadmap units 01/02/13
+  replaced only CLI entrypoints; unit 13 "Stops being true"/"Feeds" keeps the
+  Bash shell surface until a release unit retires it. This fix touches Bash
+  init only.
+- Caching other spawns (nix, macports, uname) — separate issue.
+- `dot`/`up` runtime performance — different commands.
+- CI startup path (`DOTLY_ENV=CI` messages stay untouched).
+
+## Future cost
+
+| Trigger | Action |
+|---|---|
+| A future change adds a fourth interpreter spawn to init | Extend the same file-cache helper; the helper is local to init-sloth.sh |
+| The Rust release unit replaces shell init entirely | Wrap/delete this unit; cache design ports to the replacement |
+
+## Applicable tests
+
+bats integration: execute the real `shell/init-sloth.sh` inside a controlled
+stub environment (repo testing philosophy: integration over heavy mocking).
+Stubs are thin counter scripts on `PATH` (existing `tests/helpers/mock.sh`
+harness), not behavior doubles of libraries. AI-attribution: per CLAUDE.md,
+GitHub comment content only — committed tests carry no AI markers.
+
+## Known pre-existing issues
+
+- `shell/init-sloth.sh` double blank line — pre-existing lint noise on `main`
+  (noted in unit 01/02/13 SPECs; clean at CI-pinned shfmt v3.8.0) — do not fix
+  here unless the touched region includes it.
+- `${HOMBREW_SLOTH:-false}` typo (line ~72) — pre-existing; out of scope.
+
+## Tasks
+
+- P1 — Cache layer: make the brew/gem/python blocks spawn-free when fresh, in `shell/init-sloth.sh` — helpers use `$XDG_CACHE_HOME/sloth` (fallback `~/.cache/sloth`), `mkdir -m 700`-guarded so an unwritable cache never aborts startup, staleness keyed to producing-binary mtime, explicit env (`HOMEBREW_PREFIX`, `GEM_HOME`) wins over cache, the USER_BASE lookup computed once and reused, new helper variables unset in the trailing loader `unset` line (validator: `./scripts/core/lint && ./scripts/core/static_analysis` both exit 0, `bats --recursive tests/` stays green)
+- P2 — Bats suite: new bats file driving the real init file in a scratch env with counting stubs covering AC1 (warm zero spawns), AC2 (cold byte-identical), AC3 (one python spawn), AC4 (mtime invalidation), AC5 (`GEM_HOME` skip), AC8 (startup sanity), plus an informational AC6 timing run (validator: `bats tests/shell/init_sloth.bats` exit 0 and `bats --recursive tests/` exit 0)
+- P3 — Hardening & PR: full-suite gate re-run and diff guard against base `299686a`, push branch from worktree `feat-fix-341` per CLAUDE.md worktree rule, open PR against `main` with body listing ACs and `Closes #341`, merge requires explicit human permission per repo rule (validator: `git status --porcelain` empty after push and `gh pr view --json state,url` reports an OPEN PR against main)
+
+*(P2 may land in the same PR as one logical change; the phase order is fixed.)*
+
+## Evidence
+
+### Triaged steps
+
+```text
+TRIAGE — 341 (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/341-cache-interpreter-resolution
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/341-cache-interpreter-resolution/ (charter → docs/fix/341-cache-interpreter-resolution/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 341-cache-interpreter-resolution P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/341-cache-interpreter-resolution/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/341-cache-interpreter-resolution", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 341-cache-interpreter-resolution` to PASS before writing `State: Complete`
+```
+
+### Plan step receipts (2026-12-25)
+
+```text
+verdict PASS
+fingerprint: 6559ac19c352855a384e7e5beaa52c7ec315f011079391583030a5134bb8263d
+P1 Phase-lint: PASS (6/6) · fingerprint P1:unit-doc:1:cache-layer
+P2 Phase-lint: PASS (6/6) · fingerprint P2:unit-doc:1:bats-suite
+P3 Phase-lint: PASS (6/6) · fingerprint P3:unit-doc:1:hardening-pr
+```
+
+Memory probe (see MEMORY.md protocol; not unit-owned): `MEMORY PROBE — degraded`
+— session-ambiguity failed (3 ambiguous runtime sessions, 20 sync findings);
+degradation recorded per protocol, work not blocked.
+
+| AC | command | exit/digest | output (≤2 lines) | verified-by |
+|---|---|---|---|---|
+| — | not yet executed | — | — | — |
+
+## Progress log
+
+2026-12-25 — SPEC drafted from issue #341 (alive check passed; pre-spec at
+docs/pre-spec/2026-12-25-341-cache-interpreter-resolution.md) → (uncommitted)
+— next: triage block pasted; plan step (phase-lint) then owner's relay/inline
+answer gates P1.
+
+## Next
+
+Run `runner unit-route --triage 341` and paste the block below; then P1.
+
+## References
+
+- Issue #341 (forge-read issue 341, owner content, verified 2026-12-25).
+- `scripts/core/loader:61-64,113-116` — init-sloth.sh is the live ingestion path.
+- Roadmap units 01/02/13 — Rust migration scope stops at CLI entrypoints.
+- `docs/features/_TEMPLATE/SPEC.md`, `docs/fix/_TEMPLATE/SPEC.md` — templates.
+- Pre-spec: `docs/pre-spec/2026-12-25-341-cache-interpreter-resolution.md`.
