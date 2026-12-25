@@ -31,7 +31,8 @@
   `../dotSloth-fix-341-cache-interpreter-resolution` is outside the agent write
   guard, which refuses every edit there. Branch `fix/341-cache-interpreter-resolution`
   opened from `97795e3`.
-- Implemented `sloth::cached` + `sloth::mtime` in `shell/init-sloth.sh`:
+- Implemented `sloth::cached` + `sloth::mtime` + `sloth::python_user_base` in
+  `shell/init-sloth.sh`:
   two-line cache records (mtime stamp + value) under
   `$XDG_CACHE_HOME/sloth` (fallback `~/.cache/sloth`, `chmod 700`; an
   unwritable dir disables caching instead of aborting startup) for
@@ -43,8 +44,11 @@
   vars and functions are unset at the trailing loader unset line.
 - Decisions: cache layout stays one file per lookup (see `decisions.md` row
   from triage — no merge, no TTL); `sloth::cached` prints live output when the
-  cache is disabled so the callers have a single code path.
-- Checks at `81402d3`: core lint 0, static_analysis 0, `bats --recursive
+  cache is disabled so the callers have a single code path; `GEM_HOME` gate
+  closed on the issue's "and on PATH" wording (recorded in `decisions.md`).
+- Commits: `279cc94` fix(shell) + `09501d0` docs(decisions); packet refresh is
+  a separate chore on `main`.
+- Checks at `279cc94`/`09501d0`: core lint 0, static_analysis 0, `bats --recursive
   tests/` 203 ok / 0 failures. Manual A/B harness (stub `brew`/`gem`/`python3`
   counting invocations, scratch HOME/XDG_CACHE_HOME) — cold: 3 spawns (brew,
   gem, python3), warm: 0 spawns, cold env dump byte-identical to `main`
