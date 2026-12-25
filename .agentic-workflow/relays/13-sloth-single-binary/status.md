@@ -1,60 +1,12 @@
 # Baton — 13-sloth-single-binary
 
-State: Needs help
-Legs: 10 → 11
+State: Complete
+Legs: 11 → 11
 Phase: done
-Phase note: attempt 3 (last) ran REVIEW-FAIL; the relay's
-review budget rule stops further autonomous re-review; the continuation
-decision belongs to the owner.
-
-Location: branch `feat/13-sloth-single-binary` @ a15d397 (worktree
-`../dotSloth-feat/13-sloth-single-binary`) — PR #348 open, delivery head
-a15d397 (review receipt commit; the fail receipt is a trace, not currency).
-Progress: implementation complete and verified — P1–P5 done; attempt-1
-findings R1–R7 folded (F1–F7) and attempt-2 findings R8/R9 folded (F8/F9),
-with R8/R9 verified live on this leg (22 fixtures byte-equal the
-`docs::parse_version` oracle on the release binary, incl. 6 probes beyond
-E43's set). The full battery at the reviewed head a15d397: `cargo test
---locked` 219/0 · clippy `-D warnings` 0 · release build 0 · repo gate lint
-+ static_analysis 0 (charter env) · `relay obligations` 8/8 PASS ·
-`unit-doc validate` ok:true · `relay check` PASS — every gate green EXCEPT
-one residual finding.
-Review: attempts used **3 of 3 — exhausted**. Attempt 3 verdict REVIEW-FAIL
-(cycle 3), typed `review-change:fail` receipt posted at the reviewed head
-a15d397 (verify: status failed, cycle 3, 1 open). The review's own rules cap
-re-review after corrections at two cycles; a third-cycle re-review needs
-explicit user instruction — same constraint the relay budget reached.
-Findings: **F10** (WARNING, blocking, class source, route fold-findings)
-open — `## Findings` row + V1 confirmation mark + G6 verdict entry in the
-unit doc. One open finding total.
-
-F10 (the concrete blocker): the leg-9 fold commit a4d67c8 shipped a rustfmt
-drift on its own hunk in `rust/crates/sloth-cli/src/runner.rs:152` — the
-`let declared: Vec<String> = content.lines().filter_map(assignment_nth_field)
-.collect();` chain must be one line. `cargo fmt --check` exits 1 at HEAD
-(both installed toolchains 1.10.0/1.11.0), so AC11's frozen gate and E43's
-`fmt 0` receipt do not hold; the PR's next CI Format job would fail. The fix
-is a one-line `cargo fmt` application in the same fold style as prior cycles.
-
-Blockers / decision needed from the owner: the review budget is exhausted
-(attempt 3 of 3 ran and failed) and the workflow's re-review cap says a
-further review needs explicit user instruction. The owner must decide one
-of:
-1. Authorize one exceptional leg: fold F10 (apply `cargo fmt` equivalent to
-   runner.rs:152, re-run the battery, push) + one further coherence
-   re-review pass, then run the close-out ladder (pass receipt, merge gate).
-   The fix itself is mechanical; only the extra review round needs approval.
-2. Treat the attempt-3 run as terminal: fix F10 as a standalone format
-   commit without another formal review round (owner-accepted deviation),
-   then close-out.
-3. Stop here: PR #348 reviewed through attempt 3, F10 left open for the
-   user to fix and re-review manually outside the relay.
-
-Next leg (11) if authorized as (1): fold F10 (F11 receipt, one-line format
-at runner.rs:152), battery re-run (`cargo test --locked`, fmt, clippy,
-release, repo gate, obligations, unit-doc validate, relay check),
-coherence re-review scoped to the F10 correction + battery receipts, and on
-PASS the close-out ladder: push, post `runner review-receipt emit --pr 348
---head <reviewed sha> --scope-base main`, record `Review: receipt current at
-<40-hex> · pr https://github.com/gtrabanco/dotSloth/pull/348`, `relay check`
-PASS, baton `State: Complete`.
+Location: branch `feat/13-sloth-single-binary` @ 7f37403973f3623f2d3a7f73c65c61a0af848e21 (pushed to origin) — PR #348 https://github.com/gtrabanco/dotSloth/pull/348 (base `main`, `Closes #342`, OPEN; `review-change:pass` receipt current at the PR head 7f37403)
+Progress: P1–P5 complete and evidenced (legs 1–5). Coherence review attempts 1–3 (legs 6, 8, 10): FAIL findings R1–R7 folded at leg 7 (F1–F7), R8–R9 folded at leg 9 (F8–F9), F10 (the leg-9 fold's own rustfmt drift at `rust/crates/sloth-cli/src/runner.rs:152`) at leg 10. Leg 11: owner-authorized exceptional fold (D9, ask cacd898e `f10_route` = authorize_fold_rereview) — F10 folded at 77dd7df (one-line `cargo fmt` application, semantics byte-identical), battery re-run green (E44), coherence review cycle 4 **APPROVED** (G7, 0 confirmed findings, reviewed head 7f37403), close-out ladder run.
+Review: receipt current at 7f37403973f3623f2d3a7f73c65c61a0af848e21 · pr https://github.com/gtrabanco/dotSloth/pull/348
+Review record: R1 (attempt 1 FAIL, closed F1) · R2 (attempt 2 FAIL, closed F8/F9) · R3 (attempt 3 FAIL, closed F10) · cycle 4 APPROVED (G7, owner-authorized D9) — in the unit doc `## Log`.
+Checks (E44, head 77dd7df; code state unchanged at 7f37403): `cargo test --locked` 219 passed / 0 failed · `cargo fmt --check` 0 · `cargo clippy --all-targets -- -D warnings` 0 · `cargo build --locked --release` 0 · repo gate `./scripts/core/lint` + `./scripts/core/static_analysis` 0 (charter env) · `relay obligations 13-sloth-single-binary` 8/8 PASS · `unit-doc 13-sloth-single-binary validate` ok:true · `ceremony findings read` 0 rows / 0 defects · `review-receipt verify --pr 348` current at 7f37403 · `relay check` PASS.
+Gaps: none inside relay scope. AC7's live GitHub Release run remains the manual receipt (no published Release exists yet — Future); AC14's macOS half rides the release unit's CI arm (recorded environment gap E31). Merging PR #348 is the owner's explicit call (repo hard rule — no merge without explicit human permission). No successor dispatched.
+Blockers: none.
