@@ -1,0 +1,3 @@
+# Log — 14-gem-functional-tests
+
+- 2026-12-25 conductor — bootstrap: SPEC from issue #273 (`--from-issue`), pre-spec@1 written (claims verified at b021803, dependency feature 09 PR #303 merged verified via forge-read), decisions.md seeded (2 cheap defaults + relay-seam OPEN), roadmap row 14 registered in-progress, unit-route --triage block pasted verbatim into Evidence, phase-lint PASS ×2 (fingerprint 5583c0c4…), branch `feat/14-gem-functional-tests` + worktree `../dotSloth-14-gem-functional-tests` created. Relay-seam question sent to owner. Next: on "relay" → set State: Active, dispatch leg 1 (P1 functional rewrite); on "inline" → /execute-phase 14-gem-functional-tests P1 in this session.
