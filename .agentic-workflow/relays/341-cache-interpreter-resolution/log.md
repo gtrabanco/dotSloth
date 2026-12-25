@@ -93,3 +93,10 @@
   --recursive tests/` 212 ok / 0 failures (203 existing + 9 new).
 - Next leg: P3 (full gate re-run, push, PR with `Closes #341`, review receipt
   at the PR head, `runner relay check`) before `State: Complete`.
+- Follow-up on the branch: `31c602e` (comment only) documents the AC6
+  walk-clock bound — the 50 ms target is measured per sourced section in the
+  receipt, the bats bound only catches a warm path that falls back to spawning
+  interpreters. Verified AC1's cold==warm PATH comparison is real: 643-byte
+  PATH on both runs, containing the resolved `prefix/bin` and `pybase/bin`
+  entries. Checks re-run at `31c602e`: battery 9 ok, `bats --recursive tests/`
+  212 ok, gate exit 0.
