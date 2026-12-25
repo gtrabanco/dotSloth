@@ -57,3 +57,12 @@
   the file (output.sh emits ANSI codes around text).
 - Next leg: P2 (gate & verify) per leg order; review attempt 1 of 3 pending
   after P2. Dispatch `leg: "2"` as the final operational action.
+
+## Leg 2 — P2 (gate & verify)
+
+- Slice: P2 per the charter leg order — verification gate + full suite, phase-lint the unit doc, flip O5, refresh Evidence/Progress, diff-guard against base `b021803`.
+- Ran at 8fbc2c2, recorded at cef8c17: `SLOTH_PATH=$PWD bats tests/package/gem.bats` 9 ok · `SLOTH_PATH=$PWD bats --recursive tests/` 206 ok / 0 not ok · `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && ./scripts/core/static_analysis` exit 0 · `phase-lint docs/features/14-gem-functional-tests/SPEC.md` PASS, fingerprint 5583c0c4… unchanged · `unit-doc 14-gem-functional-tests validate` ok · `relevant-files --base b021803` PASS · `relay obligations` 5/5 verified PASS · `relay check` PASS.
+- Records: SPEC `### Obligations` O5 → `verified`; G1 re-measured at P2 head — `diff-guard --base b021803 --unit 14` → `Lines: 504 > 400 · Files: 8 > 8`; the P1 reading (466 / 10) was taken while the packet files were still untracked. Exception stands, not shrunk (anti-gaming), no production code touched, `gem.sh` byte-identical. Progress entry dated 22:25; `## Next` now points at the coherence review.
+- Note for the review: the SPEC `## Tasks` O3 row's own wording says `213+ ok` while the file suite measures 206 ok — carried from the frozen plan; the Evidence row (206 ok) is the measured one.
+- Decisions: none new.
+- Next leg: coherence review attempt 1 of 3 — the finish line's close-out ladder (push, PR with `Closes #273`, receipt at the PR head, `relay check` PASS, `State: Complete`) still untouched. Dispatch `leg: "3"` as the final operational action.
