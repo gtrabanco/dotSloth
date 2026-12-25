@@ -169,10 +169,12 @@ sloth::python_user_base() {
 sloth::cached() {
   local _name="$1" _stamp="$2" _file _stored_stamp _stored
   shift 2
-  [[ $_sloth_cache_ready == true ]] || {
+  # An unknown stamp cannot be compared, so it must never be stored: a cached
+  # `unknown` would match itself forever and freeze a stale value.
+  if [[ $_sloth_cache_ready != true || $_stamp == unknown ]]; then
     "$@"
     return $?
-  }
+  fi
   _file="${_sloth_cache_dir}/${_name}"
   if [[ -r "$_file" ]]; then
     {

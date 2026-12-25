@@ -214,6 +214,28 @@ setup() {
   [[ "${output}" == *"gem_dir=1"* ]]
 }
 
+@test "AC4 an unreadable mtime stamp is never cached" {
+  # Point `stat` at a command that cannot report a stamp, so `sloth::mtime`
+  # answers `unknown` and the entry must stay uncached: a stored `unknown`
+  # would match itself forever and freeze a stale value.
+  cat > "${ROOT}/bin/stat" << 'STUB'
+#!/usr/bin/env bash
+exit 1
+STUB
+  chmod +x "${ROOT}/bin/stat"
+  local _path="${ROOT}/bin:${ROOT}/renderer:${BASE_SYSTEM_PATH}"
+
+  run init_snip "${INIT_FILE}" probe PATH="${_path}"
+  [ "${status}" -eq 0 ]
+  [ ! -e "${ROOT}/cache/sloth/gem-gempath" ]
+
+  : > "${ROOT}/log"
+  run init_snip "${INIT_FILE}" probe PATH="${_path}"
+  [ "${status}" -eq 0 ]
+  [ "$(spawns "${ROOT}" gem)" -eq 1 ]
+  [[ "${output}" == *"gem_dir=1"* ]]
+}
+
 # ── AC5 — GEM_HOME set ⇒ gem spawn block skipped ────────────────────────────
 
 @test "AC5 GEM_HOME with its bin on PATH skips the gem block entirely" {
@@ -236,6 +258,19 @@ setup() {
   [[ "${output}" == *"gem_dir=1"* ]]
 }
 
+# now_ms — wall clock in milliseconds. GNU `date +%N` prints nanoseconds, BSD
+# `date +%N` prints a literal `N`, so the fraction is only used when it is
+# numeric; otherwise GNU-only `%N` is unavailable and the value falls back to
+# whole seconds scaled up.
+now_ms() {
+  local _ns
+  _ns="$(date +%s%N 2> /dev/null)"
+  case "${_ns}" in
+    '' | *[!0-9]*) printf '%s000\n' "$(date +%s)" ;;
+    *) printf '%s\n' "$((_ns / 1000000))" ;;
+  esac
+}
+
 # ── AC6 — warm section cost < 50 ms ─────────────────────────────────────────
 
 @test "AC6 warm cached startup adds no interpreter wait" {
@@ -245,12 +280,12 @@ setup() {
   [ "${status}" -eq 0 ]
   : > "${ROOT}/log"
   local _t0 _t1 _ms
-  _t0="$(date +%s%N)"
+  _t0="$(now_ms)"
   for _i in 1 2 3; do
     init_snip "${INIT_FILE}" probe > /dev/null
   done
-  _t1="$(date +%s%N)"
-  _ms=$(((_t1 - _t0) / 1000000))
+  _t1="$(now_ms)"
+  _ms=$((_t1 - _t0))
   printf 'warm sourced startup: %s ms for 3 runs (incl. bash fork)\n' "${_ms}" >&3
   # Walk clock, 3 runs of a full bash boot + source on a busy CI box; the AC6
   # 50 ms target is measured per sourced section in the receipt, this bound
