@@ -319,3 +319,31 @@ or "tidy" past entries — they're a record.
 - **Summary:** Relay 13-sloth-single-binary leg 9 — folded the attempt-2 review findings R8/R9 tests-first and handed off for the final review. Both AC4 -v divergences re-derived against the real docs::parse_version oracle: R8 (header branch trimmed #? lines both ends — now the awk strip '#?' + one optional space byte-raw, plus the $( ) capture rule: trailing newlines drop, bare '#?' lines vanish while they trail, all-bare headers fall through to v0.0.0) and R9 (assignment branch lacked the end anchor — now replays the ERE tail after one mandatory separator and returns awk $NF of the gsub-collapsed whole line; quirks kept). Successor legs 10–11 folded the fold's own rustfmt drift (F10), ran the owner-authorized exceptional rereview (D9), passed cycle 4 (APPROVED at 7f37403) and closed the relay: baton State: Complete, receipt current at the PR head, relay check PASS. PR #348 forge-verified OPEN/MERGEABLE — the merge is the owner's explicit call.
 - **Decisions:** 1) Oracle semantics pinned by probing the real docs.sh before writing tests (mawk quirks: the awk pattern only SELECTS lines — the value is $NF of the whole gsub'd line; the $( ) capture strips ALL trailing newlines), surfacing the bare-marker fall-through the findings table did not mention. 2) Fixtures pinned RED on the live divergences before the fix, then a 41-fixture differential fuzz vs the oracle ran byte-equal — the tests-first discipline of legs 2–4 and 7. 3) Review stayed independent: fold-only leg, attempt 3 left to a fresh dispatch (the established fold→review cycle). 4) Packet receipts committed after the fold (785a419) so the next review's scope manifest starts from real commits.
 - **Next:** Relay scope is closed (State: Complete, cycle 4 APPROVED). Remaining: the owner merges PR #348 (OPEN, MERGEABLE, review-change:pass receipt current at head 7f37403; repo hard rule — no merge without explicit human permission). Cold resume → the unit doc docs/features/13-sloth-single-binary/SPEC.md + the relay packet log.
+
+## 2026-12-25T16:31:17Z — main — manual
+- **Commits:** 0 on this session's range (the merge landed on `main` at 16:30)
+- **Summary:** Unit 13 `sloth-single-binary` (issue #342) is now landed: PR #348
+  ("feat(13-sloth-single-binary): single self-contained sloth binary") was
+  **MERGED** into `main` at 2026-12-25T16:30:11Z (merge commit `93dcf02`,
+  forge-verified this turn). The relay closed earlier at 11/11 legs, cycle-4
+  coherence review APPROVED, `review-change:pass` receipt current; the only
+  open thread across all prior entries — "the owner merges PR #348" — is
+  resolved. Roadmap row 13 can settle to `done` with the PR link.
+- **Decisions:** none new this session — it confirmed the merge state with the
+  forge before recording it (the status-words rule): prior entries said
+  "PR #348 OPEN, awaiting the explicit human merge"; the forge now says
+  MERGED at `93dcf02`, so this entry records the actual state, not the
+  prior one.
+- **Next:** Follow-ups after the merge: (1) triage the leftover unit residue —
+  roadmap rows for 13 in `docs/ROADMAP.md` + `docs/features/ROADMAP.md`
+  settle to `done · [#348]` if not already; (2) AC7's live-Release
+  self-update run is the release unit's manual receipt; (3) AC14's macOS
+  half rides the release unit's macOS CI arm. Verify any time:
+  `review-receipt verify --pr 348`, `relay check 13-sloth-single-binary`.
+
+## 2026-12-25T16:32:13Z — main — manual
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Session (lane conductor, unit-lane 02): unlocked and bootstrapped unit 02 rust-dot-cli (roadmap row 02, issue #237) after main was fast-forwarded 47 commits (unit 01/docparser merged via PR #343 on 2026-12-22). Ran the full lane open on worktree branch feat/02-rust-dot-cli (commits 35aff86, 91670ac, f0cabd0, all pushed): pre-spec, sources ledger INV-001..026, decisions D1-D5, unit doc in the settled unit-doc schema (validate ok, phase-lint PASS P1-P5, scaffold OK, ac-hash f5d8eef0 frozen, triage pasted, risk tier high — CI signal), roadmap rows 01->done / 02->in-progress; relay packet bootstrapped (.agentic-workflow/relays/02-rust-dot-cli, relay check PASS, 6 legs = 5 phases + coherence review) and leg 1 (phase P1) dispatched on the pi-web transport as independent session 01a2a317.
+- **Decisions:** D1 owner answer (ask 8d5d82d3): dispatch architecture = Option B full Rust port — dot-cli crate owns all bin/dot logic, bin/dot becomes exec shim with legacy fallback; docopts leaves dot's own paths, repo-wide sweep stays a later unit. D2: update/shellenv/fzf chains delegate to existing Bash entry points (deep sloth-update semantics stay Bash-owned). D3 owner answer: CI cargo build+test job lands inside this unit (P1) — runner ceremony tier classify returned tier high (signal ci on .github/workflows/ci.yml), full review-change owed at close-out. relay.seam=relays + owner instruction 'use relay legs' -> legs dispatch by code, no per-leg question.
+- **Next:** Relay legs continue on branch feat/02-rust-dot-cli (worktree .git/worktrees/feat-02-rust-dot-cli): leg 1 running phase P1 (dot-cli scaffold + resolution tests red->green + CI cargo job); when it settles, legs advance P2..P5 then the coherence-review leg; final leg owes the close-out ladder (push, PR with Closes #237, review-change receipt, baton Complete). Check leg progress: cat .agentic-workflow/relays/02-rust-dot-cli/status.md; session conductor resumes via the unit doc's ## Next.
