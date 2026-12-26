@@ -439,6 +439,65 @@ progress · `F<n>` folded finding.
   relay budget refusal recorded (docs/workflow/SKILL_CONTEXT_BUDGETS.json
   absent — declared manifest absence) · relay obligations open 8/8 (O1–O8
   planned, closes phase by phase)
+- **R1** — HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7, cycle 1, verdict:
+  FAIL — leg-4 coherence review (fresh context, isolated topology) over the
+  whole relay result P1+P2+P3 against the charter and AC1–AC8; axes code /
+  security / verify / perf; local receipts all green at the reviewed head —
+  action-validator 0.9.0 both workflows exit 0, lint + static_analysis exit
+  0, `bats --recursive tests/` 272 ok / 0 not ok, A1 package leg +
+  fail-closed gate fixtures reproduced. Verdict FAIL on 6 open findings
+  (F1–F6, `## Findings`): F1 BLOCKER — `release::checksums` resolves the
+  output path after `cd dir`, so the publish job's
+  `release::checksums dist dist/checksums.txt` opens `dist/dist/checksums.txt`
+  and exits 1 on every tag push (reproduced with the exact workflow shape);
+  F2 CRITICAL — release.bats package-leg tests 18–20 need
+  `rust/target/release/*-cli` which CI's `test` job never builds (reproduced:
+  3 fail with `rust/target` absent); F3 CRITICAL — GNU-only
+  `find -printf` (+ `sha256sum`) in `release::checksums` breaks the macOS
+  test leg and silently empties checksums under `set -e`; F4 WARNING —
+  `ci.yml` carries no `permissions:` block against SPEC S8 least-privilege
+  `contents: read`; F5 WARNING — `${{ github.ref_name }}` interpolated
+  directly into the release-summary `run:` block (the same job's other steps
+  route it through `env:`); F6 WARNING — `taiki-e/install-action@v2` mutable
+  pin on the write path against SPEC S8 exact-ref pinning. Report-notes (not
+  persisted): `./`-prefix risk folded into F3's fix, per-job env-block
+  duplication (pre-existing style), `fetch-depth: 0` on the publish checkout,
+  release-cache payload size. AC1/AC3 live receipts are post-merge facts
+  (first tag push / PR checks), dispositioned honestly in the PR body.
+- **VF-1** — scripts/core/release.sh:139 · reviewer review-change leg 4 ·
+  HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck `T=$(mktemp -d);
+  mkdir -p "$T/dist"; printf x > "$T/dist/a.tar.gz"; cd "$T"; SLOTH_PATH=$PWD
+  bash -c 'source …/scripts/core/release.sh && release::checksums dist
+  dist/checksums.txt'` → exit 1, `dist/checksums.txt: No such file or
+  directory` · confirmed
+- **VF-2** — tests/ci/release.bats:161-194 · reviewer review-change leg 4 ·
+  HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck `mv rust/target
+  /tmp && bats tests/ci/release.bats` → tests 18–20 `not ok` (pack_asset:
+  no built binary); restored → all ok · confirmed
+- **VF-3** — scripts/core/release.sh:143 · reviewer review-change leg 4 ·
+  HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck GNU-only
+  `find -printf '%f\n'` + `sha256sum` vs BSD find/macOS (`find: -printf:
+  unknown option`); sha256sum absent on macOS runners · confirmed
+- **VF-4** — .github/workflows/ci.yml:1-23 · reviewer review-change leg 4 ·
+  HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck `rg -n permissions
+  .github/workflows/ci.yml` → no match; SPEC S8 requires least-privilege
+  `contents: read` on CI jobs · confirmed
+- **VF-5** — .github/workflows/release.yml:185-197 · reviewer review-change
+  leg 4 · HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck raw
+  `${{ github.ref_name }}` / `${{ github.repository }}` inside the summary
+  `run:` block while the same job's other steps use `env: TAG:` · confirmed
+- **VF-6** — .github/workflows/release.yml:88,103 · reviewer review-change
+  leg 4 · HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7 · recheck
+  `dtolnay/rust-toolchain@stable` + `taiki-e/install-action@v2` mutable refs
+  on the write-privileged release path vs SPEC S8 exact-ref pinning ·
+  confirmed
+- **G2** — repo verification gate at HEAD 04aa9745 (leg 4 review gate run,
+  gate-receipt producer): `scripts/core/lint` +
+  `scripts/core/static_analysis` with `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD` —
+  exit 0 · 2/2 checks passed · receipt
+  `.agentic-workflow/gate/gate-receipt.json` verdict pass, manifest digest
+  re-run current (gate-receipt verify) at the ledger commit that carries this
+  mark; the receipt JSON is the digest authority, not this line
 
 ## Progress log
 
