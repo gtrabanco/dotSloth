@@ -390,7 +390,14 @@ ask — the owner question is open; packet not yet seeded.)
 
 | command | exit/digest | output | verified-by |
 |---|---|---|---|
-| (pending) | — | — | — |
+| `runner memory probe` (lane open) | exit 0 | verdict **degraded** — session-ambiguity failed:doctor-error (3 findings) + sync_target_closed_space (20 findings); engram 3.9.0 answering on http-health/mcp-runner/binary-version/sync-staleness/instance-id; degradation recorded per MEMORY.md, lane continues | lane (2026-12-26) |
+| `runner forge-read issue 346 --comments` | exit 0 | issue body ingested (scope, versioning decision point, acceptance) | lane (2026-12-26) |
+| `runner ceremony tier classify --paths .github/workflows` | exit 0 | risk-tier-verdict@1: **standard**, reason executable-content, signals [], task_size {understood, contained, resumable_from_diff, ceremony unit-doc, verification gates} | lane (2026-12-26) |
+| `runner setup-env --check` | exit 1 | VERDICT FAIL — MISSes are the workflow authoring-checkout items (serena-project committed state, schema-dist, pi-crate-modules, dogfooding-vehicle), not this project's gate (unit 13 E1 precedent); `bun/shellcheck/shfmt/bats/gh` availability unchanged from main | lane (2026-12-26) |
+| `runner unit-route --triage 15` | exit 0 | TRIAGE block pasted verbatim in `## Triaged steps` (steps research/design/plan/implement/tests/evidence/review/docs; skip release: small scope; relay bootstrap-needed, seam ask) | lane (2026-12-26) |
+| `runner scaffold-contract authoring docs/features/15-ci-binaries/SPEC.md` | exit 0 | shape legacy — verdict SCAFFOLD OK | lane (2026-12-26) |
+| `runner phase-lint docs/features/15-ci-binaries/SPEC.md` | exit 0 | P1/P2/P3 PASS (6/6 each) · verdict PASS · fingerprint 854fabf2bec383ae1c263c505555378a21b8c6bec59d30b5292dfddf1cb3acce | lane (2026-12-26) |
+| `runner unit-doc 15-ci-binaries validate` | exit 0 | ok: true, violations: [] | lane (2026-12-26) |
 
 ## Log
 
@@ -408,14 +415,19 @@ progress · `F<n>` folded finding.
 
 ## Progress log
 
-- 2026-12-26 — Lane opened (`unit-lane --from-issue #346`): branch
-  `feat/15-ci-binaries` worktree, pre-spec, SPEC scaffolded from issue #346
-  + repo discovery → next: triage paste, ac-hash freeze, lane-open commit
+- 2026-12-26 HH:MM — Lane opened (`unit-lane --from-issue #346`): branch
+  `feat/15-ci-binaries` (worktree), pre-spec (questions: none), SPEC
+  scaffolded from issue #346 + repo discovery, phase-lint/scaffold PASS,
+  ac-hash frozen e515bc53…, roadmap rows 15 registered both files → lane
+  commit 7cdf21c pushed — next: relay seam (owner question), then P1
+  (tier cheap per triage Tiers line)
 
 ## Next
 
-Awaiting triage paste (`unit-route --triage 15`), ac-hash freeze, lane-open
-commit; then hand-off per the triage block.
+Lane open complete. relay.kind = bootstrap-needed, relay-seam = ask — the
+owner question (relay legs vs inline `/execute-phase 15-ci-binaries P1`) is
+asked; on "relay" the packet is seeded, `State: Active` set, and leg 1
+dispatches.
 
 ## References
 
