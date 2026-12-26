@@ -1,0 +1,47 @@
+# Decisions — 15-ci-binaries
+
+Questions ledger (`open-questions@1` rows and `decision` rows, newest last).
+The marker row opens the file's first block — no prose above the entries.
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+```
+
+Pending: none
+
+## Decision rows (newest last)
+
+```text
+D1 | 2026-12-26 | decision | unit-side closed gap (issue § Versioning: "one line or two — needs a decision") | decide-for-me | SPEC §§S1/S6/S7 + decisions.md §Assumptions A1 | One version line: releases ride the existing `v*.*.*` semver tags, `VERSION` file is the source, `stable` is a force-moved bare tag, `latest` = the forge Latest label | Separate binary-version namespace (rejected: forks `git::remote_latest_tag_version`'s `v*` filter, `dot -l` and the shell updater's shared tag listing; two release lines to maintain) | unit-only
+D2 | 2026-12-26 | decision | release vehicle: tag push vs main-push path-guarded build | decide-for-me | SPEC §S1/S9; pre-spec observation row | Tag push (`on.push.tags: v*.*.*`) is the release vehicle; a version-bump commit on main is the convention; auto-cut deferred to ## Future | workflow_run-chained main-push build (rejected: guards fire after a completed run, breaking build→tag→release order; also builds untagged) | unit-only
+```
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+.github/workflows/release.yml (tag-driven release pipeline, A1 asset names) | unit:347-installer-bootstrap (issue #347's bootstrap downloads `dot` from these releases) | 2026-12-26 | 15-ci-binaries
+VERSION file (single version source) | row:future-version-consumers (any unit adding a version surface must read VERSION, the gate fails closed on drift) | 2026-12-26 | 15-ci-binaries
+checksums.txt + A1 asset layout | row:release/distribution Future (units 01/02 Future release rows: Homebrew tap, signing, installer wiring) | 2026-12-26 | 15-ci-binaries
+```
+
+## Assumptions
+
+```text
+assumption@1
+id | date | value | correctable-by
+A1 | 2026-12-26 | Single version line (D1): releases ride the existing `v*.*.*` semver tag line — no separate binary-version namespace. Auto-cut of tags on `main` version bumps deferred to `## Future` (S9); until it lands, releases happen when a maintainer pushes a tag after a version bump. | owner (before the first release cut)
+A2 | 2026-12-26 | `aarch64-unknown-freebsd` cross image availability at the pinned `cross` release — if unavailable, that combo records an honest gap (AC6) rather than delaying the unit. | owner (accepting the gap) / first release run
+A3 | 2026-12-26 | The `performance` job (ex speed-test) runs non-gating on ubuntu only; macOS performance legs are not restored (the legacy job ran them across the matrix but they were the red) | owner
+```
+
+## Ask history
+
+- Asked: none. The request (issue #346) names goal, scope, out-of-scope and
+  acceptance. The one gap it flags ("version the binary independently … or
+  agree on a single version line — needs a decision") is closed unit-side as
+  D1 — the conservative default preserving every existing version consumer —
+  recorded as a dated unit-only decision surfaced at PR review; the owner
+  can flip it before the first release cut with one commit. The release
+  vehicle (D2) follows from the issue's own semver-tag acceptance. No
+  open-questions row was needed; the pre-spec records `questions: none`.

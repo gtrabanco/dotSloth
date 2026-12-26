@@ -1,0 +1,429 @@
+# 15 — ci-binaries
+
+> One-line: rebuild CI automation around the Rust workspace and auto-generate
+> binaries — a path-filtered workflow that builds `dot`/`sloth` per
+> platform/arch, publishes a semver-tagged release with checksums and a
+> movable `stable` marker, and re-enables the CI `push`/`pull_request`
+> triggers — per issue #346.
+
+type: feature
+scope: standard
+ac-hash: e515bc537fd3060c029bd98eb1fe47432fe5a26e74a95a528255138db952f3c9
+roadmap_summary: CI auto-generates binaries on main merges (dot/sloth × linux/darwin/freebsd × x86_64/aarch64) with checksums + stable marker; CI push/PR triggers restored; legacy jobs fixed or retired
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261216.1
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261216.1
+format: unit-doc@2
+grammars: {"unit-doc":1}
+created_by: pi-web session (pi harness), GLM 5.3 Flash via qdiv0 (unlimited:z.ai/glm-5.3-flash), 2026-12-26, lane invocation `unit-lane --from-issue #346`
+```
+
+## Objective
+
+When a merge into `main` changes something that affects the shipped binaries
+(`rust/`, `bin/`, `installer`, version), CI produces and publishes a versioned
+release of `dot` and `sloth` per platform/arch with checksums; otherwise
+binary builds are skipped. CI runs green on `main` and on PRs again, without
+manual dispatch. Source: issue #346 § Goal, § Acceptance (forge-read
+2026-12-26).
+
+## Why
+
+The `dot` command is now a Rust CLI (#342/#344 merged) and `sloth` a single
+self-contained binary whose native self-update consumes GitHub Releases
+asset-template A1 (unit 13, PR #348 merged); #347's installer bootstrap
+explicitly depends on a binary release pipeline. CI was paused to manual
+dispatch only (#345, 2026-12-24) because the legacy pipeline predates the
+Rust workspace and fails on every run; automation only makes sense again if
+merges into `main` can auto-produce release binaries. Source: issue #346 §
+Context; `ci.yml:5-9` manual-only note.
+
+## User outcome
+
+A maintainer merges to `main`, the version bumps, a tag is cut — the release
+exists with `dot`/`sloth` for every {linux, darwin, freebsd} × {x86_64,
+aarch64} combo, `checksums.txt` included, forge-latest and a `stable` marker
+pointing at it. `sloth self-update` finds its A1 asset; #347's bootstrap gets
+its download URL; `dot -v/-l` and the shell updater keep their semver-tag
+semantics; CI is green automatically on pushes and PRs. Source: issue #346 §
+Goal/§ Acceptance; `rust/README.md` self-update contract.
+
+## Specs
+
+**S1 — Tag-driven release vehicle.** A push of a `v*.*.*` tag is what
+publishes a release: the release workflow (`on.push.tags`) builds the full
+matrix, creates the GitHub Release for that tag with assets + `checksums.txt`
++ the `stable` marker move (S6). The main-merge story (issue § Goal) is
+served by the version-bump convention (S7): a merge that bumps the version
+gets its tag cut from that commit (S9 records the auto-cut as Future), so a
+merge to `main` touching `rust/` ends with tagged release artifacts.
+(`dot -v`/`-l` and the Bash updater are semver-tag consumers — INV-004/005.)
+  > "Workflow triggered on push to `main`… build and publish versioned binaries" — the tag push carries the release (the version-bump convention provides the tags; S9 records the auto-cut as Future) — issue #346 § Scope.
+
+**S2 — Path filter (AC2).** CI's `push` trigger on `main` carries a paths
+filter: `rust/**`, (rust/Cargo.lock included in rust/**), `bin/**`,
+`installer`, `VERSION`; a docs-only push does not trigger builds (it runs at
+most a green status no-op). `pull_request` re-arms against `main` (PRs run
+the relevant jobs; the release job only exists on tag push). Source: issue §
+Scope "path-filtered", § Acceptance "docs-only does not trigger builds";
+`ci.yml:14-27` today.
+  > "path-filtered: `rust/**`, `bin/**`, `installer`, version files" + "A merge touching only docs does not trigger builds" — issue #346.
+
+**S3 — Build matrix (AC1).** Six combos: `{linux, darwin, freebsd} ×
+{x86_64, aarch64}`, binaries `dot` and `sloth`, built with
+`[profile.release]` (strip, lto — INV-003) via `cargo build --locked
+--release` semantics (native legs: ubuntu-latest for linux-x86_64, macos for
+darwin; freebsd legs cross-compile from the ubuntu runner with `cross` —
+GitHub-hosted runners have no FreeBSD, receipt PR-R1). Legacy `build` job
+retired (S5).
+  > "Build the `dot` binary per supported platform/arch (Linux, macOS, FreeBSD × x86_64, arm64) with the existing `[profile.release]` (strip, lto)" — issue #346 § Scope.
+
+**S4 — Release assets + checksums (AC5).** Per tag release: for every combo,
+`dot-v<ver>-<os>-<arch>.tar.gz` and `sloth-v<ver>-<os>-<arch>.tar.gz`
+(compressed tarballs of the binaries; exact names per A1 so `sloth
+self-update` resolves them), plus one `checksums.txt` (sha256, all assets),
+all attached to the release. `curl`-one-liner ergonomics: the release is the
+forge's Latest release, so `…/releases/latest/download/<asset>` works, and
+`releases/download/v<ver>/<asset>` pins a version. Source: issue § Scope
+"same ergonomics the installer uses today"; A1 = `rust/README.md`
+self-update contract + `self_update.rs:30-49`.
+  > "Publish a release per version (semver tag) with checksums; keep a `stable`/`latest` movable marker" + "Artifact naming and layout usable by a one-line `curl`-style download" — issue #346 § Scope.
+
+**S5 — Legacy CI jobs fixed or retired (AC4).** The legacy `build` job
+(`ci.yml:36-98` — `Install` + ZSH/BASH speed-test steps) is retired from its
+gate position: the speed test becomes a non-gating `performance` job running
+the repo's bench command (CLAUDE.md Performance commands:
+`SLOTH_PATH="$PWD" ./bin/dot shell bash test_performance`), or is dropped —
+lane pick recorded in the P1 Log line; the DOTLY_PR_REPOSITORY/DOTLY_BRANCH
+sloth-era leftover is dropped. `format` (shfmt), `static-analysis`
+(shellcheck), `lint` (shfmt apply) and `test` (bats) stay as the repo's
+declared gate; the `cargo` job keeps its definition (workspace build +
+tests, unit-13 surface) and is the pipeline's core job. The manual-only note
+(`ci.yml:5-9`) is removed and `workflow_dispatch` stops being the only
+trigger (AC4); a non-gating `workflow_dispatch` may remain for manual
+re-runs.
+  > "Fix or retire the legacy jobs (`install`, speed tests, format, lint, static analysis) so the pipeline is green instead of red; keep the `cargo` workspace job as the core one" + "Remove the manual-only note added in #345" — issue #346 § Scope.
+
+**S6 — `stable`/`latest` markers.** `latest` = GitHub's own Latest-release
+label on the newest semver release (no forged `latest` tag — `git grep
+remote_latest_tag_version` reads `v*.*.*` refs and a `latest` ref would
+pollute that listing). `stable` = a force-moved tag `stable` (no `v` prefix)
+placed on each release commit under `contents: write`, satisfying
+`SLOTH_UPDATE_VERSION=stable|latest|<pinned>` semantics ("stable pointer" =
+the current release commit; "latest" = the forge label; "pinned" = `vX.Y.Z`).
+`sloth self-update` is unaffected (it lists the `v*` release tags per A1).
+Source: issue § Scope "movable marker"; INV-004.
+  > "keep a `stable` / `latest` movable marker consistent with `SLOTH_UPDATE_VERSION` semantics (`stable` | `latest` | pinned semver)" — issue #346 § Scope.
+
+**S7 — Version source.** A root `VERSION` file is the single version source
+for both the workspace crates (`workspace.package.version`) and the release
+tag: the release workflow asserts tag `vX.Y.Z` == `VERSION` content on that
+commit, fail-closed before any build. The version bump is a visible commit
+on `main` (runbook: `docs/developers.md`). Source: issue § Versioning
+"version files" + the single-version-line option ("agree on a single
+version line" — D1).
+  > "Version the binary independently of shell-script releases, or agree on a single version line — needs a decision" — issue #346 § Versioning (decision D1: single line; `VERSION` is the file source).
+
+**S8 — Workflow layout.** `.github/workflows/release.yml` — `on`: `push`,
+tags `v*.*.*`; jobs: `gate` (tag==VERSION check, workspace checks) →
+`build-matrix` (6 combos; `cross` for freebsd) → `publish` (release create
+with assets + checksums.txt + `stable` tag move). `.github/workflows/ci.yml`
+— `on`: `push` (branches main, paths filter per S2) + `pull_request`
+(branches main) + retained non-gating `workflow_dispatch`; jobs = lint,
+static-analysis, format, test, cargo (core), performance (non-gating).
+Permissions: release.yml `contents: write` (release create + tag move), CI
+jobs least-privilege `contents: read`; actions pinned as installed today
+(checkout@v4, dtolnay/rust-toolchain@stable) with new actions pinned to
+exact refs recorded in Evidence (taiki-e/install-action for cross; gh CLI
+for release create — the runner's own gh, no third-party release action).
+Source: existing workflow pinning practice (receipts in Evidence).
+  > Workflow layout: the release workflow participates with ci.yml — "Restore the commented `on: push/pull_request` triggers in `.github/workflows/ci.yml`" — issue #346 § Scope.
+
+**S9 — Merge-to-release trigger (unit-side default, owner-correctable).**
+The issue's Goal is served by: version-bump convention (S7) + tag push = the
+release vehicle (S1). The auto-cut (a convenience job cutting the tag when a
+`main` push bumps `VERSION` while touching binary-affecting paths) is
+**deferred to `## Future`** — maintainer trade-off (automation vs release
+control). The CI path filter stands regardless (AC2 is independent of the
+release trigger).
+  > "when a merge into `main` changes something that affects the binaries … build and publish versioned binaries" — issue #346 § Goal (the auto-cut variant recorded as Future; the tag convention ships first).
+
+## Acceptance criteria
+
+- AC1 — A tagged release produces binaries for all {linux, darwin, freebsd}
+  × {x86_64, aarch64} combos as A1-named tarballs of `dot`/`sloth`, with a
+  tag-level `checksums.txt`. Verified: the release workflow's run receipt
+  (asset list) + the local linux-x86_64 package leg receipt.
+- AC2 — A push touching only docs (or `shell/`, `scripts/`, `tests/`) does
+  not trigger any build: CI's `push` trigger is paths-filtered to `rust/**`,
+  `bin/**`, `installer`, `VERSION`. Verified: workflow text receipt + a
+  docs-only push's branch run list on the PR.
+- AC3 — CI runs on `main` pushes and on PRs without manual dispatch: the
+  cargo job (workspace build + tests), lint/format (shfmt), static-analysis
+  (shellcheck) and bats tests run automatically and are green. Verified:
+  this branch's PR checks (live receipt).
+- AC4 — The legacy `build` job is retired from the gate (speed test moved to
+  a non-gating `performance` job or dropped; DOTLY_*_REPOSITORY/BRANCH
+  leftover dropped); the dispatch-only state ends (manual-only note
+  deleted); the `cargo` job remains the pipeline core. Verified: workflow
+  diff receipt.
+- AC5 — Release assets are `dot-v<ver>-<os>-<arch>.tar.gz` /
+  `sloth-v<ver>-<os>-<arch>.tar.gz` (os ∈ linux|darwin|freebsd, arch ∈
+  x86_64|aarch64) with one tag-level `checksums.txt` (sha256 over all
+  assets). Verified: naming receipt from the local package leg + the
+  publish step definition.
+- AC6 — The freebsd legs are produced by cross-compilation (`cross`), or a
+  combo that cannot be satisfied at the pinned toolchain is recorded as an
+  explicit gap in the runbook + the release summary — never silently
+  skipped. Verified: cross build receipt (or recorded gap) in Evidence.
+- AC7 — The release tag must equal the `VERSION` file on that commit
+  (fail-closed gate before any build/publish). Verified: the gate job's
+  check receipt + mismatch fixture trace.
+- AC8 — The runbook (`docs/developers.md`) documents the version-bump → tag
+  convention, the release outputs (A1 names, checksums.txt, forge-Latest,
+  `stable` marker), the curl one-liner ergonomics, and the FreeBSD caveat if
+  AC6's gap exists. Verified: runbook section receipt.
+
+Frozen at design: the section's SHA-256 lands in the frontmatter as
+`ac-hash` at freeze (Log F-line).
+
+## Impact
+
+**Consumes**: the merged Rust workspace (`rust/Cargo.toml` resolver 3,
+members docparser/dot-cli/sloth-cli/sloth-lib, `[profile.release]` strip+lto
+— INV-003); the A1 asset name template
+(`sloth-{tag}-{os}-{arch}.tar.gz` — `self_update.rs:30-49`, documented in
+`rust/README.md` Self-update contract); the CI dispatch-only state
+(`ci.yml:5-28`, #345); existing semver tags `v*.*.*`
+(`git::remote_latest_tag_version`, `scripts/core/src/git.sh:273-282` —
+INV-004); latest tag v4.3.1 today; the repo's declared gate commands (CLAUDE.md
+§ Commands: `./scripts/core/lint` + `./scripts/core/static_analysis`;
+Makefile `test` = `bats --recursive tests/` (Makefile:97-99), `format` =
+shfmt over scripts/bin/shell/dotfiles_template/_raycast (Makefile:63-67)).
+
+**Feeds**: issue #347's bootstrap (needs a stable URL to download `dot`
+from — its § Depends names this issue); `sloth self-update` (needs a real
+published Release with A1 assets — unit 13 AC7's live receipt); `dot -v/-l`
+(semver tags); future distribution units (Homebrew tap, installer wiring —
+units 01/02 `## Future` release rows, INV-024).
+
+**Stops being true**: CI on `push`/`pull_request` is dispatch-only (the
+manual-only note `ci.yml:5-9` and the `run_cargo` dispatch gate go away);
+the legacy `build` job's Install/speed-test steps stop gating; releases
+cease to be hand-published or absent — they become tag-driven and
+machine-published.
+
+**Ask before touching live surfaces**: none outstanding. Only CI's own
+triggers are touched (re-enabled per the issue); releases are publish-only
+additions; the versioning model is closed unit-side (D1) and correctable by
+the owner before the first release cut.
+
+## Specs — design decisions
+
+**D1 (decide-for-me, 2026-12-26)** — **Versioning = one version line**: the
+release line IS the existing `v*.*.*` semver tag line (v4.3.1 latest today);
+no separate binary-version namespace. `VERSION` file = single source (S7);
+tag drive releases (S1); `dot -v`/`-l` + Bash updater semantics preserved
+(S6/S7). Rationale: the issue offers either and the single line keeps
+`git::remote_latest_tag_version` (`v*` filter), `dot -l`, and the shell
+release mechanism consistent; a separate binary line would fork the update
+surfaces. Recorded as a dated, owner-correctable unit decision: scope
+unit-only.
+
+## Non-goals
+
+- Changing what `dot` installs or how the installer works — issue #347 owns
+  the installer/bootstrap conversion (its § Depends names this issue).
+- `dot core update` behavior — only that releases must be consumable by it
+  (issue § Out of scope); `sloth_update.sh` shell flow (INV-017) untouched.
+- Homebrew tap / signed-notarized macOS assets — units 01/02 `## Future`
+  release rows keep them (INV-024).
+- A separate binary-version namespace — D1 keeps one version line.
+- `workflow_run`-chain triggers — rejected (breaks build→tag→release
+  sequencing; S1 needs the tag push itself to be the vehicle).
+- Making the `performance` job a merge gate — S5 renders it non-gating (the
+  speed test was the Rust-migration-era red).
+
+## Future
+
+- `open` (2026-12-26) — **auto-cut the release tag on `main` version bumps**
+  (S9): a path-filtered convenience job detects a `VERSION` change vs the
+  latest `v*` tag and pushes the release tag itself. Deferred: maintainer
+  trade-off (automation vs release control); S7's manual convention ships
+  first.
+- `open` (2026-12-26) — signed/notarized macOS assets + Homebrew tap wiring
+  — inherited from units 01/02 `## Future` release rows (INV-024).
+
+## Future cost
+
+- The `VERSION` file (S7) becomes the version contract for `dot -v`,
+  release gating, and any "pinned" consumer — binds: any unit adding a
+  second version source; the release gate already fails closed on drift.
+- The tag line stays `v*.*.*` exactly, or `dot -v/-l`
+  (`git describe --tags`-style reads) and `git::remote_latest_tag_version`
+  (INV-004) break — binds: any change to tag conventions (the `stable` tag
+  deliberately carries no `v` prefix, S6).
+- PR-run CI (S2) adds the workspace cargo build to every PR — cargo cache
+  key discipline (`actions/cache` keys keyed on `rust/Cargo.lock`) keeps
+  this from doubling build minutes — binds: workflow edits must preserve
+  cache keys.
+
+## Applicable tests
+
+- Workflow validity: `action-validator` over `.github/workflows/*.yml`
+  (pinned version receipt in Evidence) — run locally in the lane.
+- Workspace health: `cargo build --locked --release`, `cargo test --locked`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` (the CI
+  cargo job's steps, run locally).
+- Release packaging dry-run: the linux-x86_64 packaging leg locally (cargo
+  release build + tarball naming per A1 + sha256sum) — freebsd cross legs
+  validated by the first live run (AC6's honest-gap clause otherwise).
+- Repo gate: `./scripts/core/lint && ./scripts/core/static_analysis` exit 0.
+- First-run observability: the workflow's first real run after merge (the
+  maintainer's first tag push) — recorded as the AC1/AC3 live receipt.
+
+## Known pre-existing issues
+
+- macOS runner capacity: unit 02's era recorded cancelled macOS jobs
+  (workflow-status findings F22) — if macOS arm64 (macos-14) capacity is
+  unavailable, the darwin-aarch64 leg falls back to cross-compilation or
+  records the gap (unit 13 AC14 honest-platform-gate pattern).
+- GitHub-hosted runners have no FreeBSD (PR-R1) — freebsd legs are a
+  `cross`-compilation bet; if a `cross` image for `aarch64-unknown-freebsd`
+  is unavailable at the pinned version, that combo degrades to a recorded
+  gap (AC6), never a silent skip.
+- The legacy speed test (S5) carries old flakiness — non-gating by design.
+
+## Dev scenarios
+
+| Scenario | Reproduces | Mechanism it drives |
+|---|---|---|
+| ci:tag-push-release | A commit with `VERSION=0.2.0` + tag `v0.2.0` pushed | S1/S4: release workflow builds, publishes A1 assets + checksums.txt |
+| ci:version-tag-mismatch | Tag `v0.2.1` on a commit whose `VERSION` says `0.2.0` | S7 gate fails closed before any build |
+| ci:docs-only-push | A commit touching only `docs/**` on `main` | S2/AC2: no build triggers, CI green |
+| ci:code-push-ci | A commit touching `rust/**` on `main` or a PR | S2/AC3: CI cargo job runs automatically (no dispatch) |
+| ci:stable-marker-move | Two successive releases | S6: `stable` tag moves; forge Latest follows; `-l`/`git ls-remote v*` unchanged |
+| ci:cross-freebsd | The freebsd-x86_64 matrix leg on the ubuntu runner | S3: `cross build --target x86_64-unknown-freebsd` (live receipt or recorded gap) |
+
+## Tasks
+
+- P1 — CI trigger re-enable + version file: add the root `VERSION` file;
+  `ci.yml` `on:` block re-enabled (push over `main` with the S2 paths
+  filter, `pull_request` over `main`, `workflow_dispatch` retained
+  non-gating), the dispatch-only comment block dropped, the legacy `build`
+  job retired per S5 (speed test moves to the non-gating `performance` job
+  — lane pick recorded), the DOTLY_*_REPOSITORY/BRANCH leftover dropped,
+  `action-validator` pinned and wired as a local check (validator:
+  `bunx action-validator@<pin> .github/workflows/ci.yml` exits 0;
+  `./scripts/core/lint && ./scripts/core/static_analysis` exit 0)
+  (Implements: S2, S5, S7)
+  - Relevant files: ./VERSION, .github/workflows/ci.yml, .github/workflows/*.yml
+- P2 — Release workflow files under `.github/workflows/`: the gate job
+  (tag==`VERSION` fail-closed check, workspace checks), the build-matrix
+  (native linux/darwin legs, freebsd via `cross` with the pinned installer
+  action), and the publish job (release assets in A1 names, `checksums.txt`,
+  the `stable` tag move, forge-Latest semantics) (validator:
+  `bunx action-validator@<pin> .github/workflows/release.yml` exits 0; the
+  local linux-x86_64 package leg produces
+  `dot-v<ver>-linux-x86_64.tar.gz` with a matching sha256)
+  (Implements: S1, S3, S4, S6, S7, S8)
+  - Relevant files: .github/workflows/release.yml, .github/workflows/*.yml
+- P3 — Docs + runbook + roadmap revisions: the `docs/developers.md`
+  release runbook (tag-push convention, version bump, `stable` marker,
+  curl one-liner, FreeBSD caveat if AC6 records a gap), the root
+  `README.md` download pointer update, the units 01/02 `## Future`
+  release-row reconcile note, and both ROADMAP files' row 15 moved to
+  `done` (validator: `test -f docs/developers.md` exits 0 with the
+  "Release pipeline" runbook section present, and
+  `rg -c "15-ci-binaries" docs/ROADMAP.md docs/features/ROADMAP.md`
+  exits 0 matching `done` in both files)
+  (Implements: S7, S9)
+  - Relevant files: docs/developers.md, README.md, docs/ROADMAP.md, docs/features/ROADMAP.md
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC2, AC3 | CI push/PR triggers re-enabled, docs-only skip | P1 | ci.yml triggers + VERSION | lane | action-validator ci.yml + workflow receipt | E-lines | planned |
+| O2 | AC4 | Legacy jobs fixed/retired; cargo job core | P1 | jobs reshape | lane | workflow diff receipt + CI run | E-lines | planned |
+| O3 | AC1 | 6-combo matrix per platform/arch | P2 | matrix | lane | action-validator release.yml + local package leg | E-lines | planned |
+| O4 | AC5 | A1 asset names + checksums.txt on release | P2 | publish | lane | naming receipt vs S4 table | E-lines | planned |
+| O5 | AC6 | FreeBSD produced or honestly-gapped | P2 | freebsd legs | lane | cross receipt or recorded gap | E-lines | planned |
+| O6 | AC7 | version=tag fail-closed gate | P2 | gate job | lane | mismatch fixture receipt | E-lines | planned |
+| O7 | S6 | `stable` marker move; `latest` = forge label | P2 | publish | lane | tag-move step receipt | E-lines | planned |
+| O8 | AC8 | runbook + README + roadmap rows done | P3 | docs+roadmap | lane | docs receipts + roadmap rows | E-lines | planned |
+
+
+## Risk tier
+
+Scoped verdict (`runner ceremony tier classify --paths .github/workflows`,
+lane open 2026-12-26): **standard** — executable content named as the
+escalating path but `signals: []`; task size {understood, contained,
+resumable-from-diff, ceremony unit-doc, verification gates}. Unit 02's
+`ci`-signal high tier came from the same file family; if the coherence
+review upgrades the tier, the full review pass (`review-change`) is owed
+(recorded).
+
+## Triaged steps
+
+Paste of `runner unit-route --triage 15` — authoritative step list; the lane
+never re-derives, reorders or invents steps:
+
+```text
+TRIAGE — 15 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/15-ci-binaries
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/15-ci-binaries/ (charter → docs/features/15-ci-binaries/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 15-ci-binaries P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/15-ci-binaries/status.md then dispatch_relay(packet: ".agentic-workflow/relays/15-ci-binaries", leg: "1") as the final action · legs: 4 = 3 phases + 1 coherence review
+```
+
+(Lane receipt 2026-12-26: research + the owner-sourced design closure ran
+inline at lane open — provenance in `sources.md` INV-001…INV-018, decisions
+D1–D2, pre-spec questions: none. relay.kind = bootstrap-needed; relay-seam =
+ask — the owner question is open; packet not yet seeded.)
+## Evidence
+
+| command | exit/digest | output | verified-by |
+|---|---|---|---|
+| (pending) | — | — | — |
+
+## Log
+
+Append-only. `L1` is the request verbatim; later lines carry one kind token —
+`E<n>` evidence run · `G<n>` gate run · `D<n>` owner decision · `P<n>` phase
+progress · `F<n>` folded finding.
+
+- **L1** — 2026-12-26, the request, verbatim:
+  ```
+  --from-issue #346
+  ```
+  (unit-lane pickup of a tracked feature issue with no unit folder; route
+  `plan-from-issue` per the skill's Inputs table; roadmap row 15 registered
+  in both ROADMAP files at lane open)
+
+## Progress log
+
+- 2026-12-26 — Lane opened (`unit-lane --from-issue #346`): branch
+  `feat/15-ci-binaries` worktree, pre-spec, SPEC scaffolded from issue #346
+  + repo discovery → next: triage paste, ac-hash freeze, lane-open commit
+
+## Next
+
+Awaiting triage paste (`unit-route --triage 15`), ac-hash freeze, lane-open
+commit; then hand-off per the triage block.
+
+## References
+
+- Issue #346 (the request): https://github.com/gtrabanco/dotSloth/issues/346
+- Issue #347 (downstream consumer): https://github.com/gtrabanco/dotSloth/issues/347
+- PR #345 (dispatch-only state): https://github.com/gtrabanco/dotSloth/pull/345
+- PR #344 (dot-cli merge): https://github.com/gtrabanco/dotSloth/pull/344
+- PR #348 (sloth-cli + A1): https://github.com/gtrabanco/dotSloth/pull/348
+- `rust/README.md` (self-update contract S3/A1 employment)
+- `.github/workflows/ci.yml` (dispatch-only state)
+- `docs/pre-spec/2026-12-26-ci-binaries.md` (this request's pre-spec)
