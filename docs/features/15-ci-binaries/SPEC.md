@@ -619,6 +619,33 @@ progress · `F<n>` folded finding.
   pattern shows on the repo's Dec-24 pre-PR runs — capacity, not code);
   ubuntu legs green on every run incl. the 272-test battery and the cargo
   workspace job (AC3's live receipt, ubuntu half).
+- **E7** — leg 9 CI-watch evidence (the fixes on the macOS legs): run
+  51983608987 @c42f6db — after the two portability fixes (d2e2c6e bin/open
+  readarray→read-loop #352; c42f6db files.sh GNU-realpath→POSIX cd+pwd-P
+  #353) — ubuntu 6/6 green; 💅 Format (macos) acquires a runner in ~22 s and
+  PASSES on every attempt, but 🧪 Tests (macos) and 🦀 Rust (macos) were
+  cancelled 5/5 attempts at exactly 15 min with runner_id 0 and zero steps —
+  the documented GitHub-hosted macOS capacity-starvation signature
+  (jobs queue ~15 min then platform-cancel; community discussions 212075,
+  214411; actions/runner #4833), probabilistic per job, NOT a code signal.
+  Fix verification is therefore container-based, not CI-based: (1) #352 —
+  candidate collection proven on real bash 3.2.57 (podman
+  docker.io/library/bash:3.2) vs bash 5.3 (ubuntu:26.04): same candidates,
+  same pick, same empty-list behavior; (2) #353 —
+  `files::backup_move_if_path_exists` proven on both shapes: BSD-ish
+  (BusyBox realpath) 7/7 and GNU (coreutils -m) 7/7 replicates of the three
+  CI-failing assertions + default-suffix + nonexistent-path no-op; (3)
+  `cargo test --workspace` 219/219 (after --release build),
+  `bats --recursive tests/` 272/272 (one pre-existing load-flake in the
+  AC6 timing test re-run green), lint + static_analysis 0.
+- **R7** — leg 9 disposition (fix_first, owner ask b9a13636): both defects
+  FIXED and verified; PR #351's AC3 live receipt now blocks ONLY on the
+  platform's macOS runner-acquisition lottery (E7), not on any code surface
+  — the same distinction unit-02's E22 recorded when its macOS leg also
+  couldn't acquire. The green-rollup condition the owner's merge
+  authorization hangs on is now outside this repo's control; the relay
+  returns the wait-or-override decision to the owner with the fixes done,
+  receipts current, and the platform-vs-code distinction cleanly evidenced.
 - **E6** — leg 8 CI-watch evidence (the owner's wait_macos condition tested
   against reality): macOS hosted-runner capacity RETURNED on 2026-12-26 —
   PR #351's run 51969837042 at 84cd52b ran all nine checks; ubuntu 6/6 pass;
@@ -646,24 +673,13 @@ progress · `F<n>` folded finding.
   outside the two surfaces passed (26/26 rust-side in the failing suite,
   269/272 in the bats battery).
 - **R6** — leg 8 disposition (no code, no review consumed): the wait_macos
-  premise ("macOS legs complete → green rollup → MERGE-READY → merge") is
-  FALSIFIED by E6 — capacity returned but the macOS half is not green and
-  cannot be made green from this unit: both defects live on pre-existing
-  surfaces outside AC1–AC8's scope, and fixing them inside this lane is
-  doubly blocked (bin/open's body is frozen by the D5 byte-preservation
-  contract; a behavior-bearing delta would void the attempt-3 review receipt
-  with 0 attempts left → `Needs help` with no recoverable state).
-  Dispositions: (1) both defects triaged to forge issues #352/#353 with
-  root cause + fix direction (owner's lanes); (2) PR #351's machine record
-  refreshed — gate ci-disposition upgraded from capacity-unevaluatable
-  ("cancelled, no output") to a code-signal-blocked record naming #352/#353
-  (an honest BLOCKED, mergeable only by an owner informed-override as with
-  unit-02's E22); (3) review budget stays 3/3 spent, receipts current at
-  84cd52b (`review-receipt verify` current, packet-only delta, scope
-  manifest 9824b4fa…; `gate-receipt verify` current); (4) the merge decision
-  returns to the owner with the new facts (file issues as blockers or
-  informed-override both, E22-style). No further leg can advance the merge
-  gate without owner input — leg 8 ends with a return to the owner.
+  premise ("macOS legs complete → green rollup → MERGE-READY → merge") was
+  FALSIFIED by E6 — capacity returned but the macOS half failed on real,
+  pre-existing surfaces outside AC1–AC8's scope. Dispositions: (1) both
+  defects triaged to forge issues #352/#353 (root cause + fix direction);
+  (2) PR #351's machine record refreshed honestly; (3) review budget stays
+  3/3 spent; (4) merge decision returned to the owner — who answered
+  fix_first (ask b9a13636), converting R6's triage into leg 9's fold.
 
 ## Progress log
 
