@@ -445,13 +445,35 @@ progress · `F<n>` folded finding.
   relay budget refusal recorded (docs/workflow/SKILL_CONTEXT_BUDGETS.json
   absent — declared manifest absence) · relay obligations open 8/8 (O1–O8
   planned, closes phase by phase)
-- **F1** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `scripts/core/release.sh` — checksums output path resolved before `cd dir` (VF-1) · re-run `bash -c 'source scripts/core/release.sh && release::checksums <tmp>/dist <tmp>/dist/checksums.txt'` → 0 (was exit 1 at the VF-1 reproducer @dc9c4a8)
-- **F2** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `tests/ci/release.bats` — package-leg fixtures via `setup_fixture_bins` + `SLOTH_RELEASE_BIN_DIR` precedence (VF-2) · re-run bare-HEAD-tree + fold diff with `rust/target` absent: `bats tests/ci/release.bats` → 24 ok (was 3 not ok @dc9c4a8)
-- **F3** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `scripts/core/release.sh` — portable checksum list: sorted filename glob, `sha256sum` → `shasum -a 256` fallback, bare A1 keys (VF-3) · re-run `release::checksums` under a sha256sum-less PATH → 0, 64-hex bare-name lines, `-printf` gone
-- **F4** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `.github/workflows/ci.yml` — top-level `permissions: contents: read` (VF-4) · re-run `rg -c 'contents: read' .github/workflows/ci.yml` → 1 (was 0)
-- **F5** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `.github/workflows/release.yml` — summary step routes `ref_name`/`repository` through `env: TAG/REPO` (VF-5) · re-run `matches raw github.ref_name in the summary run block` → 0 (was 3)
-- **F6** — fold 1ce5b6d22b03288da40e4321994911e11d507c04 in `.github/workflows/release.yml` — `dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31` + `taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e` exact refs off the forge APIs (VF-6) · re-run `rg -c 'install-action@[0-9a-f]{40}' .github/workflows/release.yml` → 1 (was 0)
-- **R2** — HEAD 1ce5b6d22b03288da40e4321994911e11d507c04 (fold head, cycle 2 pending): the fold of F1–F6 landed above; re-review attempt 2 of 3 runs at this head
+- **F1** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `scripts/core/release.sh` — checksums output path resolved before `cd dir` (VF-1) · re-run `bash -c 'source scripts/core/release.sh && release::checksums <tmp>/dist <tmp>/dist/checksums.txt'` → 0 (was exit 1 at the VF-1 reproducer @dc9c4a8)
+- **F2** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `tests/ci/release.bats` — package-leg fixtures via `setup_fixture_bins` + `SLOTH_RELEASE_BIN_DIR` precedence (VF-2) · re-run bare-HEAD-tree + fold diff with `rust/target` absent: `bats tests/ci/release.bats` → 24 ok (was 3 not ok @dc9c4a8)
+- **F3** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `scripts/core/release.sh` — portable checksum list: sorted filename glob, `sha256sum` → `shasum -a 256` fallback, bare A1 keys (VF-3) · re-run `release::checksums` under a sha256sum-less PATH → 0, 64-hex bare-name lines, `-printf` gone
+- **F4** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/ci.yml` — top-level `permissions: contents: read` (VF-4) · re-run `rg -c 'contents: read' .github/workflows/ci.yml` → 1 (was 0)
+- **F5** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/release.yml` — summary step routes `ref_name`/`repository` through `env: TAG/REPO` (VF-5) · re-run `matches raw github.ref_name in the summary run block` → 0 (was 3)
+- **F6** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/release.yml` — `dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31` + `taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e` exact refs off the forge APIs (VF-6) · re-run `rg -c 'install-action@[0-9a-f]{40}' .github/workflows/release.yml` → 1 (was 0)
+- **G3** — repo verification gate at the fold head (leg 5, gate-receipt
+  producer): `scripts/core/lint` + `scripts/core/static_analysis` with
+  `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD` — exit 0 · 2/2 checks passed · receipt
+  `.agentic-workflow/gate/gate-receipt.json` verdict **pass** (2/2 checks,
+  manifest digest re-run **current** via gate-receipt verify over the fold
+  commit's signed bytes); the receipt JSON is the digest authority, not this
+  line. Producer notes (session temp, recreated per leg): the gate script
+  receives `--json <resultPath>` after the script path and inherits the
+  launcher's cwd (project root) — parse argv from `--json`, never from positional
+  index 2 (a positional misparse turned `root` into `--json` and spawned the
+  checks with a nonexistent cwd → ENOENT + degraded, observed and fixed);
+  also, invoking the producer through codemode tool routing strips `PATH` from
+  the CLI's env — the bash launcher (`~/.local/bin/agentic-workflow`) is the
+  working route; the npm `action-validator` package is an unrelated name-squatter
+  (real validator: mpalmer 0.9.0 release binary — npm registry carries only
+  0.0.1–0.0.7)
+- **R2** — HEAD 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c (fold head, cycle 2
+  pending): the fold of F1–F6 landed at 7f8d978 (fix ↑ narrated per finding
+  with its recomputable re-run); re-review attempt 2 of 3 runs at this head.
+  Path-protection checkpoint over the batch (base dc9c4a8 → fold head, phase
+  P3): `PATH-GUARD fail — malformed-declaration` (DEGRADED — missing-config:
+  shipped defaults in force; offenders: none, checked 8) — the degraded
+  verdict is quoted and the fold proceeds per `fold-path-checkpoint@1`
 - **R1** — HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7, cycle 1, verdict:
   FAIL — leg-4 coherence review (fresh context, isolated topology) over the
   whole relay result P1+P2+P3 against the charter and AC1–AC8; axes code /
