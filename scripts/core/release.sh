@@ -134,13 +134,25 @@ release::checksums() {
   fi
   [[ -z "$output" ]] && output="${dir}/checksums.txt"
 
+  # Resolve the output path BEFORE entering `dir` so a caller-relative output
+  # (the workflow's `release::checksums dist dist/checksums.txt`) stays
+  # caller-relative instead of opening `dist/dist/checksums.txt`.
+  [[ "$output" == /* ]] || output="${PWD}/${output}"
+
+  : > "$output"
   (
     cd "$dir" || exit 1
-    : > "$output"
     local asset
-    while IFS= read -r asset; do
-      sha256sum "$asset" >> "$output"
-    done < <(find . -maxdepth 1 -type f -name '*.tar.gz' -printf '%f\n' | sort)
+    # The glob expands sorted, so the checksum lines keep the asset order.
+    for asset in *.tar.gz; do
+      [[ -f "$asset" ]] || continue
+      # sha256sum is absent on macOS/BSD runners; shasum(1) ships there.
+      if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum "$asset" >> "$output"
+      else
+        shasum -a 256 "$asset" >> "$output"
+      fi
+    done
   )
   echo "release::checksums: ${output}"
 }

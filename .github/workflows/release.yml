@@ -82,7 +82,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        # Pinned to an exact ref (SPEC S8): the commit @stable resolved to at
+        # fold time (recorded in the unit doc's Evidence).
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           targets: ${{ matrix.target }}
 
@@ -100,7 +102,9 @@ jobs:
       # pinned `cross` release (AC6).
       - name: Install cross (freebsd legs)
         if: matrix.os == 'freebsd'
-        uses: taiki-e/install-action@v2
+        # Pinned to an exact ref (SPEC S8): the commit @v2 resolved to at fold
+        # time (recorded in the unit doc's Evidence).
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e
         with:
           tool: cross@0.2.5
 
@@ -182,17 +186,20 @@ jobs:
           git push origin refs/tags/stable --force
 
       - name: Release summary (asset names + curl one-liner)
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           {
-            echo "## Release ${{ github.ref_name }}"
+            echo "## Release ${TAG}"
             echo ""
             echo "Assets (A1 names):"
             ls -1 dist
             echo ""
             echo "curl one-liner:"
             echo '```'
-            echo "curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/dot-${{ github.ref_name }}-linux-x86_64.tar.gz | tar -xz"
+            echo "curl -fsSL https://github.com/${REPO}/releases/latest/download/dot-${TAG}-linux-x86_64.tar.gz | tar -xz"
             echo '```'
             echo ""
-            echo "Pinned: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/<asset>"
+            echo "Pinned: https://github.com/${REPO}/releases/download/${TAG}/<asset>"
           } >> "$GITHUB_STEP_SUMMARY"

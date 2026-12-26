@@ -161,27 +161,32 @@ setup() {
 @test "the package leg names the dot tarball with the A1 template" {
   version="$(cat "$VERSION_FILE")"
   out="$(mktemp -d)"
-  SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
+  setup_fixture_bins
+  SLOTH_RELEASE_BIN_DIR="$FIXTURE_BIN_DIR" SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
     run bash -c "cd '$REPO_ROOT' && source scripts/core/release.sh && release::pack_asset dot '$out'"
   [ "$status" -eq 0 ]
   [ -f "$out/dot-v${version}-linux-x86_64.tar.gz" ]
   rm -rf "$out"
+  cleanup_fixture_bins
 }
 
 @test "the package leg names the sloth tarball with the A1 template" {
   version="$(cat "$VERSION_FILE")"
   out="$(mktemp -d)"
-  SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
+  setup_fixture_bins
+  SLOTH_RELEASE_BIN_DIR="$FIXTURE_BIN_DIR" SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
     run bash -c "cd '$REPO_ROOT' && source scripts/core/release.sh && release::pack_asset sloth '$out'"
   [ "$status" -eq 0 ]
   [ -f "$out/sloth-v${version}-linux-x86_64.tar.gz" ]
   rm -rf "$out"
+  cleanup_fixture_bins
 }
 
 @test "tar -tzf shows the A1 binaries inside the tarballs" {
   version="$(cat "$VERSION_FILE")"
   out="$(mktemp -d)"
-  SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
+  setup_fixture_bins
+  SLOTH_RELEASE_BIN_DIR="$FIXTURE_BIN_DIR" SLOTH_RELEASE_VERSION="$version" SLOTH_RELEASE_OS=linux SLOTH_RELEASE_ARCH=x86_64 \
     bash -c "cd '$REPO_ROOT' && source scripts/core/release.sh && release::pack_asset dot '$out' && release::pack_asset sloth '$out'"
   run tar -tzf "$out/dot-v${version}-linux-x86_64.tar.gz"
   [ "$status" -eq 0 ]
@@ -190,6 +195,7 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"sloth"* ]]
   rm -rf "$out"
+  cleanup_fixture_bins
 }
 
 @test "release::checksums writes one sha256 line per asset" {
@@ -205,6 +211,36 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$output" -eq 2 ]
   rm -rf "$out"
+}
+
+# ── package-leg fixture binaries (the CI `test` job builds no cargo workspace)
+
+# Materializes `rust/target/release/<tool>-cli` stand-ins (or the contents of
+# SLOTH_RELEASE_BIN_DIR) the three package-leg tests run through. The
+# stand-ins are empty executables: those tests assert only tarball naming and
+# tarball contents, never binary behavior. A caller-prepared
+# SLOTH_RELEASE_BIN_DIR wins, so the same tests also cover the real built
+# binaries when a lane provides them.
+
+make_fixture_bin() {
+  local tool="$1" dir="$2"
+  mkdir -p "$dir"
+  printf '#!/bin/sh\n' > "$dir/${tool}-cli"
+  chmod 0755 "$dir/${tool}-cli"
+}
+
+setup_fixture_bins() {
+  local dir="${SLOTH_RELEASE_BIN_DIR:-$REPO_ROOT/rust/target/release}"
+  make_fixture_bin dot "$dir"
+  make_fixture_bin sloth "$dir"
+  FIXTURE_BIN_DIR="$dir"
+}
+
+cleanup_fixture_bins() {
+  if [[ -n "${FIXTURE_BIN_DIR:-}" ]]; then
+    rm -f "$FIXTURE_BIN_DIR/dot-cli" "$FIXTURE_BIN_DIR/sloth-cli"
+    unset FIXTURE_BIN_DIR
+  fi
 }
 
 # ── release::assert_tag_version — fail-closed fixture (AC7) ───────────────

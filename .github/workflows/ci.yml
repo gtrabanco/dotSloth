@@ -20,6 +20,11 @@ on:
       - main
   workflow_dispatch:
 
+# Least privilege (SPEC S8): release publishing lives in release.yml with its
+# own contents: write job; CI only reads and builds.
+permissions:
+  contents: read
+
 jobs:
   performance:
     name: ⚡ Performance (non-gating)
