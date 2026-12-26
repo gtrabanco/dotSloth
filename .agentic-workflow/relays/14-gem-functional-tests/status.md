@@ -1,0 +1,13 @@
+# Baton — 14-gem-functional-tests
+
+State: Complete
+Legs: 3 → 4
+Phase: done
+Location: branch `feat/14-gem-functional-tests` @ af83159 (base `b021803` = local main; worktree `../dotSloth-14-gem-functional-tests`) · PR #350 https://github.com/gtrabanco/dotSloth/pull/350 (base `main`, `Closes #273`, OPEN)
+Progress: P1 (8fbc2c2) and P2 (cef8c17) done, O1–O5 `verified`. Leg 3 ran the coherence review (attempt 1 of 3, isolated topology: review-code / review-security / review-verify, each a fresh context-clean pass) → **REVIEW-PASS**, 0 fix-now findings (6 SUGGESTION report-only notes, never persisted), receipt posted and current at `af8315928c46c0e293f8c7a7f25abb02b8c2777a` on PR #350. Close-out ladder complete: branch pushed, PR opened with the AC table and `Closes #273`, `relay check` PASS (`State: Complete`, `legs: 3 → 4`, `dispatch: none`), `relay closeout` PASS with `→ Next: /audit-pr`.
+Evidence: `docs/features/14-gem-functional-tests/SPEC.md` `## Evidence` (AC1–AC6, G1) · PR comment `<!-- review-change:pass sha=af83159… contract=v1 scope=6389f6e5… -->`
+Gaps: none for this relay. SUGGESTION-grade report-only notes recorded in log (teardown `${DOTLY_LOG_FILE:-}`, redundant `♦️  WARNING` assertion, harness heredoc-escaping advisory for a future harness unit, `ac-hash: PENDING_STAMP` stamp, O3's frozen "213+" wording — measured 206 ok is the cited figure). PR #350 stays OPEN; merge requires explicit human permission per repo rule (closeout routes `/audit-pr `→ merge decision to the owner).
+Checks: at af83159 — `SLOTH_PATH=$PWD bats tests/package/gem.bats` 9 ok · `SLOTH_PATH=$PWD bats --recursive tests/` 206 ok / 0 not ok · `SLOTH_PATH=$PWD DOTFILES_PATH=$PWD/dotfiles_template ./scripts/core/lint && ./scripts/core/static_analysis` exit 0 · `review-receipt verify --pr 350` current (exit 0) · `relay check` PASS (Complete, legs 3 → 4) · `relay closeout` PASS · all three isolated review decisions PASS · `gem.sh` byte-identical at `b021803`..HEAD · merge-tree vs `origin/main` clean.
+Notes: pinned runner 5.1.0-canary.20261216.1 lacks `runner self-supervising-diff` and `ceremony review cite` (both surfaced for a future upgrade; no finding depended on them). `ceremony review` ledger API needs a migrated `## Log`/`## Findings` carrier; this unit is the legacy shape, so the 341 precedent applies (marks in the relay log + PR receipt). Any branch commit voids the SHA-bound receipt — re-emit with `review-receipt emit --pr 350 --head <40-hex> --scope-base origin/main`.
+Review: receipt current at af8315928c46c0e293f8c7a7f25abb02b8c2777a · pr https://github.com/gtrabanco/dotSloth/pull/350
+Blockers: none

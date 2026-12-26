@@ -21,6 +21,7 @@ every row must have a corresponding folder.
 | 11 | `local-ci-pre-commit` | done | — | Add pre-commit hooks (format → lint → test), local Makefile targets, CI format job, and merge gate constraint · [#327](https://github.com/gtrabanco/dotSloth/pull/327) | [#328](https://github.com/gtrabanco/dotSloth/issues/328) |
 | 12 | `skill-lockfile` | done | — | Package dump/import for agent skills (`bunx`/`npx` skills) with YAML lockfile and skills.sh integration · [#340](https://github.com/gtrabanco/dotSloth/pull/340) · [#330](https://github.com/gtrabanco/dotSloth/issues/330) | [#330](https://github.com/gtrabanco/dotSloth/issues/330) |
 | 13 | `sloth-single-binary` | done · [#348](https://github.com/gtrabanco/dotSloth/pull/348) | 01 | Single self-contained binary: `sloth dot|up|sloth|pbcopy/pbpaste|open` subcommands over the Rust workspace, env-var config (`DOT_SCRIPTS_DIR`, `DOT_UP_EXTENSIONS`), day-1 self-update, bundled core scripts | [#342](https://github.com/gtrabanco/dotSloth/issues/342) |
+| 14 | `gem-functional-tests` | in-progress | 09 | Convert #265 grep-based regression guards (tests 5-6 in `tests/package/gem.bats`) into functional `gem::update_apps` tests using the mock harness — `gem` stubbed for the three exit/stdout scenarios; asserts on return code and output, never source strings | [#273](https://github.com/gtrabanco/dotSloth/issues/273) |
 
 ## Status legend
 
