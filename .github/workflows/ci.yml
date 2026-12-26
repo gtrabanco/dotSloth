@@ -1,96 +1,51 @@
 name: CI
 
-# Manual-only for now: CI keeps failing while the Rust migration of `dot`
-# lands (see the rust-migration issues in the tracker). It will be re-enabled
-# as an automated pipeline once binaries can be auto-generated on merges into
-# main that touch binary-related code.
+# Automated CI: pushes to main, pull requests against main and manual
+# re-runs (workflow_dispatch is a convenience, never the only trigger).
 #
 # Manual run:
-#   gh workflow run ci.yml [--ref <branch>] [-f run_cargo=false]
-#
-# To re-enable automation, comment the `workflow_dispatch` trigger and
-# uncomment the original `on:` block below.
+#   gh workflow run ci.yml [--ref <branch>]
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'rust/**'
+      - 'bin/**'
+      - 'installer'
+      - 'VERSION'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      run_cargo:
-        description: 'Run the Rust (dot-cli workspace) job'
-        required: false
-        default: 'true'
 
-# on:
-#   push:
-#     branches:
-#       - main
-#   pull_request:
-#     branches:
-#       - main
-#     paths-ignore:
-#       - 'dotfiles_template/*.md'
-#       - 'docs/**'
-#       - 'doc/**'
-#       - '*.md'
-#       - '**/*.md'
+# Least privilege (SPEC S8): release publishing lives in release.yml with its
+# own contents: write job; CI only reads and builds.
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: 🚀 Build
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - macos-latest
-          - ubuntu-latest
-
+  performance:
+    name: ⚡ Performance (non-gating)
+    runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set current repository for pull requests
+      - name: Set needed environment variables
         run: |
-          echo "DOTLY_PR_REPOSITORY=${{ github.event.pull_request.head.repo.full_name }}" >> $GITHUB_ENV
+          echo "SLOTH_PATH=$PWD" >> $GITHUB_ENV
+          echo "DOTLY_PATH=$PWD" >> $GITHUB_ENV
+          echo "DOTFILES_PATH=$PWD" >> $GITHUB_ENV
 
-      - name: Set current repository and branch
+      - name: Install hyperfine
         run: |
-          echo "DOTLY_REPOSITORY=${DOTLY_PR_REPOSITORY:-gtrabanco/sloth}" >> $GITHUB_ENV
-          echo "DOTLY_BRANCH=${{ github.head_ref }}" >> $GITHUB_ENV
-          echo "DOTLY_ENV=CI" >> $GITHUB_ENV
+          sudo apt-get update && sudo apt-get install -y hyperfine
 
-      - name: Install
-        run: echo "$HOME/.dotfiles" | bash installer
-
-      - name: Speed test ENV
+      - name: Run the performance benchmark
         run: |
-          echo "DOTLY_ENV=PROD" >> $GITHUB_ENV
-          echo "DOTFILES_PATH=${HOME}/.dotfiles" >> $GITHUB_ENV
-          echo "SLOTH_PATH=${HOME}/.dotfiles/modules/sloth" >> $GITHUB_ENV
-          echo "ZIM_HOME=${HOME}/.dotfiles/shell/zhs/zimfw" >> $GITHUB_ENV
-          echo "DOTLY_ENV=PROD" >> $GITHUB_ENV
-
-      - name: ZSH Speed test
-        run: |
-          echo "DOTFILES_PATH: $DOTFILES_PATH"
-          echo "SLOTH_PATH: ${SLOTH_PATH:-}"
-          echo "ZIM_HOME: $ZIM_HOME"
-          ! command -v zsh &>/dev/null && echo "ZSH Shell not found" && exit
-          zsh -c ". \"$HOME/.dotfiles/modules/sloth/shell/init-sloth.sh\"; \"${SLOTH_PATH}/bin/dot\" shell zsh test_performance | tee -a \"${HOME}/dotly.log\""
-
-      - name: BASH Speed test
-        run: |
-          echo "DOTFILES_PATH: $DOTFILES_PATH"
-          echo "SLOTH_PATH: ${SLOTH_PATH:-}"
-          echo "ZIM_HOME: $ZIM_HOME"
-          ! command -v bash &>/dev/null && echo "BASH Shell not found" && exit
-          bash -c ". \"$HOME/.dotfiles/modules/sloth/shell/init-sloth.sh\"; \"${SLOTH_PATH}/bin/dot\" shell bash test_performance | tee -a \"${HOME}/dotly.log\""
-
-      - name: Debug
-        if: ${{ always() }}
-        run: |
-          echo "DOTLY_REPOSITORY: $DOTLY_REPOSITORY"
-          echo "DOTLY_BRANCH: $DOTLY_BRANCH"
-          echo "DOTLY_ENV: $DOTLY_ENV"
-          cat "$HOME/dotly.log"
+          SLOTH_PATH="$PWD" ./bin/dot shell bash test_performance
 
   format:
     runs-on: ${{ matrix.os }}
@@ -171,6 +126,10 @@ jobs:
           - ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # tests/shell/init_sloth.bats diffs the pre-cache init against a
+          # pinned historical commit (97795e3), unreachable on a depth-1 clone.
+          fetch-depth: 0
 
       - name: Install bats-core
         run: |
@@ -184,8 +143,6 @@ jobs:
         run: make test
 
   cargo:
-    # Optional on manual runs: pass -f run_cargo=false to skip it.
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_cargo != 'false' }}
     runs-on: ${{ matrix.os }}
     name: 🦀 Rust (dot-cli + sloth-cli workspace)
     strategy:

@@ -30,6 +30,7 @@
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
 - [The `sloth` binary](#the-sloth-binary)
+  - [Releases and downloads](#releases-and-downloads)
 - [Packages &amp; Recipes](#packages--recipes)
   - [Install any package in one command](#install-any-package-in-one-command)
   - [Create custom recipes](#create-custom-recipes)
@@ -199,9 +200,72 @@ unknown subcommand or flag is a usage error (exit 2).
 
 Self-update consumes GitHub Releases using the asset name
 `sloth-{tag}-{os}-{arch}.tar.gz` (`os` ∈ `darwin`/`linux`, `arch` ∈
-`x86_64`/`aarch64`) and replaces the running binary in place. No published
-Release exists yet, so the live run is a manual step; the updater's replace
-and failed-download paths are covered by the crate's battery.
+`x86_64`/`aarch64`) and replaces the running binary in place. The updater's
+replace and failed-download paths are covered by the crate's battery; the
+first live run of the release pipeline (below) is the remaining live receipt.
+
+### Releases and downloads
+
+Releases are tag-driven. A version bump is a visible commit on `main`, then a
+`v<version>` tag push builds and publishes every platform asset. The released
+version always comes from the root [`VERSION`](VERSION) file: the workflow's
+`gate` job compares the pushed tag with `VERSION` on that commit and fails
+closed before any build when they differ.
+
+**Version bump** — one version line for the whole workspace (`VERSION`, the
+`workspace.package.version` in `rust/Cargo.toml`, and the crate versions pinned
+to it):
+
+1. Edit `VERSION` (bare semver, no `v`), e.g. `0.2.0`, and bump the crate
+   versions with it in one commit on `main`.
+2. Push the tag with the leading `v`: `git tag v0.2.0 && git push origin v0.2.0`.
+3. A tag that does not equal `v<VERSION>` is refused by the `gate` job — no
+   matrix runs, nothing is published.
+
+**Outputs** — for every `{linux, darwin, freebsd} × {x86_64, aarch64}` combo,
+the A1 asset names and one tag-level checksum list:
+
+```text
+dot-v<version>-<os>-<arch>.tar.gz
+sloth-v<version>-<os>-<arch>.tar.gz
+checksums.txt
+```
+
+Each tarball holds a single executable at its root (`dot` or `sloth`). The
+`checksums.txt` carries one sha256 line per asset. The forge Release for the
+tag is labelled **Latest** (the newest semver release wins that label; there is
+no forged `latest` tag, so `v*.*.*` tag listings stay clean). The movable
+`stable` marker is a bare tag force-moved onto each release commit and is what
+`SLOTH_UPDATE_VERSION=stable` resolves to (`latest` = the forge Latest label,
+a pinned semver = `vX.Y.Z`).
+
+**Download it** — the `latest` path follows the forge Latest label, so it
+keeps working across releases; the pinned path names the version tag:
+
+```bash
+# latest release (the `dot` tarball for this platform), unpacked into `.`
+curl -fsSL https://github.com/gtrabanco/dotSloth/releases/latest/download/dot-v0.2.0-linux-x86_64.tar.gz | tar -xz
+
+# a specific version
+curl -fsSL https://github.com/gtrabanco/dotSloth/releases/download/v0.2.0/sloth-v0.2.0-darwin-aarch64.tar.gz | tar -xz
+```
+
+Substitute the asset name for your platform using the naming pattern above
+(`<tool>-v<version>-<os>-<arch>.tar.gz`). Any installed `sloth` can replace
+itself with `sloth self-update`.
+
+**FreeBSD caveat** — GitHub-hosted runners have no FreeBSD, so the two
+`freebsd` legs are cross-compiled with `cross` (pinned `0.2.5`) on the ubuntu
+runner. If a `freebsd` combo cannot be satisfied at that pin, the release
+workflow records the gap in the release summary (and the runbook stays the
+place it is disclosed) — the combo is never silently skipped. Check the
+`checksums.txt` of a release for which assets actually shipped.
+
+The full pipeline (gate → build matrix → publish) lives in
+[`.github/workflows/release.yml`](.github/workflows/release.yml) and its
+build/packaging helpers in [`scripts/core/release.sh`](scripts/core/release.sh).
+For the local checks a contributor runs before pushing, see
+[`docs/developers.md`](docs/developers.md).
 
 ### Fallback contract
 
