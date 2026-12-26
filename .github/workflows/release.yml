@@ -1,0 +1,198 @@
+name: Release
+
+# Tag-driven release pipeline — unit 15-ci-binaries (SPEC S1/S3/S4/S6/S7/S8).
+#
+# A push of a `vX.Y.Z` tag is the release vehicle:
+#   gate          — tag == root VERSION on that commit, fail-closed, before any
+#                   build (S7/AC7)
+#   build-matrix  — six combos {linux, darwin, freebsd} × {x86_64, aarch64},
+#                   `dot` + `sloth`, `cargo build --locked --release`
+#                   (`[profile.release]` strip + lto); freebsd legs use `cross`
+#                   (S3/AC6)
+#   publish       — one forge Release for the tag with the A1-named tarballs +
+#                   one `checksums.txt`, the forge Latest label, and the
+#                   movable bare `stable` tag on the release commit (S4/S6)
+#
+# The version bump is a visible commit on `main` (docs/developers.md): bump
+# `VERSION`, then push the tag. The gate refuses a tag whose VERSION differs.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: 🚦 Gate (tag == VERSION)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assert tag equals VERSION (fail-closed)
+        env:
+          SLOTH_PATH: ${{ github.workspace }}
+        run: |
+          source scripts/core/release.sh
+          release::assert_tag_version "${GITHUB_REF_NAME}"
+
+  build-matrix:
+    name: 🦀 Build ${{ matrix.os }}-${{ matrix.arch }}
+    needs: gate
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: x86_64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: linux
+            arch: aarch64
+            runner: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+          - os: darwin
+            arch: x86_64
+            runner: macos-latest
+            target: x86_64-apple-darwin
+          - os: darwin
+            arch: aarch64
+            runner: macos-latest
+            target: aarch64-apple-darwin
+          - os: freebsd
+            arch: x86_64
+            runner: ubuntu-latest
+            target: x86_64-unknown-freebsd
+          - os: freebsd
+            arch: aarch64
+            runner: ubuntu-latest
+            target: aarch64-unknown-freebsd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: release-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: release-${{ matrix.os }}-${{ matrix.arch }}-
+
+      # FreeBSD has no GitHub-hosted runner (PR-R1): cross-compile with the
+      # pinned `cross` release (AC6).
+      - name: Install cross (freebsd legs)
+        if: matrix.os == 'freebsd'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross@0.2.5
+
+      - name: Release build (dot-cli + sloth-cli)
+        if: matrix.os != 'freebsd'
+        working-directory: rust
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --locked --release --target "$TARGET"
+
+      - name: Release build via cross (freebsd legs)
+        if: matrix.os == 'freebsd'
+        working-directory: rust
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cross build --locked --release --target "$TARGET"
+
+      - name: Package A1 tarballs
+        env:
+          SLOTH_PATH: ${{ github.workspace }}
+          SLOTH_RELEASE_VERSION: ${{ github.ref_name }}
+          SLOTH_RELEASE_OS: ${{ matrix.os }}
+          SLOTH_RELEASE_ARCH: ${{ matrix.arch }}
+          SLOTH_RELEASE_BIN_DIR: ${{ github.workspace }}/rust/target/${{ matrix.target }}/release
+        run: |
+          source scripts/core/release.sh
+          mkdir -p dist
+          release::pack_asset dot dist
+          release::pack_asset sloth dist
+
+      - name: Upload combo assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: 📦 Publish release
+    needs: [gate, build-matrix]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download combo assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Write the tag-level checksums.txt
+        env:
+          SLOTH_PATH: ${{ github.workspace }}
+        run: |
+          source scripts/core/release.sh
+          release::checksums dist dist/checksums.txt
+          cat dist/checksums.txt
+
+      - name: Create the forge release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --latest --title "$TAG" \
+            dist/*.tar.gz dist/checksums.txt
+
+      - name: Move the stable marker on the release commit
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f stable "$TAG"
+          git push origin refs/tags/stable --force
+
+      - name: Release summary (asset names + curl one-liner)
+        run: |
+          {
+            echo "## Release ${{ github.ref_name }}"
+            echo ""
+            echo "Assets (A1 names):"
+            ls -1 dist
+            echo ""
+            echo "curl one-liner:"
+            echo '```'
+            echo "curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/dot-${{ github.ref_name }}-linux-x86_64.tar.gz | tar -xz"
+            echo '```'
+            echo ""
+            echo "Pinned: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/<asset>"
+          } >> "$GITHUB_STEP_SUMMARY"
