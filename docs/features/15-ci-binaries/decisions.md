@@ -26,6 +26,19 @@ VERSION file (single version source) | row:future-version-consumers (any unit ad
 checksums.txt + A1 asset layout | row:release/distribution Future (units 01/02 Future release rows: Homebrew tap, signing, installer wiring) | 2026-12-26 | 15-ci-binaries
 ```
 
+## path-protection-records@1
+
+P1 authored `tests/ci/workflows.bats` (new file): it asserts the shipped
+`ci.yml`/`VERSION` contract (S2 path filter, S5 job reshape, S7 single
+version source). The file is new in P1, not a post-freeze edit of a
+guard.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/ci/workflows.bats | P1 | 2026-12-26 | execute-phase | new P1 test file asserting the shipped ci.yml/VERSION contract (S2 path filter, S5 job reshape, S7 single version source); authored during P1, not a post-freeze edit of an existing protected test
+```
+
 ## Assumptions
 
 ```text

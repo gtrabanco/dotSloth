@@ -1,0 +1,3 @@
+# VERSION is the single version source read by release gates (S7) and diffed
+# across platforms — keep it byte-exact, no CRLF translation.
+VERSION text eol=lf
