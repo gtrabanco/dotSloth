@@ -26,8 +26,23 @@ files::check_if_path_is_older() {
 #"
 files::backup_move_if_path_exists() {
   local file_path bk_suffix bk_file_path
-  file_path="$(realpath -q -m "${1/#\~/$HOME}")"
+  file_path="${1/#\~/$HOME}"
   bk_suffix="${2:-$(date +%s)}"
+
+  # `realpath -m` (no-existing-path mode) is GNU-only; macOS/BSD realpath
+  # rejects it (issue #353). Canonicalize with GNU when available, else the
+  # POSIX `cd + pwd -P` route — same observable result for this function:
+  # the `[[ -e ]]` check below gates the move, so canonicalization of a
+  # nonexistent path is never observable.
+  if realpath -m / > /dev/null 2>&1; then
+    file_path="$(realpath -q -m "$file_path")"
+  else
+    local file_dir file_name
+    file_dir="$(dirname "$file_path")"
+    file_name="$(basename "$file_path")"
+    file_dir="$(cd "$file_dir" 2> /dev/null && pwd -P || printf '%s' "$file_dir")"
+    file_path="${file_dir%/}/$file_name"
+  fi
   bk_file_path="$file_path.${bk_suffix}"
 
   if [[ -n "$file_path" ]] && [[ -e "$file_path" ]] && [[ ! -L "$file_path" ]]; then
