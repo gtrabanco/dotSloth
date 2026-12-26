@@ -406,3 +406,72 @@
   merge without reopening the review (the attempts ledger is spent and the
   verdict is PASS, so /audit-pr passes through). Live AC1/AC3/AC6 receipts
   are post-merge facts, not the relay's finish line.
+
+## Leg 7 — delivery closure consumed by AC3's live receipt (2026-12-26)
+
+- Slice chosen (from the baton's delivery-closure gap): drive the merge
+  evidence to green. Reality diverged immediately — AC3's live PR-check
+  receipt (the first CI this branch ever ran) was red on ubuntu, three
+  genuine portability defects the local battery could not see:
+  1. `tests/ci/docs.bats` (P3's file, 31 assertions) shelled `rg`, which the
+     ubuntu runner does not install → 15/17 failing exit 127 (run
+     51910092801). Fix: `doc_search` helper in `tests/helpers/setup.bash`
+     (prefer rg, fall back to `grep -nE`); assertion semantics unchanged;
+     both routes verified locally.
+  2. `tests/shell/init_sloth.bats` AC2 diffs the pre-cache init at pinned
+     `97795e3` — unreachable on any depth-1 checkout (run 51912692418, the
+     same checkout default every prior repo CI used). Fix: `fetch-depth: 0`
+     on the test job only (matches release.yml's publish checkout).
+  3. GH ubuntu-26 images pre-install Homebrew 7.x at `/home/linuxbrew`
+     (image README verified): the init's fixed-path scan resolved the system
+     brew before the battery's stub, preset `HOMEBREW_PREFIX`, skipped
+     `sloth::cached` and never wrote `cache/sloth/brew-prefix` — AC4-brew
+     failing on its first cat (runs 51910092801/51912692418/51913830140).
+     Root cause PROVEN by reproducing the identical failure inside an
+     `ubuntu:26.04` container with brew at that exact path; fix (pin
+     `BREW_BIN=${_root}/bin/brew` in `init_snip`'s probe env) proven green in
+     the same container, twice; local battery green both with and without
+     system brew.
+- Path protection: the three post-freeze test edits (2 files of unit 341's
+  battery + this unit's docs.bats) each carry a P3 `justification` row in
+  this unit's decisions.md `path-protection-records@1`; the gate accepted
+  every edit after the rows landed. No assertion weakened.
+- Review attempt 3 of 3 (corrections — behavior-bearing delta 636adaf→1122f0e
+  voided the leg-6 receipt honestly; the budget allowed exactly this pass):
+  topology isolated (risk-tier block unparseable, per `ceremony review
+  topology`); six isolated finder passes via fresh subagent sessions —
+  review-code (401fc088), review-security (0373f224), review-perf
+  (db00d17b), review-code test-contract re-sweep with per-pattern
+  rg-vs-grep parity on the real files (fd8e4a9a), review-verify re-running
+  all four bats batteries + both gate scripts with observed outputs
+  (d18e15aa), review-security CI-trust/supply-chain re-sweep (cd8f41c1) —
+  every pass returned an empty findings table, PASS; delta ≈ 115 lines ≤ 200
+  → delta mode held; `review-change:pass` emitted at 35e9ffa with
+  `--scope-base origin/main`, `review-receipt verify` current, scope
+  manifest `9824b4fa…`. SPEC R5 carries the narration.
+- Merge gate: gate-receipt producer re-run at the settled head (pass 2/2,
+  verify current; note — SPEC.md record commits keep tripping the receipt's
+  staleness judge even though the manifest covers only the workflows; the
+  re-run + verify pattern from legs 5/6 settles it each time). Machine
+  `audit-pr-gate evaluate` at 35e9ffa: 12/15 gates pass; BLOCKED on three
+  non-code dispositions — ci=unevaluatable (GitHub-hosted macOS legs
+  `cancelled` by capacity since 2026-12-24, zero output, same pattern on the
+  repo's pre-PR Dec-24 runs — unit-02's E22 precedent), closure=unevaluatable
+  (legacy-shape SPEC, dated-warning contract), invariants=unevaluatable (no
+  invariants doc, n/a contract). Typed `audit-pr:blocked sha=35e9ffa…
+  blockers=3` posted on the PR as the honest machine record.
+- Commits (branch): 5dc1b51 fix(test) doc_search · 29b91ba fix(ci)
+  fetch-depth · 86ba23d fix(test) BREW_BIN pin · 1122f0e docs R4 · 35e9ffa
+  docs R5 · packet bookkeeping = the final commit before this handoff.
+- Checks: bats --recursive tests/ 272 ok / 0 not ok · lint + static_analysis
+  0 · gate-receipt pass+current · review-receipt current · relay check PASS
+  fp 15e4f0d5 · obligations 8/8.
+- Where this leaves the relay: every in-scope engineering item is done and
+  reviewed within budget; the single remaining decision is the owner's merge
+  on PR #351 under the macOS-capacity record (wait for green rollup, or
+  E22-style merge with the disposition recorded). Batons State: Needs help —
+  a successor leg must NOT re-review (budget spent, receipts current); its
+  whole job is watch-CI → re-evaluate the machine gate → after the owner's
+  merge, flip State: Complete.
+- Next: owner answers the merge question surfaced in chat (ask_user); then
+  leg 8 closes the relay without reopening any gate.
