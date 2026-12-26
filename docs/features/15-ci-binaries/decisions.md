@@ -39,6 +39,8 @@ kind | paths | phase | date | authority | justification
 justification | tests/ci/workflows.bats | P1 | 2026-12-26 | execute-phase | new P1 test file asserting the shipped ci.yml/VERSION contract (S2 path filter, S5 job reshape, S7 single version source); authored during P1, not a post-freeze edit of an existing protected test
 justification | tests/ci/release.bats | P2 | 2026-12-26 | execute-phase | new P2 test file asserting the shipped release.yml contract (S1 tag vehicle, S3 six-combo matrix, S4 A1 names + checksums.txt, S6 stable marker, S7 tag==VERSION gate, S8 job layout) plus the local linux-x86_64 package leg; authored during P2, not a post-freeze edit of an existing protected test
 justification | tests/ci/docs.bats | P3 | 2026-12-26 | execute-phase | new P3 test file asserting the shipped documentation contract (AC8 runbook section, README download pointer, both roadmap rows done, units 01/02 Future reconcile notes); authored during P3, not a post-freeze edit of an existing protected test
+justification | tests/ci/docs.bats | P3 | 2026-12-26 | execute-phase | portability fix surfaced by AC3's live PR-check receipt (run 51910092801): all 31 P3 assertions shell `rg`, absent on ubuntu-26 CI runners (15/17 docs.bats tests failed exit 127); a `doc_search` helper replaces the hardcoded binary, assertion semantics unchanged — no frozen assertion weakened
+justification | tests/helpers/setup.bash | P3 | 2026-12-26 | execute-phase | adds the `doc_search` fallback helper consumed by tests/ci/docs.bats so the P3 documentation battery holds on runners without ripgrep; helper-only addition, no existing helper touched
 ```
 
 ## Assumptions

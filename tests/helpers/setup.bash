@@ -51,6 +51,20 @@ command_exists_check() {
     command -v "$1" >/dev/null 2>&1
 }
 
+# Search files for an extended regex, matching line numbers.
+# Prefers ripgrep and falls back to grep -nE so content assertions exercise
+# the shipped files and hold on runners without rg installed.
+# Usage: doc_search <pattern> [file...]
+doc_search() {
+    local pattern="$1"
+    shift
+    if command_exists_check rg; then
+        rg -n "$pattern" "$@"
+    else
+        grep -nE "$pattern" "$@"
+    fi
+}
+
 # Helper: assert that a function is defined
 assert_function_exists() {
     local func_name="$1"
