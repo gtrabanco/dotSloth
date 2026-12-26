@@ -175,3 +175,92 @@
   the charter and the unit doc's AC1–AC8, then the PR/receipt boundary (push
   the branch, PR with `Closes #346`, `/review-change` receipt at the head,
   `relay check` PASS before `State: Complete`).
+
+## Leg 4 — coherence review attempt 1 of 3 (fresh context, 2026-12-26)
+
+- Slice chosen: the baton's remaining work in one leg — the whole-result
+  coherence review (P1+P2+P3 against the charter + AC1–AC8) and the delivery
+  boundary (push, PR, receipt, relay check). No new implementation: the review
+  verdict owns corrections (relay-runner: substantive corrections go to
+  another leg so the review stays independent).
+- Method: `review-change`-shaped pass — topology `review-topology@1` degraded
+  (tier block does not parse) → mode `isolated`; two isolated context-clean
+  reviewer subagents (axis code; axes security+perf) returned fixed findings
+  tables, fused + deduped + classified by this fresh context, with every
+  fix-now candidate verified locally before persistence (reproductions below).
+- Verdict: **REVIEW-FAIL**, 6 open findings persisted at
+  `docs/features/15-ci-binaries/review-findings.md` (legacy
+  findings-ledger@1 side ledger — SPEC.md resolves to the `legacy` unit-doc
+  shape, where a doc `## Findings` section is a half-migration violation the
+  validator refuses, so the side ledger is the carrier; VF-1…VF-6 confirmed
+  marks with materializable rechecks live in SPEC `## Log`):
+  - **F1 BLOCKER (correctness, source)** — `release::checksums` resolves the
+    output path after `cd "$dir"`: the publish job's
+    `release::checksums dist dist/checksums.txt` opens
+    `dist/dist/checksums.txt` → `No such file or directory`, exit 1, release
+    aborted on every tag push. Reproduced with the exact workflow shape.
+    The bats test passes only because it passes absolute paths.
+  - **F2 CRITICAL (correctness, source)** — release.bats package-leg tests
+    18–20 require `rust/target/release/{dot,sloth}-cli`; the CI `test` job
+    (`make test` → `bats --recursive tests/`) never builds the workspace →
+    red on every push/PR (AC3 green contradiction). Reproduced: with
+    `rust/target` absent the 3 tests fail; restored, they pass (the local
+    evidence relied on the lane's cargo build, which CI does not do).
+  - **F3 CRITICAL (correctness, source)** — `release::checksums` uses
+    GNU-only `find -printf '%f\n'` and `sha256sum`: BSD find (macOS test leg)
+    rejects `-printf` (under `set -e` the subshell yields a silently empty
+    checksums.txt), and macOS runners lack `sha256sum`. Real releases
+    (ubuntu publish) unaffected — this is the CI gate going red on macOS.
+  - **F4 WARNING (security, source)** — the rewritten `ci.yml` carries no
+    `permissions:` block; SPEC S8 requires CI jobs least-privilege
+    `contents: read` (release.yml does this; ci.yml runs on repo defaults).
+  - **F5 WARNING (security, source)** — `${{ github.ref_name }}` /
+    `${{ github.repository }}` interpolated directly into the
+    release-summary `run:` block (script-injection pattern); the same job's
+    other steps correctly route the value through `env: TAG:`. Exploitability
+    is bounded by the gate (tag must equal committed `VERSION`), hence
+    WARNING, not higher.
+  - **F6 WARNING (security, source)** — `taiki-e/install-action@v2` (and
+    `dtolnay/rust-toolchain@stable`) are mutable refs on the write-privileged
+    release path; SPEC S8 asks for exact refs recorded in Evidence.
+- Report-notes (report-only, never persisted): `./`-prefix risk in checksum
+  keys (fold into F3's fix), 4× duplicated env-var block in ci.yml
+  (pre-existing style), `fetch-depth: 0` on the publish checkout, release
+  cache saves the full `rust/target` payload. Refuted (with counter-evidence):
+  none — every reviewed candidate survived verification.
+- Local receipts at the reviewed head 04aa9745 (all green, so the fail is the
+  findings, not the environment): action-validator 0.9.0 on both workflows,
+  exit 0 · `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint &&
+  ./scripts/core/static_analysis` exit 0 · `bats --recursive tests/` 272 ok /
+  0 not ok · A1 package leg + fail-closed gate fixtures · `relay check` PASS
+  fp 5a988e81 · `relay obligations` PASS 8/8 · `unit-doc validate` ok ·
+  `phase-lint` PASS fp 854fabf2 unchanged.
+- Environment artifact caught and dispositioned: after an in-session
+  `doc_search` probe created `.agentic-workflow/index/index.db` (git-ignored),
+  two pre-existing `tests/core/dotly.bats` tests failed —
+  `dotly::list_bash_files` greps `-R` over `.agentic-workflow/` and the binary
+  DB made grep answer "binary file matches", breaking the count assertions.
+  Cache removed, battery re-verified green twice (272 ok), no test touched.
+- Delivery boundary: branch pushed (04aa974..dc9c4a8); **PR #351** opened
+  (`Closes #346`, unit doc as verification record, honest AC1/AC3/AC6
+  live-receipt dispositions); persist commit `dc9c4a8 docs(features): persist
+  review findings F1-F6, review/gate marks and the findings ledger (leg 4
+  review)` (rows + R1 + VF-1…VF-6 + G2, gate-receipt pass 2/2 verified
+  current at the commit); `review-change:fail` SHA-bound receipt posted at
+  the PR head by `runner review-receipt emit` (exit 0,
+  `<!-- review-change:fail sha=dc9c4a8… contract=v1 cycle=1 findings=6 -->`)
+  and `review-receipt verify` exit 0 with `status: failed` (the typed
+  non-pass trace — expected on REVIEW-FAIL; the pass marker is never reused).
+  `relay check 15-ci-binaries` PASS fp 5a988e81 after the baton update.
+- Gate-receipt producer note: `gate-receipt run --gate` executes the named
+  script with bun (`process.execPath`), so `--gate` must be a JS/TS script
+  that writes the `local-gate-result@1` envelope when handed `--json <path>`;
+  a bash gate script degrades to `unrecognized-gate-output` (never pass).
+- Next: leg 5 folds F1–F6 via `/fold-findings` (the persisted VF- rechecks
+  are the regression checks), re-runs the review on the changed head
+  (attempt 2 of 3, focused on the corrections), posts the pass receipt at the
+  PR head, records `Review: receipt current at <40-hex> · pr
+  https://github.com/gtrabanco/dotSloth/pull/351`, runs `relay check` PASS,
+  then sets `State: Complete`. AC1/AC3/AC6 live receipts remain post-merge
+  facts (first tag push / PR checks / first release run) — dispositioned
+  honestly in the PR body; they never block the relay's completion.
