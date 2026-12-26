@@ -545,3 +545,41 @@
   pattern → `review-change:pass` current at the settled head 185d0d4,
   typed `audit-pr:blocked sha=185d0d4… blockers=3` re-posted, gate-receipt
   verify current, `relay check` PASS fp 2acf7473bac4029f.
+
+## Leg 9 — fix_first: both macOS defects fixed and verified (2026-12-26)
+
+- Owner answered ask b9a13636: **hold_for_fixes + fix_first** — fold
+  #352/#353 into this branch, merge on a green rollup, close the relay.
+- Fix #352 (commit d2e2c6e): `bin/open` collects open-candidates with a
+  `while IFS= read -r` loop instead of bash-4+ `readarray`. Proven on REAL
+  bash 3.2.57 (podman docker.io/library/bash:3.2) vs bash 5.3
+  (ubuntu:26.04): same `type -a open` candidate list minus self, same
+  first-executable pick, same empty-list behavior — three gorepod
+  scenarios. The D5 byte-preservation fixture gained the single sanctioned
+  substitution (exact base line ↔ exact correction, frozen both sides, any
+  other drift still fails): `passthrough_open_clipboard_tests` 26/26.
+- Fix #353 (commit c42f6db): `files::backup_move_if_path_exists` keeps GNU
+  `realpath -q -m` feature-detected, falls back to POSIX `cd + pwd -P` +
+  basename join (identical observable result: the `[[ -e ]]` gate means
+  nonexistent-path canonicalization is never observable). Proven on BOTH
+  shapes via podman: BSD-ish BusyBox realpath 7/7, GNU coreutils 7/7
+  (replicates of the three CI-failing assertions + default suffix +
+  nonexistent no-op). `tests/core/files.bats` 8/8.
+- Local totals: `cargo test --workspace` 219/219 (after --release build —
+  the bare-test VF-2 shape documented in the fold), `bats --recursive
+  tests/` 272/272 (pre-existing AC6 timing flake re-run green, the
+  leg-3-recorded pattern), lint + static_analysis 0.
+- CI watch: run 51983608987 @c42f6db — ubuntu 6/6 green; 💅 Format (macos)
+  acquires (~22 s) and PASSes on every attempt, but 🧪 Tests (macos) and
+  🦀 Rust (macos) cancelled 5/5 rerun attempts at exactly 15 min,
+  runner_id 0, zero steps — the documented GH-hosted macOS
+  capacity-starvation signature (community 212075/214411,
+  actions/runner#4833). A green rollup is a platform lottery; no code work
+  remains. Issue comments posted on #352/#353 with fix narrations; SPEC
+  E7/R7 + decisions D5 + gate-receipt re-run (pass 2/2 current at db48321).
+- Where this leaves the relay: every engineering item done; the only open
+  cell is owner-observable-green vs informed-merge (E22-shaped). Baton
+  State: Needs help with that single choice recorded.
+- Next: owner picks (a) lottery-watch leg 10 (mechanical rerun-babysit) or
+  (b) informed merge now; leg 10 (or this leg's successor) flips
+  `State: Complete` after the merge.
