@@ -321,3 +321,88 @@
   `<!-- fold-findings:repair sha=4e23081… unit=15-ci-binaries
   reviewed=dc9c4a8… route=RE-REVIEW-REQUIRED open=0 -->` (emit commits
   nothing; a re-pin needs a new receipt per the ordering rule).
+
+## Leg 6 — fresh-context delta re-review, attempt 2 of 3 (2026-12-26)
+
+- Slice chosen: the baton's first task — `relay check` PASS at the new head
+  (fp 0806705948505392), then the contract's fresh-context delta re-review
+  (RE-REVIEW-REQUIRED route) over dc9c4a8→5365872, then the delivery
+  boundary steps the baton owed.
+- Structural preconditions, all green before any finder ran: workspace clean
+  and in sync with origin (review-blocked state absent) · unit-doc validate
+  ok · review topology `review-topology@1` isolated (tier block does not
+  parse, degraded → isolated passes stand) · pass routing
+  `resolve-passes@1` all floors → inline, inherit · frozen acceptance
+  recomputed: the freeze algorithm was recovered from the bootstrap commit
+  (sha256 over the `## Acceptance criteria` section's content lines +
+  trailing newline = `e515bc53…`), and the recomputation matches the frozen
+  `ac-hash` exactly at dc9c4a8/7f8d978/b9fc335/5365872/origin — the fold
+  commits touched only Log/Evidence, the ACs are byte-identical.
+  `ceremony review cite` degraded honestly (inventory-unreadable:
+  `docs/workflow/GATE_INVENTORY.md` is a workflow-repo surface not shipped
+  here) — validator rows carried hand-run instead. `self-supervising-diff`
+  FAIL dispositioned as parametric-surface noise (all lines
+  `stale-surface` for workflow-dev files absent from this checkout; no
+  reviewed byte intersects a declared supervisory surface, so the
+  mandatory-typed-finding trigger never fired).
+- Folded-row re-verification (cycle ≥ 2 rule) BEFORE finders: F1 re-run
+  `release::checksums <tmp>/dist <tmp>/dist/checksums.txt` → 0 with bare
+  64-hex keys; F2 bare-HEAD `git archive` tree with `rust/target` absent →
+  `bats tests/ci/release.bats` 24/24 ok; F3 sha256sum-less PATH (only
+  `shasum` symlinked) → 0, digest identical to real sha256sum; F4/F5/F6
+  confirmed by direct read + targeted greps (top-level `permissions:
+  contents: read`; `release.yml` summary run block carries zero raw
+  `${{ github.* }}` — only its own env: lines; both action refs exact
+  40-hex). All six defects gone; no regression row, no DISPUTED.
+- Delta scope: 4 affecting files (release.sh, release.bats, ci.yml,
+  release.yml), added+deleted ≈ 146 ≤ 200 lines → no width/size escalation;
+  delta mode held.
+- Gate: the leg-5 receipt pointed at session-temp producer inventory, so the
+  producer was recreated per G3 — G3's schema note proved wrong twice
+  (envelope `verdict`/schema-token shape degraded to
+  `unrecognized-gate-output`); the installed runner owns the token
+  `local-gate-result@1` with a `steps[]` array. Corrected in a new **G4**
+  mark; receipt verdict **pass** 2/2 (lint + static_analysis), digest
+  `325dac06…` **current** at the head (`gate-receipt verify` exit 0).
+- Finders: four isolated context-clean subagent passes — review-code
+  (`b8a350be`, 19/19 evaluated, PASS), review-security (`b7625ef0`, 10
+  evaluated 2 n/a, PASS), review-verify (`3b174eee`, 10 evaluated 1 n/a —
+  action-validator unavailable in the reviewer env, recorded honestly, never
+  faked; + bash -n ok; PASS with manual list), review-perf (`91b51385`, 10
+  evaluated 4 n/a incl. the exact declared `n/a — no declared perf commands`
+  phrasing for the untouched bench path; PASS). Each returned ONLY its fixed
+  table; zero confirmed candidates → empty synthesized table →
+  **Decision: REVIEW-PASS** (cycle 2; attempt budget 2 of 3 spent; two-cycle
+  cap honored — the loop converged).
+- One code-pass report-note (report-only, never persisted; outside the
+  materiality bar, helper's own comment already discloses it):
+  `setup_fixture_bins` cleanup deletes caller-prepared
+  `rust/target/release/*-cli` binaries it did not create when
+  `SLOTH_RELEASE_BIN_DIR` is left default; lanes running the package-leg
+  tests through real built binaries should pass their own
+  `SLOTH_RELEASE_BIN_DIR` and restore after.
+- Delivery boundary: `review-change:pass` receipt emitted at the PR head
+  (exit 0, newest PR comment `<!-- review-change:pass sha=5365872…
+  contract=v1 -->`) — then the review's own record commit (R3 + G4,
+  `4c7768d docs(15-ci-binaries): re-review attempt 2 PASS — R3 mark + G4
+  gate receipt at 5365872`) moved the head and the receipt read stale
+  (verifier attribution: main-integrated 0 paths · bookkeeping 1 ·
+  branch-substantive 0). Re-pinned per the emission-order rule (same move
+  leg 5 made): the current receipt is
+  `<!-- review-change:pass sha=4c7768da2961c1e05faeea6434e5d617004ae65b
+  contract=v1 -->`, `review-receipt verify --pr 351` exit 0 **current**, and
+  `relay check` PASS after the baton refresh.
+- Where this leaves the relay: the finish line's in-scope work is done and
+  reviewed — AC1–AC8 each carry an evidence row; the review gate
+  is passed with a current typed receipt; the PR is merge-ready to
+  /audit-pr. AC1/AC3/AC6 live receipts (first tag push, PR checks green,
+  first release run) are post-merge facts dispositioned honestly in the PR
+  body; they never blocked the review and do not block the relay.
+- Commit: 4c7768d (the R3+G4 record); packet bookkeeping follows as this
+  leg's final commit before dispatch. Receipts live in PR #351's comments
+  and `.agentic-workflow/gate/gate-receipt.json` (git-ignored, current).
+- Next: leg 7 = delivery closure — merge PR #351 and set `State: Complete`;
+  verify offline the closure (`baton` refresh + `relay check`) after the
+  merge without reopening the review (the attempts ledger is spent and the
+  verdict is PASS, so /audit-pr passes through). Live AC1/AC3/AC6 receipts
+  are post-merge facts, not the relay's finish line.
