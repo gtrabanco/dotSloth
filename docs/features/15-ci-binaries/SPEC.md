@@ -347,8 +347,8 @@ unit-only.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC2, AC3 | CI push/PR triggers re-enabled, docs-only skip | P1 | ci.yml triggers + VERSION | lane | action-validator ci.yml + workflow receipt | E-lines | planned |
-| O2 | AC4 | Legacy jobs fixed/retired; cargo job core | P1 | jobs reshape | lane | workflow diff receipt + CI run | E-lines | planned |
+| O1 | AC2, AC3 | CI push/PR triggers re-enabled, docs-only skip | P1 | ci.yml triggers + VERSION | lane | action-validator ci.yml + workflow receipt | E-lines | verified |
+| O2 | AC4 | Legacy jobs fixed/retired; cargo job core | P1 | jobs reshape | lane | workflow diff receipt + CI run | E-lines | verified |
 | O3 | AC1 | 6-combo matrix per platform/arch | P2 | matrix | lane | action-validator release.yml + local package leg | E-lines | planned |
 | O4 | AC5 | A1 asset names + checksums.txt on release | P2 | publish | lane | naming receipt vs S4 table | E-lines | planned |
 | O5 | AC6 | FreeBSD produced or honestly-gapped | P2 | freebsd legs | lane | cross receipt or recorded gap | E-lines | planned |

@@ -1,12 +1,13 @@
 # Baton — 15-ci-binaries
 
 State: Active
-Legs: none → 1
-Phase: P1
-Location: branch `feat/15-ci-binaries` @ 68c434523535af4f0050f9eeb2a4a3212d1fdc84 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries)
-Progress: lane open complete (pre-spec questions: none; SPEC ac-hash e515bc53…; phase-lint PASS fp 854fabf2…; roadmap rows registered) — owner answered the relay seam: relay legs; leg 1 seeds phase P1 (ci.yml triggers + VERSION file + legacy-job retirement per S2/S5/S7).
-Evidence: `docs/features/15-ci-binaries/SPEC.md` · its `## Evidence` rows
-Gaps: P1, P2 (release.yml build-matrix + publish), P3 (docs/runbook/roadmap) unexecuted; coherence review (leg 4) after them; obligations O1–O8 open.
-Checks: `runner relay check 15-ci-binaries` · exit 0 (verdict PASS at bootstrap)
-Review: pending
+Legs: 1 → 2
+Phase: P2
+Location: branch `feat/15-ci-binaries` @ 41143ba (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries)
+Progress: P1 done (ca14ec4 + 41143ba): root `VERSION` (0.1.0 = workspace version, every crate pinned to it), `ci.yml` triggers re-enabled (`push` on `main` filtered to `rust/**`,`bin/**`,`installer`,`VERSION`; `pull_request` on `main`; non-gating `workflow_dispatch`), manual-only note + `run_cargo` gate dropped, legacy `build` job retired (speed test → non-gating ubuntu `performance` job on the bench command), DOTLY_* leftovers gone, `cargo` job unchanged as core. `tests/ci/workflows.bats` (15 assertions, red first) shipped. P2 (release.yml) and P3 (docs/runbook/roadmap) unexecuted; obligations verified 2/8 (O1, O2).
+Evidence: `docs/features/15-ci-binaries/SPEC.md` `## Evidence` (P1 rows) · `## Progress log` (04:52 entry) · `docs/features/15-ci-binaries/decisions.md` (`path-protection-records@1` for `tests/ci/workflows.bats`)
+Gaps: P2 — `.github/workflows/release.yml` (gate job tag==VERSION fail-closed, 6-combo matrix with `cross` for freebsd, publish: A1-named tarballs per combo + one `checksums.txt` + forge Latest + `stable` tag move; validator `action-validator` + local linux-x86_64 package leg); P3 — `docs/developers.md` runbook, README pointer, ROADMAP row 15 → done; then the fresh-context coherence review (leg 4) which must push the branch, open the PR with `Closes #346`, post the review receipt, record `Review: receipt current at <40-hex>`, and run `relay check` to PASS. Obligations open: O3–O8.
+Checks: at 41143ba — `bats tests/ci/workflows.bats` 15 ok · `bats --recursive tests/` 231 ok / 0 not ok · `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint && ./scripts/core/static_analysis` exit 0 · `action-validator .github/workflows/ci.yml` exit 0 · `relay check 15-ci-binaries` PASS (fp 6637cb7f) · `relay obligations 15-ci-binaries` FAIL (O3–O8 open, expected until P2/P3) · `unit-doc 15-ci-binaries validate` ok · `phase-lint` PASS fp 854fabf2 unchanged.
+Notes: `action-validator` is the mpalmer release binary (0.9.0) — the npm `action-validator` package is an unrelated name-squatter (`bunx action-validator` never worked). It resolves `paths:` globs against the working tree, so `VERSION` must exist on disk before validating (`VERSION` is committed at ca14ec4). Local gate needs `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD` exported (sourcing `github.sh` reads `DOTFILES_PATH`). `unit-doc progress` refuses bare invocations; the progress line was appended to the doc's `## Progress log` directly and `unit-doc validate` + `phase-lint` stayed green.
+Review: pending (leg 4 coherence review, fresh context)
 Blockers: none
