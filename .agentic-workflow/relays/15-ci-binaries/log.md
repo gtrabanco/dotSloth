@@ -264,3 +264,54 @@
   then sets `State: Complete`. AC1/AC3/AC6 live receipts remain post-merge
   facts (first tag push / PR checks / first release run) — dispositioned
   honestly in the PR body; they never block the relay's completion.
+
+## Leg 5 — fold F1–F6 (2026-12-26)
+
+- Route: `/fold-findings` over the six persisted `folded: no` rows of
+  `docs/features/15-ci-binaries/review-findings.md` (legacy findings-ledger@1
+  carrier); VF-1…VF-6 rechecks materialized as the regression checks, never
+  re-derived. One homogeneous correction group (one validator set: lint +
+  static_analysis + action-validator 0.9.0 + bats 272 + gate-receipt
+  producer; one rollback boundary: the fold commit pair), executed as two
+  commits — `7f8d978` (code: release.sh, release.bats, ci.yml, release.yml)
+  + `b9fc335` (ledger flips `folded: yes`, F1–F6 fold narration with
+  recomputable re-runs, R2, G3, Evidence fold rows).
+- Fixes: F1 — `release::checksums` resolves the caller-relative output path
+  before `cd dir` (the `dist/dist/checksums.txt` exit-1 shape is dead; VF-1
+  reproducer re-run exit 0). F2 — package-leg bats tests run through empty
+  fixture bins (`setup_fixture_bins` writing `rust/target/release/<tool>-cli`
+  stand-ins; `SLOTH_RELEASE_BIN_DIR` still wins, so real binaries cover the
+  same tests); VF-2 reproducer (bare-HEAD tree, no `rust/target`) now 24/24
+  ok. F3 — sorted filename glob replaces GNU `find -printf`; `sha256sum`
+  with `shasum -a 256` fallback; bare A1 keys, no `./` prefix (VF-3
+  reproduced under a sha256sum-less PATH by symlinking `shasum` into a
+  private `bin/`). F4 — ci.yml top-level `permissions: contents: read`.
+  F5 — release.yml summary step routes `ref_name`/`repository` through
+  `env: TAG/REPO` (no raw `${{ }}` left in that run block). F6 —
+  `dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31` +
+  `taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e` (exact
+  refs resolved from the forge APIs at fold time; recorded in the fold
+  narration and Evidence).
+- Checks/receipts: action-validator 0.9.0 (mpalmer release binary — the npm
+  package is a name-squatter, bunx @0.9.0 fails; 0.0.7 cache probed only as
+  the tool-choice no-op) both workflows exit 0; lint + static_analysis exit
+  0; `bats --recursive tests/` 272 ok / 0 not ok; gate-receipt producer
+  verdict **pass** 2/2 checks with `gate-receipt verify` **current** at the
+  fold head; promise-coherence on SPEC **PASS** (13 claims checked, 25
+  named skips); path-protection checkpoint `PATH-GUARD fail —
+  malformed-declaration` DEGRADED (missing-config, offenders none, checked
+  8) — quoted, fold proceeded per the clamp; `repair-receipt emit --pr 351
+  --unit 15-ci-binaries --reviewed dc9c4a8…` posted
+  `<!-- fold-findings:repair sha=b9fc335… route=RE-REVIEW-REQUIRED
+  class=ceremony open=0 -->` at the PR head (command refused until the push
+  landed the fold head; outcome-branched per the emission-order rule).
+- Producer archeology (session temp, worth the bytes): `gate-receipt run
+  --gate <script>` spawns `bun <script> --json <resultPath>` with cwd =
+  project root — parse `--json` from argv (a positional-index misparse made
+  `root` the literal `--json` and ENOENT'd the checks, observed + fixed);
+  invoking the producer through the pi tool wrapper strips `PATH` from the
+  CLI env, so the bash launcher (`~/.local/bin/agentic-workflow`) is the
+  working route; the G3 mark carries both facts.
+- Next: leg 6 = fresh-context delta re-review (attempt 2 of 3) over
+  dc9c4a8→b9fc335 per the posted RE-REVIEW-REQUIRED route, then relay close
+  per the baton.
