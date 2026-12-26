@@ -448,3 +448,9 @@ or "tidy" past entries — they're a record.
 - **Summary:** Disabled CI automation while the Rust migration lands: ci.yml now manual-dispatch only (push/PR triggers commented for one-line re-enable, cargo job skippable via -f run_cargo=false). Delivered via PR #345 on worktree branch chore/disable-ci, gate green, merged into main with explicit user permission using --admin. Opened two grouped issues: #346 (auto-generate binaries on main merges + re-enable CI) and #347 (bootstrap downloads dot binary; dot absorbs dot core install and shell-script installation).
 - **Decisions:** Manual-only CI instead of patching failing legacy jobs now - red CI on every merge is noise during the Rust migration; job fixes folded into re-enable issue #346. Issues grouped into exactly two by scope: pipeline/versioning (#346) and install-flow consolidation (#347, depends on #346), honoring repo DRY (restorer/migrator delegate, no fourth installer implementation). Triggers commented, not deleted, for trivial re-enable.
 - **Next:** Start #346 when the Rust migration settles: decide binary-vs-shell versioning, build the release pipeline (Linux/macOS/FreeBSD x x86_64/arm64, checksums, stable/latest tags compatible with SLOTH_UPDATE_VERSION), fix or retire legacy CI jobs, uncomment the triggers. #347 follows, needing #346's release artifacts.
+
+## 2026-12-26T01:03:05Z — main — manual (close bookkeeping)
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Close-gate note: this session's narrative entry (01:03:05Z) was appended and committed as `378eb5d` before `session-close close` ran, so close sees no pending append. This note leaves the append uncommitted for close to pick up, matching the precedent in `aff4d0c`. Content of the session is already recorded in the entry above; no new work.
+- **Next:** See the 01:03:05Z entry — resume at issue #346 once the Rust migration settles.
