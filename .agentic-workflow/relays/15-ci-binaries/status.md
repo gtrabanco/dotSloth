@@ -1,7 +1,7 @@
 # Baton — 15-ci-binaries
 
 State: Needs help
-Legs: 8 → 9 (or owner-directed close)
+Legs: 8 → 9
 Phase: done
 Location: branch `feat/15-ci-binaries` @ 9bc954d (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; review receipt `review-change:pass` re-pinned current at this head after the R6 record commit; typed `audit-pr:blocked` machine receipt posted at this head; `gate-receipt verify` current)
 
