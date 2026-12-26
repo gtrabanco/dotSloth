@@ -349,11 +349,11 @@ unit-only.
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC2, AC3 | CI push/PR triggers re-enabled, docs-only skip | P1 | ci.yml triggers + VERSION | lane | action-validator ci.yml + workflow receipt | E-lines | verified |
 | O2 | AC4 | Legacy jobs fixed/retired; cargo job core | P1 | jobs reshape | lane | workflow diff receipt + CI run | E-lines | verified |
-| O3 | AC1 | 6-combo matrix per platform/arch | P2 | matrix | lane | action-validator release.yml + local package leg | E-lines | planned |
-| O4 | AC5 | A1 asset names + checksums.txt on release | P2 | publish | lane | naming receipt vs S4 table | E-lines | planned |
-| O5 | AC6 | FreeBSD produced or honestly-gapped | P2 | freebsd legs | lane | cross receipt or recorded gap | E-lines | planned |
-| O6 | AC7 | version=tag fail-closed gate | P2 | gate job | lane | mismatch fixture receipt | E-lines | planned |
-| O7 | S6 | `stable` marker move; `latest` = forge label | P2 | publish | lane | tag-move step receipt | E-lines | planned |
+| O3 | AC1 | 6-combo matrix per platform/arch | P2 | matrix | lane | action-validator release.yml + local package leg | E-lines | verified |
+| O4 | AC5 | A1 asset names + checksums.txt on release | P2 | publish | lane | naming receipt vs S4 table | E-lines | verified |
+| O5 | AC6 | FreeBSD produced or honestly-gapped | P2 | freebsd legs | lane | cross receipt or recorded gap | E-lines | verified |
+| O6 | AC7 | version=tag fail-closed gate | P2 | gate job | lane | mismatch fixture receipt | E-lines | verified |
+| O7 | S6 | `stable` marker move; `latest` = forge label | P2 | publish | lane | tag-move step receipt | E-lines | verified |
 | O8 | AC8 | runbook + README + roadmap rows done | P3 | docs+roadmap | lane | docs receipts + roadmap rows | E-lines | planned |
 
 
@@ -403,6 +403,13 @@ ask — the owner question is open; packet not yet seeded.)
 | `/tmp/action-validator .github/workflows/ci.yml` | exit 0 | action-validator 0.9.0 (mpalmer, release binary — the npm `action-validator` package is an unrelated name-squatter). Note the validator resolves `paths:` globs against the working tree: `VERSION` must exist on disk (it does, committed at ca14ec4) | leg 1 (2026-12-26) |
 | `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint` && `./scripts/core/static_analysis` | exit 0 | lint 0 · static analysis 0 | leg 1 (2026-12-26) |
 | `bats --recursive tests/` (P1) | exit 0 | 231 ok / 0 not ok (was 230 ok before the new P1 file) | leg 1 (2026-12-26) |
+| `bats tests/ci/release.bats` (P2) | exit 0 | 24/24 ok — release.yml on `push.tags` `v*.*.*` only (no pull_request/branch push), jobs gate→build-matrix→publish wired by `needs`, six os/arch include rows (linux/darwin/freebsd × x86_64/aarch64), `cargo build --locked --release` + `cross build --locked --release` on the freebsd legs with `taiki-e/install-action@v2`, A1 names through `scripts/core/release.sh`, one `checksums.txt`, `gh release create --latest`, bare `stable` tag move; plus the local linux-x86_64 package leg and the tag/VERSION fixtures | leg 2 (2026-12-26) |
+| `/tmp/action-validator .github/workflows/release.yml` | exit 0 | action-validator 0.9.0 — release.yml valid | leg 2 (2026-12-26) |
+| local linux-x86_64 package leg (`cargo build --locked --release` in `rust/` → `release::pack_asset dot/sloth` → `release::checksums`) | exit 0 | `dot-v0.1.0-linux-x86_64.tar.gz` (447 182 B, tar root `dot`) + `sloth-v0.1.0-linux-x86_64.tar.gz` (3 268 276 B, tar root `sloth`); `checksums.txt` sha256 lines `bf72103f…  dot-v0.1.0-linux-x86_64.tar.gz`, `ba16c225…  sloth-v0.1.0-linux-x86_64.tar.gz` — the A1 names of S4/AC5 reproduced locally (O3/O4) | leg 2 (2026-12-26) |
+| gate fail-closed fixture (`release::assert_tag_version`) | exit 0 / exit 1 / exit 1 | `v0.1.0` == VERSION → 0; `v9.9.9` vs VERSION 0.1.0 → 1 (message names the mismatch); bare `0.1.0` → 1 (leading-v required) — AC7's mismatch trace (O6) | leg 2 (2026-12-26) |
+| `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint` && `./scripts/core/static_analysis` | exit 0 | lint 0 · static analysis 0 on `scripts/core/release.sh` + `tests/ci/release.bats` | leg 2 (2026-12-26) |
+| `bats --recursive tests/` (P2) | exit 0 | 255 ok / 0 not ok (231 before the new P2 file) | leg 2 (2026-12-26) |
+| `runner relay check 15-ci-binaries` / `relay obligations` / `unit-doc validate` / `phase-lint` (P2) | exit 0 / exit 1 / exit 0 / exit 0 | check PASS fp 7ff842dfc17b5cfd (legs 1→2, state Active) · obligations verified 3/8→7/8 (O3–O7 verified, O8 open — P3) · unit-doc ok · phase-lint PASS fp 854fabf2 unchanged | leg 2 (2026-12-26) |
 
 ## Log
 
@@ -428,6 +435,30 @@ progress · `F<n>` folded finding.
   planned, closes phase by phase)
 
 ## Progress log
+
+- 2026-12-26 05:00 — P2 done (leg 2): `.github/workflows/release.yml`
+  added — `on: push.tags ['v*.*.*']` only, `permissions.contents: write` on
+  the publish job (least-privilege `contents: read` elsewhere); `gate` job
+  (`release::assert_tag_version`, fail-closed tag==VERSION before any build),
+  `build-matrix` (`needs: gate`; six include rows linux/darwin/freebsd ×
+  x86_64/aarch64; `cargo build --locked --release --target` on the native
+  legs and `cross build --locked --release --target` on the freebsd legs with
+  `taiki-e/install-action@v2` pinning `cross@0.2.5`; A1 packaging via
+  `release::pack_asset` + `actions/upload-artifact@v4`),
+  `publish` (`needs: [gate, build-matrix]`; `actions/download-artifact@v4`,
+  `release::checksums` → one `checksums.txt`, `gh release create --verify-tag
+  --latest`, `git tag -f stable` + `git push origin refs/tags/stable --force`,
+  curl one-liner in the step summary). New `scripts/core/release.sh` helper
+  (`assert_tag_version`, `asset_name`, `pack_asset`, `checksums`) and
+  `tests/ci/release.bats` (24 assertions, red first: 21 fail at 6e2d1ae) →
+  commit (this one). Lane pick for the release binary mapping: `dot` =
+  `dot-cli` bin, `sloth` = `sloth-cli` bin (verified against
+  `sloth self-update`'s `current_exe()` + `sloth --version`), tarball root
+  entries `dot` / `sloth`; `stable` moves by tagging the pushed tag's commit
+  (`$GITHUB_REF_NAME`). Checks: action-validator 0.9.0 release.yml exit 0 ·
+  bats tests/ci/release.bats 24 ok · bats --recursive tests/ 255 ok · lint +
+  static_analysis exit 0 · local linux-x86_64 package leg + fail-closed gate
+  fixture receipts in Evidence — next: P3 docs/runbook/roadmap
 
 - 2026-12-26 04:52 — P1 done (leg 1): root `VERSION` (0.1.0, = workspace
   version, all crate versions pinned to it; `.gitattributes` keeps it

@@ -37,6 +37,7 @@ guard.
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | tests/ci/workflows.bats | P1 | 2026-12-26 | execute-phase | new P1 test file asserting the shipped ci.yml/VERSION contract (S2 path filter, S5 job reshape, S7 single version source); authored during P1, not a post-freeze edit of an existing protected test
+justification | tests/ci/release.bats | P2 | 2026-12-26 | execute-phase | new P2 test file asserting the shipped release.yml contract (S1 tag vehicle, S3 six-combo matrix, S4 A1 names + checksums.txt, S6 stable marker, S7 tag==VERSION gate, S8 job layout) plus the local linux-x86_64 package leg; authored during P2, not a post-freeze edit of an existing protected test
 ```
 
 ## Assumptions
