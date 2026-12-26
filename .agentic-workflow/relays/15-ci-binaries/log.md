@@ -315,3 +315,9 @@
 - Next: leg 6 = fresh-context delta re-review (attempt 2 of 3) over
   dc9c4a8→b9fc335 per the posted RE-REVIEW-REQUIRED route, then relay close
   per the baton.
+- Receipt re-pin: the packet bookkeeping commits (b9fc335→4e23081) moved the
+  PR head after the first marker, so `repair-receipt emit` re-ran at the
+  settled head — the current typed marker is
+  `<!-- fold-findings:repair sha=4e23081… unit=15-ci-binaries
+  reviewed=dc9c4a8… route=RE-REVIEW-REQUIRED open=0 -->` (emit commits
+  nothing; a re-pin needs a new receipt per the ordering rule).
