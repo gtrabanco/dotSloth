@@ -475,3 +475,9 @@
   merge, flip State: Complete.
 - Next: owner answers the merge question surfaced in chat (ask_user); then
   leg 8 closes the relay without reopening any gate.
+- Owner decision (2026-12-26, ask 411f3aab): **wait_macos** — keep PR #351
+  open; leg 8 watches CI, re-evaluates the machine gate once the macOS legs
+  complete, merges on a green rollup (the option's standing permission is the
+  owner's explicit merge authorization, conditional on MERGE-READY), then
+  flips `State: Complete`. Leg 8 must not re-review (budget 3/3 spent,
+  receipts current at 8ff4207).
