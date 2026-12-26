@@ -104,9 +104,15 @@ init_snip() {
     STUB_BREW_PREFIX="${STUB_BREW_PREFIX}" \
     STUB_GEM_PATH="${STUB_GEM_PATH}" \
     STUB_PY_BASE="${STUB_PY_BASE}" \
+    BREW_BIN="${_root}/bin/brew" \
     "$@" \
     "${_root}/renderer/bash" -c ". \"${_init}\"; ${_probe}" 2> /dev/null
 }
+# Some CI images pre-install Homebrew outside the scratch root (/home/linuxbrew);
+# the init's fixed-path scan would resolve the system brew before the stub and
+# skip its own cache for brew. Every init_snip call therefore pins BREW_BIN to
+# the stub — see the env line above — exactly as on machines without a system
+# Homebrew.
 
 # spawns <root> <name> — invocation count of one stub in this root's log.
 spawns() {
