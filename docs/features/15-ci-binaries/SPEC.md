@@ -597,6 +597,29 @@ progress · `F<n>` folded finding.
   re-run green) · lint + static_analysis exit 0. CI at 86ba23d: ubuntu legs
   100% green (run 51915598470); macOS legs queued on hosted capacity
   (E22-style, not a code signal).
+- **R5** — HEAD (attempt 3 of 3, cycle 3 — corrections review over the
+  CI-receipt fixfold delta 636adaf→1122f0e, verdict **PASS**): the
+  post-REVIEW-PASS commits (5dc1b51 doc_search portability, 29b91ba
+  fetch-depth, 86ba23d BREW_BIN pin, 1122f0e R4) are behaviour-bearing, so
+  the leg-6 receipt could not carry them and review attempt 3 is consumed
+  exactly for these corrections, per the relay review budget. Six isolated
+  finder passes (code correctness; code re-sweep on the test-contract lens
+  comparing every doc_search pattern's `rg -n` vs `grep -nE` output on the
+  real target files; security; security re-sweep on the CI-trust/supply-chain
+  lens; verify re-running all four bats batteries + both gate scripts with
+  observed outputs; perf) each returned an empty findings table, PASS — incl.
+  the negative-control (`-ne 0`) assertions holding on both tools and the
+  BREW_BIN pin weakening no frozen assertion (the battery never asserted the
+  fixed-path scan). Machine delta scope: 7 files, added+deleted ≈ 115 ≤ 200 →
+  delta mode held. `review-change:pass` receipt posted at the settled head
+  (`--scope-base origin/main` manifest), `review-receipt verify` current.
+  macOS-leg caveat carried honestly: GitHub-hosted macOS runners have
+  cancelled this PR's matrix legs since 2026-12-24 (runs 51915598470,
+  51917293526; conclusion `cancelled`, no test output; the same cancellation
+  pattern shows on the repo's Dec-24 pre-PR runs — capacity, not code);
+  ubuntu legs green on every run incl. the 272-test battery and the cargo
+  workspace job (AC3's live receipt, ubuntu half).
+
 ## Progress log
 
 - 2026-12-26 06:10 — P3 done (leg 3): `docs/developers.md` created with
