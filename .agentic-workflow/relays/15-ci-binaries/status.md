@@ -3,7 +3,7 @@
 State: Needs help
 Legs: 9 → 10
 Phase: done
-Location: branch `feat/15-ci-binaries` @ db48321 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; `gate-receipt verify` current pass 2/2 at db48321; review receipt current at the pre-record head — see Checks)
+Location: branch `feat/15-ci-binaries` @ ec4c684 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; `gate-receipt verify` current pass 2/2 at db48321; review receipt current at the pre-record head — see Checks)
 
 Progress: P1–P3 done (legs 1–3) · review attempts 1 FAIL → 2 PASS → 3 PASS
 (**budget 3/3 spent — no re-review owed or permitted**) · leg 8 = triage
