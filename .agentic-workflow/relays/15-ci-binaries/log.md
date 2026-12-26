@@ -538,3 +538,10 @@
   (AC3's final live receipt), or fold the two small fixes riding this branch
   before the merge. Leg 9 must NOT re-review (budget 3/3 spent).
 - Next: owner answer (route a/b) in chat; leg 9 closes accordingly.
+
+- Leg-8 addendum (head settlement): the leg-cursor format fault
+  (`relay check` FAIL fp 9bc773d7 at 993bb70) was fixed with one status.md
+  line (commit 185d0d4, pushed); receipts re-pinned per the emission-order
+  pattern → `review-change:pass` current at the settled head 185d0d4,
+  typed `audit-pr:blocked sha=185d0d4… blockers=3` re-posted, gate-receipt
+  verify current, `relay check` PASS fp 2acf7473bac4029f.
