@@ -454,3 +454,9 @@ or "tidy" past entries — they're a record.
 - **Files:** —
 - **Summary:** Close-gate note: this session's narrative entry (01:03:05Z) was appended and committed as `378eb5d` before `session-close close` ran, so close sees no pending append. This note leaves the append uncommitted for close to pick up, matching the precedent in `aff4d0c`. Content of the session is already recorded in the entry above; no new work.
 - **Next:** See the 01:03:05Z entry — resume at issue #346 once the Rust migration settles.
+## 2026-12-26T01:36:32Z — main — narrative
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Reconciled duplicate fix issue #334 (unit-lane --from-issue 334): the SC2012 inline-disable fix was already on main via merged PR #337 (commit f58ffc6), which closed duplicate #336. Verified both wrappers' inline disables, ran the verification gate green at HEAD 8910a5d (needs SLOTH_PATH=$PWD and DOTFILES_PATH=$SLOTH_PATH/dotfiles_template), then closed #334 as completed with an evidence comment (issuecomment-8081073370). No code diff.
+- **Decisions:** Verify-and-close instead of re-implementing: router said route=historical (unit archived), forge-read showed PR #337 merged closing #336, and #334's body was identical — reopening work would duplicate a merged fix; evidence cited in the closing comment. Gate receipt absent per gate-producer@1 (this repo declares no handshake gate), so nothing was fabricated.
+- **Next:** Nothing pending for 334 (closed, verified). If continuing repo hygiene: the issue's out-of-scope items remain untracked efforts — file-level SC2012 disables in shell/init-sloth.sh:4 and scripts/script/install_remote:63, and shellcheck in CI.
