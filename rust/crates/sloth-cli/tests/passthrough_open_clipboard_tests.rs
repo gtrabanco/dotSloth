@@ -700,6 +700,45 @@ fn body_lines(script: &str, marker: &str) -> Vec<String> {
         .collect()
 }
 
+/// The one sanctioned body evolution of `bin/open` (issue #352): the
+/// `readarray` candidate collection is bash-4+ only and macOS ships
+/// `/bin/bash` 3.2, so the body collects with a bash-3.2-portable read loop
+/// (proved equivalent on real bash 3.2.57 vs 5.x — same candidates, same
+/// pick, same empty-list behavior). Everything else stays frozen; this maps
+/// the EXACT base line to the EXACT correction, so any further drift on
+/// either side still fails the comparison.
+fn open_portability_lines() -> (&'static str, Vec<&'static str>) {
+    (
+        "readarray -c 1 -t all_open_bin < <(type -a open | sed 's/open is //g' | grep -v \"$FULL_SCRIPT_PATH\")",
+        vec![
+            "# readarray/mapfile need bash 4+; macOS ships /bin/bash 3.2, so collect with a read loop (issue #352).",
+            "all_open_bin=()",
+            "while IFS= read -r line; do",
+            "all_open_bin+=(\"$line\")",
+            "done < <(type -a open | sed 's/open is //g' | grep -v \"$FULL_SCRIPT_PATH\")",
+        ],
+    )
+}
+
+/// The expected body for `name`: the base body with `open`'s single
+/// sanctioned portability correction (#352) applied.
+fn expected_body_lines(name: &str, base: &str, marker: &str) -> Vec<String> {
+    let lines = body_lines(base, marker);
+    if name != "open" {
+        return lines;
+    }
+    let (old_line, new_lines) = open_portability_lines();
+    let mut out = Vec::with_capacity(lines.len() + new_lines.len());
+    for line in lines {
+        if line == old_line {
+            out.extend(new_lines.iter().map(|s| s.to_string()));
+        } else {
+            out.push(line);
+        }
+    }
+    out
+}
+
 #[test]
 fn passthrough_shims_keep_their_main_body_byte_preserved_as_the_fallback() {
     for (name, marker) in [
@@ -718,7 +757,7 @@ fn passthrough_shims_keep_their_main_body_byte_preserved_as_the_fallback() {
         } else {
             "if command -v xclip > /dev/null 2>&1; then"
         };
-        let expected = body_lines(&original, body_marker);
+        let expected = expected_body_lines(name, &original, body_marker);
         let actual = body_lines(&current, body_marker);
         assert_eq!(
             actual, expected,
