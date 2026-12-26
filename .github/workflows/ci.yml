@@ -126,6 +126,10 @@ jobs:
           - ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # tests/shell/init_sloth.bats diffs the pre-cache init against a
+          # pinned historical commit (97795e3), unreachable on a depth-1 clone.
+          fetch-depth: 0
 
       - name: Install bats-core
         run: |
