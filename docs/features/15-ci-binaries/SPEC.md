@@ -619,6 +619,51 @@ progress · `F<n>` folded finding.
   pattern shows on the repo's Dec-24 pre-PR runs — capacity, not code);
   ubuntu legs green on every run incl. the 272-test battery and the cargo
   workspace job (AC3's live receipt, ubuntu half).
+- **E6** — leg 8 CI-watch evidence (the owner's wait_macos condition tested
+  against reality): macOS hosted-runner capacity RETURNED on 2026-12-26 —
+  PR #351's run 51969837042 at 84cd52b ran all nine checks; ubuntu 6/6 pass;
+  the three macOS legs entered the queue and were cancelled at ~15 min
+  (`conclusion: cancelled`, zero steps). The capacity pattern then alternated
+  across same-day runs: two earlier runs (51920711496 @8ff4207,
+  51920686889 @b51a635) DID execute macOS legs and FAILED on real,
+  deterministic, pre-existing defects: (a) `🦀 Rust … (macos-latest)` — 2/26
+  failures in `passthrough_open_clipboard_tests.rs`
+  (`cli_open_matches_the_oracle_using_xdg_open_with_args`,
+  `cli_open_prefers_a_sandbox_open_binary_over_the_os_branch`): the
+  `bin/open` oracle dies at line 29 (`readarray: command not found`, exit
+  127) — macOS `/bin/bash` is 3.2, `readarray` needs 4+; `bin/open` is
+  byte-identical to origin/main (md5 7d997ff6… both) → issue #352; (b)
+  `🧪 Tests (macos-latest)` — 3/272 failures in `tests/core/files.bats`
+  (tests 85–87, `files::backup_move_if_path_exists`):
+  `realpath: illegal option -- m` — `files.sh` (unchanged in this PR's
+  diff) uses GNU `realpath -m`, BSD `realpath` rejects it → issue #353.
+  Determinism: the same failure signature reproduced in every run that
+  reached each step (readarray: runs 51920711496/51920686889/51915598470;
+  realpath: runs 51920686889/51920556852). Neither failing surface is in
+  this PR's diff (24 files: workflows, VERSION, docs, tests/ci+shell,
+  release.sh, .gitattributes — no `bin/`, no `rust/`, no `scripts/core/src/`).
+  The 15-ci-binaries battery itself is platform-clean: every macOS test
+  outside the two surfaces passed (26/26 rust-side in the failing suite,
+  269/272 in the bats battery).
+- **R6** — leg 8 disposition (no code, no review consumed): the wait_macos
+  premise ("macOS legs complete → green rollup → MERGE-READY → merge") is
+  FALSIFIED by E6 — capacity returned but the macOS half is not green and
+  cannot be made green from this unit: both defects live on pre-existing
+  surfaces outside AC1–AC8's scope, and fixing them inside this lane is
+  doubly blocked (bin/open's body is frozen by the D5 byte-preservation
+  contract; a behavior-bearing delta would void the attempt-3 review receipt
+  with 0 attempts left → `Needs help` with no recoverable state).
+  Dispositions: (1) both defects triaged to forge issues #352/#353 with
+  root cause + fix direction (owner's lanes); (2) PR #351's machine record
+  refreshed — gate ci-disposition upgraded from capacity-unevaluatable
+  ("cancelled, no output") to a code-signal-blocked record naming #352/#353
+  (an honest BLOCKED, mergeable only by an owner informed-override as with
+  unit-02's E22); (3) review budget stays 3/3 spent, receipts current at
+  84cd52b (`review-receipt verify` current, packet-only delta, scope
+  manifest 9824b4fa…; `gate-receipt verify` current); (4) the merge decision
+  returns to the owner with the new facts (file issues as blockers or
+  informed-override both, E22-style). No further leg can advance the merge
+  gate without owner input — leg 8 ends with a return to the owner.
 
 ## Progress log
 
