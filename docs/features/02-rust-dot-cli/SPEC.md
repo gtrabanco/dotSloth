@@ -154,6 +154,10 @@ vector below.
 - `open` (2026-12-23) — release/distribution for the compiled binaries
   (Homebrew tap, GitHub releases, installer wiring) — inherited open row from
   unit 01's `## Future` #1; revisit when 02/03 make binaries user-facing.
+  - reconcile (2026-12-26): the GitHub Releases leg landed in unit
+    15-ci-binaries (tag-driven `v*.*.*`, A1 tarballs, one `checksums.txt`,
+    forge Latest, the movable `stable` marker; runbook `docs/developers.md`
+    § Release pipeline). Homebrew tap + installer wiring remain open.
 
 ## Future cost
 

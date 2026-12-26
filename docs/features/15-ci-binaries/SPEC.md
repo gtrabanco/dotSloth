@@ -354,7 +354,7 @@ unit-only.
 | O5 | AC6 | FreeBSD produced or honestly-gapped | P2 | freebsd legs | lane | cross receipt or recorded gap | E-lines | verified |
 | O6 | AC7 | version=tag fail-closed gate | P2 | gate job | lane | mismatch fixture receipt | E-lines | verified |
 | O7 | S6 | `stable` marker move; `latest` = forge label | P2 | publish | lane | tag-move step receipt | E-lines | verified |
-| O8 | AC8 | runbook + README + roadmap rows done | P3 | docs+roadmap | lane | docs receipts + roadmap rows | E-lines | planned |
+| O8 | AC8 | runbook + README + roadmap rows done | P3 | docs+roadmap | lane | docs receipts + roadmap rows | E-lines | verified |
 
 
 ## Risk tier
@@ -410,6 +410,12 @@ ask — the owner question is open; packet not yet seeded.)
 | `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint` && `./scripts/core/static_analysis` | exit 0 | lint 0 · static analysis 0 on `scripts/core/release.sh` + `tests/ci/release.bats` | leg 2 (2026-12-26) |
 | `bats --recursive tests/` (P2) | exit 0 | 255 ok / 0 not ok (231 before the new P2 file) | leg 2 (2026-12-26) |
 | `runner relay check 15-ci-binaries` / `relay obligations` / `unit-doc validate` / `phase-lint` (P2) | exit 0 / exit 1 / exit 0 / exit 0 | check PASS fp 7ff842dfc17b5cfd (legs 1→2, state Active) · obligations verified 3/8→7/8 (O3–O7 verified, O8 open — P3) · unit-doc ok · phase-lint PASS fp 854fabf2 unchanged | leg 2 (2026-12-26) |
+| `test -f docs/developers.md` + `rg -n '^## Release pipeline$' docs/developers.md` (P3) | exit 0 | runbook section present at `docs/developers.md` — version bump → `v<version>` tag convention, fail-closed tag==VERSION gate, A1 asset names + `checksums.txt` (sha256), forge Latest + movable `stable` marker, curl one-liner (`releases/latest/download` + `releases/download/v…`), FreeBSD `cross` caveat + A2 disclosure | leg 3 (2026-12-26) |
+| `rg -c "ci-binaries" docs/ROADMAP.md docs/features/ROADMAP.md` (P3) | exit 0 | 1 match each; row 15 reads `done` in both roadmap files (was `in-progress`) | leg 3 (2026-12-26) |
+| `bats tests/ci/docs.bats` (P3) | exit 0 | 17/17 ok — the new P3 prose contract: runbook section + all AC8 topics, README `### Releases and downloads` pointer (A1 names, `checksums.txt`, curl one-liner, stale "no published Release" claim gone), both roadmap rows `done`, units 01/02 `## Future` reconcile notes naming 15-ci-binaries | leg 3 (2026-12-26) |
+| `bats --recursive tests/` (P3) | exit 0 | 272 ok / 0 not ok (255 before the new P3 file); one repeat-warm shell-init timing test read 993 ms vs its 900 ms bound on an intermediate run and passed at 684 ms on the final run — load-sensitive flake in a pre-existing test, untouched | leg 3 (2026-12-26) |
+| `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint` && `./scripts/core/static_analysis` (P3) | exit 0 | lint 0 · static analysis 0 | leg 3 (2026-12-26) |
+| `runner relay check 15-ci-binaries` / `relay obligations` / `unit-doc validate` / `phase-lint` (P3) | exit 0 / exit 0 / ok / exit 0 | check PASS fp cc8825365a4570ee (legs 2→3, state Active) · obligations verified 7/8→8/8 (O8 verified) · unit-doc ok · phase-lint PASS fp 854fabf2 unchanged | leg 3 (2026-12-26) |
 
 ## Log
 
@@ -435,6 +441,25 @@ progress · `F<n>` folded finding.
   planned, closes phase by phase)
 
 ## Progress log
+
+- 2026-12-26 06:10 — P3 done (leg 3): `docs/developers.md` created with
+  `## Release pipeline` runbook (version bump → `v<version>` tag, fail-closed
+  tag==VERSION gate, A1 asset names + `checksums.txt`, forge Latest + movable
+  `stable` marker, curl one-liner, FreeBSD `cross` caveat with the A2 gap
+  disclosure, pointer at `.github/workflows/release.yml` +
+  `scripts/core/release.sh`); root `README.md` gained
+  `### Releases and downloads` under `## The sloth binary` (A1 names,
+  `checksums.txt`, curl one-liners, `stable`/`latest`/pinned semantics) and its
+  stale "No published Release exists yet" claim is gone; units 01/02 `## Future`
+  release rows got reconcile notes (15-ci-binaries delivered the GitHub Releases
+  leg, Homebrew tap + installer wiring remain); both ROADMAP files' row 15
+  `in-progress` → `done`; new `tests/ci/docs.bats` (17 assertions) states the
+  prose contract (red probe: 10/10 of its assertions fail when the P3 files are
+  stashed). Checks: `test -f docs/developers.md` + runbook-section rg exit 0 ·
+  `rg -c ci-binaries` in both ROADMAP files exit 0 (1 each, row `done`) ·
+  `bats tests/ci/docs.bats` 17 ok · `bats --recursive tests/` 272 ok / 0 not ok
+  · lint + static_analysis exit 0 — next: fresh-context coherence review
+  (leg 4)
 
 - 2026-12-26 05:00 — P2 done (leg 2): `.github/workflows/release.yml`
   added — `on: push.tags ['v*.*.*']` only, `permissions.contents: write` on
