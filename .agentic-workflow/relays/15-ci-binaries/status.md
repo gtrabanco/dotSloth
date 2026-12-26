@@ -3,7 +3,7 @@
 State: Needs help
 Legs: 8 → 9
 Phase: done
-Location: branch `feat/15-ci-binaries` @ 185d0d4 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; review receipt `review-change:pass` re-pinned current at this settled head; typed `audit-pr:blocked` machine receipt posted at this settled head; `gate-receipt verify` current)
+Location: branch `feat/15-ci-binaries` @ a4c7f98 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; review receipt `review-change:pass` re-pinned current at this settled head; typed `audit-pr:blocked` machine receipt posted at this settled head; `gate-receipt verify` current)
 
 Progress: P1–P3 done (legs 1–3) · review attempts 1 FAIL → 2 PASS → 3 PASS
 (corrections; **budget 3/3 spent — leg 9 must NOT re-review**) · **leg 8 =
@@ -44,19 +44,19 @@ conventionally small). The machine gate honestly reports BLOCKED on ci
 (names #352/#353 with the full evidence trail) + closure/invariants n/a
 contracts.
 
-Checks (head 185d0d4): `review-receipt verify --pr 351` exit 0 **current**
+Checks (head a4c7f98): `review-receipt verify --pr 351` exit 0 **current**
 (scope manifest 9824b4fa…; re-pinned after the R6 record commit per the
 legs-6/7 emission-order pattern) · `gate-receipt verify` **current** (pass
-2/2, re-run at 9bc954d) · typed `audit-pr:blocked sha=185d0d4… blockers=3`
+2/2, re-run at 9bc954d) · typed `audit-pr:blocked sha=a4c7f98… blockers=3`
 posted on the PR (ci + closure + invariants; hygiene tree-clean/branch-pushed/
 pr-ready all pass) · `bats --recursive tests/` 272 ok (leg 7 re-verified;
 no behavior-bearing change since) · lint + static_analysis exit 0 (inside the
-gate receipt) · `relay check` PASS fp 2acf7473bac4029f · obligations 8/8
+gate receipt) · `relay check` PASS fp 2acf7473bac4029f (packet-only commits after the start of this line keep the check verdict) · obligations 8/8
 verified · frozen ac-hash unchanged.
 
 Review: attempt 1 REVIEW-FAIL (6 findings) → attempt 2 REVIEW-PASS (delta
 fold) → attempt 3 REVIEW-PASS (corrections) — budget 3/3 SPENT. The receipts
-at 185d0d4 are the gate currency; the R6 record-only delta was absorbed by
+at a4c7f98 are the gate currency; the R6 record-only delta was absorbed by
 re-pinning (receipts current, never re-derived findings). No further review
 is owed or permitted.
 
