@@ -583,3 +583,10 @@
 - Next: owner picks (a) lottery-watch leg 10 (mechanical rerun-babysit) or
   (b) informed merge now; leg 10 (or this leg's successor) flips
   `State: Complete` after the merge.
+
+- Leg-9 settlement: gate-receipt pass 2/2 current at db48321; review
+  receipt re-emitted current at d1d0597 (the delta list attributes
+  bin/open + the D5 fixture + files.sh to the owner-ordered fixes);
+  typed `audit-pr:blocked sha=d1d0597… blockers=3` posted (ci =
+  platform-acquisition only; closure/invariants n/a contracts); hygiene
+  pass; `relay check` PASS fp 4bf02cbf93c3f071, obligations 8/8.
