@@ -573,6 +573,30 @@ progress · `F<n>` folded finding.
   re-run current (gate-receipt verify) at the ledger commit that carries this
   mark; the receipt JSON is the digest authority, not this line
 
+- **R4** — leg 7 delivery-closure record: AC3's live PR-check receipt surfaced
+  three real defects the battery couldn't see locally (CI was disabled until
+  this PR): (1) all 31 `tests/ci/docs.bats` assertions shelled `rg`, absent on
+  the ubuntu runner (15/17 failing exit 127, run 51910092801) — fixed by a
+  `doc_search` helper in `tests/helpers/setup.bash` (prefer `rg`, fall back to
+  `grep -nE`), assertion semantics unchanged; (2) `tests/shell/init_sloth.bats`
+  diffs the pre-cache init against a pinned historical commit, unreachable on
+  any depth-1 checkout (invalid object name, run 51912692418) — the test job
+  now checks out with `fetch-depth: 0`; (3) GH ubuntu images pre-install
+  Homebrew at `/home/linuxbrew` outside the scratch root, so the init's
+  fixed-path scan resolved the system brew before the battery's stub, preset
+  `HOMEBREW_PREFIX`, skipped `sloth::cached` and never wrote
+  `cache/sloth/brew-prefix` (AC4-brew failing on its first cat, runs
+  51910092801/51912692418/51913830140) — root cause proven by reproducing the
+  identical failure in an `ubuntu:26.04` container with brew at that exact
+  path, then the fix (pin `BREW_BIN=${_root}/bin/brew` in `init_snip`'s probe
+  env) proven green in the same container twice. Path-protection justifications
+  for the three post-freeze test edits were recorded in this unit's
+  `decisions.md` (`path-protection-records@1`, P3 rows); no assertion was
+  weakened — each fix repairs fixture/portability isolation only. Checks at
+  86ba23d: `bats --recursive tests/` 272 ok / 0 not ok (both resolver routes
+  re-run green) · lint + static_analysis exit 0. CI at 86ba23d: ubuntu legs
+  100% green (run 51915598470); macOS legs queued on hosted capacity
+  (E22-style, not a code signal).
 ## Progress log
 
 - 2026-12-26 06:10 — P3 done (leg 3): `docs/developers.md` created with
