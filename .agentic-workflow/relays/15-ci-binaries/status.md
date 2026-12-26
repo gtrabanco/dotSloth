@@ -1,14 +1,72 @@
 # Baton — 15-ci-binaries
 
-State: Active
-Legs: 7 → 8
+State: Needs help
+Legs: 8 → 9 (or owner-directed close)
 Phase: done
-Location: branch `feat/15-ci-binaries` @ 8ff4207 (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; review receipt `review-change:pass` re-pinned current at this head; typed `audit-pr:blocked` machine receipt also posted at this head)
-Progress: P1–P3 done (legs 1–3) · review attempts 1 FAIL (5 findings) → 2 PASS → **leg 7 = delivery-closure slice, consumed by AC3's live receipt**: the first green-CI-in-5-months runs surfaced three real portability defects, all fixed and reviewed — (1) `tests/ci/docs.bats` shelled unavailable `rg` (15/17 failing exit 127, run 51910092801) → `doc_search` helper (rg→`grep -nE` fallback, `tests/helpers/setup.bash`); (2) AC2's pinned-base diff unreachable on depth-1 checkouts (run 51912692418) → test job `fetch-depth: 0`; (3) GH ubuntu images pre-install Homebrew at `/home/linuxbrew`, so the init's fixed-path scan beat the battery stub and skipped `sloth::cached` (AC4-brew failing on first cat, runs 51910092801/51912692418/51913830140) → root cause reproduced in an `ubuntu:26.04` container, fixed by pinning `BREW_BIN=${_root}/bin/brew` in `init_snip`, fix proven green in the same container. Path-protection rows for the three post-freeze test edits recorded in decisions.md; **review attempt 3 of 3 (corrections) = REVIEW-PASS**: six isolated finder passes (incl. a per-pattern rg-vs-grep parity sweep and a CI-trust/supply-chain sweep) returned empty tables; `review-change:pass` receipt emitted at 35e9ffa with `--scope-base origin/main` manifest, `review-receipt verify` **current**.
-Evidence: SPEC `## Log` **R4** (defect narrations + container repro) + **R5** (attempt-3 corrections review: passes, empty tables, delta arithmetic) · ubuntu legs green at 86ba23d/1122f0e incl. `bats --recursive tests/` 272 ok / 0 not ok and the cargo workspace job · machine merge gate at 35e9ffa: 12 of 15 gates **pass** (acceptance-coverage, phases-complete, scope-creep, docs-updated, traceability, mergeability, descope, tree-clean, branch-pushed, pr-ready, gate-receipt 2/2 pass+current, acceptance-demonstration) · `relay check` PASS fp 15e4f0d5 · obligations 8/8 verified.
-Gaps (to the finish line): the only in-scope blocker left is the **owner's merge decision** on PR #351 (`Closes #346`) — the repo's hard rule reserves merge for the human. The machine gate honestly reports BLOCKED on three gates that are not code defects: `ci=unevaluatable` (GitHub-hosted **macOS legs cancelled by runner capacity** since 2026-12-24 — conclusion `cancelled`, zero test output, same pattern on the repo's pre-PR Dec-24 runs; ubuntu 100% green incl. the full battery; this mirrors unit-02's E22 disposition where the owner merged with the macOS-capacity gap recorded) · `closure=unevaluatable` (legacy-shape SPEC predates the Capability-closure rule — audit contract = dated warning, PR still merges) · `invariants=unevaluatable` (no invariants document exists — n/a by contract). Two routes answer these: (a) owner waits for macOS capacity so the rollup goes green and the machine verdict flips to MERGE-READY, or (b) owner merges with the recorded E22-style capacity disposition (admin override of branch protection, as `🚀 Build (*)` required contexts are the retired legacy jobs and can never report on this branch).
-Checks (head 35e9ffa): `review-receipt verify --pr 351` exit 0 **current** (scope manifest 9824b4fa…) · six isolated finder passes PASS, zero findings (ids in log.md leg 7 entry) · `bats --recursive tests/` 272 ok / 0 not ok · lint + static_analysis exit 0 · gate-receipt run pass 2/2 `verify` current · `audit-pr-gate evaluate` exit 2 BLOCKED naming exactly the three dispositions above (typed marker `<!-- audit-pr:blocked sha=35e9ffa… blockers=3 -->` on the PR) · frozen ac-hash recomputation unchanged · `relay check` PASS.
-Review: attempt 1 REVIEW-FAIL (6 findings) → attempt 2 REVIEW-PASS (delta fold) → **attempt 3 REVIEW-PASS (corrections: CI-portability fixfold delta 636adaf→1122f0e)** — the 3-attempt budget is fully spent; no further review is owed or permitted; the receipts at 35e9ffa are the gate currency.
-Blockers: resolved by owner decision (ask 411f3aab, 2026-12-26): **wait for macOS capacity** — leg 8 watches CI, re-evaluates the machine gate when the macOS legs complete, and merges on a green rollup (that option's selection is the owner's explicit merge authorization, conditional on MERGE-READY); after the merge flip `State: Complete`. Leg 8 must NOT re-review (review budget 3 of 3 spent; all receipts current at the head leg 8 actually reads — re-pin only if the head moved again), and must not treat the macOS capacity window as a code signal.
+Location: branch `feat/15-ci-binaries` @ 9bc954d (worktree /home/agent/projects/dotSloth-feat/15-ci-binaries; branch + PR #351 pushed to origin; review receipt `review-change:pass` re-pinned current at this head after the R6 record commit; typed `audit-pr:blocked` machine receipt posted at this head; `gate-receipt verify` current)
 
-<!-- dispatch-transport record: appended by the leg-7 dispatcher before hand-off -->
+Progress: P1–P3 done (legs 1–3) · review attempts 1 FAIL → 2 PASS → 3 PASS
+(corrections; **budget 3/3 spent — leg 9 must NOT re-review**) · **leg 8 =
+CI-watch consumed by falsified premise**: the owner's wait_macos option
+(ask 411f3aab, "legs complete → green rollup → MERGE-READY → merge") met
+reality on 2026-12-26: macOS hosted-runner capacity RETURNED, the legs ran,
+and they FAIL deterministically on two pre-existing defects that are
+byte-identical to origin/main and outside this PR's 24-file diff —
+`bin/open` bash-3.2 `readarray` (2 rust passthrough-oracle failures →
+issue #352) and `files::backup_move_if_path_exists` GNU `realpath -m`
+(3 bats failures → issue #353). The 15-ci-binaries surface itself is
+platform-clean: 26/26 rust-side in the failing suite, 269/272 bats on macOS;
+ubuntu legs 100% green on every run (cargo workspace job + 272-test battery).
+An in-lane fix is doubly impossible: `bin/open`'s body is frozen by the D5
+byte-preservation test contract, and any behavior-bearing delta voids the
+attempt-3 review receipt with 0 attempts left (cliff → Needs help with
+nowhere to go).
+
+Evidence: SPEC `## Log` **E6** (five-run CI trail, md5 identity of both
+surfaces vs origin/main, determinism, platform-clean splits) + **R6**
+(disposition: premise falsified, triage-over-fix, machine records refreshed)
+· decisions.md **D4** (unit-side row, evidence-linked, fix-routes rejected
+with reasons) · issues [#352](https://github.com/gtrabanco/dotSloth/issues/352)
+and [#353](https://github.com/gtrabanco/dotSloth/issues/353) carry root cause
++ CI run ids + fix direction · PR #351 body refreshed with the honest AC3
+disposition · gate-receipt re-run pass 2/2 verify current · commits 9bc954d
+(docs R6/E6 + D4) on top of leg 7's silently-clean CI fixes.
+
+Gaps (to the finish line): **the owner's merge decision on PR #351
+(`Closes #346`), now under NEW facts** — a green rollup is unreachable from
+this unit, so the two live routes are: (a) merge PR #351 informed (E22-style
+admin override; `🚀 Build (*)` required contexts are the retired legacy jobs
+that can never report on this branch), accepting macOS CI stays red on
+#352/#353 until those land; or (b) hold the merge until #352/#353 are fixed
+on their own lanes (fixes should ride THIS branch or successor branches while
+receipts stay valid — no re-review owed by this unit; the two fixes are
+conventionally small). The machine gate honestly reports BLOCKED on ci
+(names #352/#353 with the full evidence trail) + closure/invariants n/a
+contracts.
+
+Checks (head 9bc954d): `review-receipt verify --pr 351` exit 0 **current**
+(scope manifest 9824b4fa…; re-pinned after the R6 record commit per the
+legs-6/7 emission-order pattern) · `gate-receipt verify` **current** (pass
+2/2, re-run at 9bc954d) · typed `audit-pr:blocked sha=9bc954d… blockers=3`
+posted on the PR (ci + closure + invariants; hygiene tree-clean/branch-pushed/
+pr-ready all pass) · `bats --recursive tests/` 272 ok (leg 7 re-verified;
+no behavior-bearing change since) · lint + static_analysis exit 0 (inside the
+gate receipt) · `relay check` PASS fp e00e46b2ebd2cba6 · obligations 8/8
+verified · frozen ac-hash unchanged.
+
+Review: attempt 1 REVIEW-FAIL (6 findings) → attempt 2 REVIEW-PASS (delta
+fold) → attempt 3 REVIEW-PASS (corrections) — budget 3/3 SPENT. The receipts
+at 9bc954d are the gate currency; the R6 record-only delta was absorbed by
+re-pinning (receipts current, never re-derived findings). No further review
+is owed or permitted.
+
+Blockers: **owner decision needed** — merge PR #351 informed (route a) or
+hold for #352/#353 fixes first (route b). No further leg can advance the
+merge gate without that answer; every remaining in-scope engineering item is
+done, green on ubuntu, and honestly recorded. A leg 9 only makes sense AFTER
+the owner answers: post-merge it flips `State: Complete` with the merge as
+AC3's final live receipt; on route (b) it folds the two fixes (they inherit
+the current receipts only if they land BEFORE any new behavior-bearing review
+would be owed — treat them as this unit's corrections riding the same lane).
+
+<!-- dispatch-transport record: appended by the leg-8 dispatcher before hand-off -->

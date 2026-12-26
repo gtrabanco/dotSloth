@@ -481,3 +481,60 @@
   owner's explicit merge authorization, conditional on MERGE-READY), then
   flips `State: Complete`. Leg 8 must not re-review (budget 3/3 spent,
   receipts current at 8ff4207).
+
+## Leg 8 — CI-watch consumed by a falsified premise (2026-12-26)
+
+- Slice chosen (from the baton's wait_macos directive): watch CI, re-evaluate
+  the machine gate when the macOS legs complete, merge on a green rollup.
+  Reality diverged in the first hour: run 51969837042 @84cd52b showed macOS
+  capacity RETURNED (legs `pending`, no longer insta-cancelled) — but the
+  ~15-min queue cancels persisted on that run, and the earlier same-day runs
+  that DID reach the macOS legs (51920711496 @8ff4207, 51920686889 @b51a635,
+  51915598470/51920556852 earlier) failed on real, deterministic,
+  pre-existing defects:
+  1. `🦀 Rust … (macos-latest)`: 2/26 failures in
+     `passthrough_open_clipboard_tests.rs` — the `bin/open` oracle dies at
+     line 29 (`readarray: command not found`, exit 127). macOS `/bin/bash`
+     is 3.2; `readarray` needs 4+. `bin/open` is byte-identical to
+     origin/main (md5 7d997ff6… on both) → **issue #352**.
+  2. `🧪 Tests (macos-latest)`: 3/272 failures in `tests/core/files.bats`
+     (tests 85–87, `files::backup_move_if_path_exists`):
+     `realpath: illegal option -- m` — `scripts/core/src/files.sh` uses GNU
+     `realpath -m`; BSD `realpath` rejects it. The file is unchanged in this
+     PR's diff → **issue #353**.
+  Determinism: same signature in every run reaching each step. Both surfaces
+  outside this PR's 24-file diff (workflows, VERSION, docs, tests/ci+shell,
+  release.sh, .gitattributes). The unit's own battery is platform-clean
+  (269/272 bats on macOS — the 3 are #353; 26/26 rust-side in the failing
+  suite).
+- Why no in-lane fix: `bin/open`'s body is frozen by the D5
+  byte-preservation test contract (fixing it legitimately changes the
+  fixture's compared lines); a behavior-bearing delta voids the
+  attempt-3 review receipt with 0 review attempts left → cliff. The defects
+  are also outside AC1–AC8. Disposition: triage to forge issues (done,
+  #352/#353 with root cause + fix direction + run ids), refresh machine
+  records, return the merge decision to the owner.
+- Machine records refreshed: PR #351 body "Known gaps" rewritten (AC3 ubuntu
+  green live; macOS half blocked by #352/#353); typed
+  `audit-pr:blocked sha=9bc954d… blockers=3` posted (ci=unevaluatable now
+  naming the two issues with the evidence trail — upgraded from leg 7's
+  capacity-only record; closure/invariants n/a contracts; hygiene all pass);
+  gate-receipt re-run pass 2/2 verify current; review receipt re-pinned
+  current at 9bc954d after the R6 record commit (legs-6/7 emission-order
+  pattern; scope manifest 9824b4fa… unchanged — record-only delta).
+- SPEC: **E6** (five-run CI evidence trail incl. md5 identity + determinism +
+  platform-clean splits) + **R6** (disposition) appended; decisions.md **D4**
+  unit-side row. No code changed; ac-hash untouched; frozen.
+- Checks: `bats --recursive tests/` 272 ok (re-verified at 84cd52b before the
+  record commit; no behavior-bearing change since) · gate-receipt pass 2/2
+  current · review-receipt current · `relay check` PASS fp e00e46b2ebd2cba6 ·
+  obligations 8/8 · typed gate posted at the PR head.
+- Commits: 84cd52b (leg-7's packet bookkeeping, already pushed) · 9bc954d
+  docs R6/E6 + D4 · packet bookkeeping = this dispatch's final commit.
+- Where this leaves the relay: State **Needs help** — the owner must choose
+  route (a) merge informed (E22-style; macOS CI stays red on #352/#353 until
+  they land) or route (b) hold for the two fixes on their own lanes, then
+  merge. Leg 9 (post-decision): flip `State: Complete` after the merge
+  (AC3's final live receipt), or fold the two small fixes riding this branch
+  before the merge. Leg 9 must NOT re-review (budget 3/3 spent).
+- Next: owner answer (route a/b) in chat; leg 9 closes accordingly.
