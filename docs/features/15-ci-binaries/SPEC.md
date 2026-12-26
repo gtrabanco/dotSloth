@@ -412,10 +412,24 @@ progress · `F<n>` folded finding.
   (unit-lane pickup of a tracked feature issue with no unit folder; route
   `plan-from-issue` per the skill's Inputs table; roadmap row 15 registered
   in both ROADMAP files at lane open)
+- **E1** — runner relay check 15-ci-binaries — exit 0 · verdict PASS · state
+  Active · legs none→1 · phase P1 · fingerprint 178bac106e1809fe · transport
+  pi-web (auto: bridge present) · dispatch: unresolved — $.commands.execute-phase
+  cheap-tier route not configured (dispatch still carries the tier reference
+  from relay tiers: execute cheap → qdiv0/subscription:deepseek/deepseek-v4.1-flash-1214,
+  coherence-review strong → qdiv0/unlimited:z.ai/glm-5.3-flash thinking high) ·
+  relay budget refusal recorded (docs/workflow/SKILL_CONTEXT_BUDGETS.json
+  absent — declared manifest absence) · relay obligations open 8/8 (O1–O8
+  planned, closes phase by phase)
 
 ## Progress log
 
-- 2026-12-26 HH:MM — Lane opened (`unit-lane --from-issue #346`): branch
+- 2026-12-26 04:33 — Relay-seam resolution + packet bootstrap (leg 0): owner
+  answered **relay legs** (ask ea5e8618); packet seeded at
+  `.agentic-workflow/relays/15-ci-binaries/` (charter + Active baton legs
+  none→1 phase P1 + leg-0 log), relay check PASS fp 178bac10, D3 row + E1
+  logged → commit (this one) — next: dispatch leg 1 (P1, tier cheap)
+- 2026-12-26 ~01:55 — Lane opened (`unit-lane --from-issue #346`): branch
   `feat/15-ci-binaries` (worktree), pre-spec (questions: none), SPEC
   scaffolded from issue #346 + repo discovery, phase-lint/scaffold PASS,
   ac-hash frozen e515bc53…, roadmap rows 15 registered both files → lane
@@ -424,10 +438,12 @@ progress · `F<n>` folded finding.
 
 ## Next
 
-Lane open complete. relay.kind = bootstrap-needed, relay-seam = ask — the
-owner question (relay legs vs inline `/execute-phase 15-ci-binaries P1`) is
-asked; on "relay" the packet is seeded, `State: Active` set, and leg 1
-dispatches.
+Relay seam resolved by the owner: **relay legs** — packet seeded and checked
+(`State: Active`, legs none→1, phase P1). Leg 1 (P1: ci.yml triggers +
+VERSION file + legacy-job retirement) dispatches next; legs run one phase
+each, then the coherence review (leg 4) closes with the receipt boundary
+(push branch, PR `Closes #346`, /review-change receipt, `relay check` PASS
+before `State: Complete`).
 
 ## References
 

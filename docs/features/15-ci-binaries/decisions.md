@@ -15,6 +15,7 @@ Pending: none
 ```text
 D1 | 2026-12-26 | decision | unit-side closed gap (issue § Versioning: "one line or two — needs a decision") | decide-for-me | SPEC §§S1/S6/S7 + decisions.md §Assumptions A1 | One version line: releases ride the existing `v*.*.*` semver tags, `VERSION` file is the source, `stable` is a force-moved bare tag, `latest` = the forge Latest label | Separate binary-version namespace (rejected: forks `git::remote_latest_tag_version`'s `v*` filter, `dot -l` and the shell updater's shared tag listing; two release lines to maintain) | unit-only
 D2 | 2026-12-26 | decision | release vehicle: tag push vs main-push path-guarded build | decide-for-me | SPEC §S1/S9; pre-spec observation row | Tag push (`on.push.tags: v*.*.*`) is the release vehicle; a version-bump commit on main is the convention; auto-cut deferred to ## Future | workflow_run-chained main-push build (rejected: guards fire after a completed run, breaking build→tag→release order; also builds untagged) | unit-only
+D3 | 2026-12-26 | decision | relay seam (triage printed relay: bootstrap-needed with relay-seam ask — relay legs or inline execute-phase P1) | owner | relay check bootstrap verdict PASS fp 178bac10; RELAY.md §Bootstrap step 3 | relay legs — 4 legs: 3 phases plus the coherence review; packet .agentic-workflow/relays/15-ci-binaries | inline /execute-phase 15-ci-binaries P1 (rejected: the coherence review must run in a fresh context per RELAY.md §Coherence review) | packet + decisions.md
 ```
 
 ```text
