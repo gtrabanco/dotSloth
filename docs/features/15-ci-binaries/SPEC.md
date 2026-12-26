@@ -451,7 +451,19 @@ progress · `F<n>` folded finding.
 - **F4** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/ci.yml` — top-level `permissions: contents: read` (VF-4) · re-run `rg -c 'contents: read' .github/workflows/ci.yml` → 1 (was 0)
 - **F5** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/release.yml` — summary step routes `ref_name`/`repository` through `env: TAG/REPO` (VF-5) · re-run `matches raw github.ref_name in the summary run block` → 0 (was 3)
 - **F6** — fold 7f8d97825e5049a5d1b0b2ad0dab6b605cccd44c in `.github/workflows/release.yml` — `dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31` + `taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e` exact refs off the forge APIs (VF-6) · re-run `rg -c 'install-action@[0-9a-f]{40}' .github/workflows/release.yml` → 1 (was 0)
-- **G3** — repo verification gate at the fold head (leg 5, gate-receipt
+- **G4** — repo verification gate at HEAD 5365872e (leg 6 re-review gate
+  run, gate-receipt producer): `scripts/core/lint` +
+  `scripts/core/static_analysis` with `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD` —
+  exit 0 · 2/2 checks passed · receipt
+  `.agentic-workflow/gate/gate-receipt.json` verdict **pass**, manifest
+  digest `325dac06be742a0ab24cae6672473376c5e8dbb58d3bb83da118fed4f465dfd0`
+  re-run **current** at the re-review head (`gate-receipt verify` exit 0);
+  the receipt JSON is the digest authority, not this line. Producer note, a
+  correction to G3: the handshake document's schema token is
+  `local-gate-result@1` with a `steps[]` array (`status` passed/failed,
+  `exit_code`, `duration_ms`) — a `verdict`-shaped or wrongly-named-schema
+  envelope degrades to `unrecognized-gate-output` (observed twice, fixed by
+  matching the token the installed runner owns)
   producer): `scripts/core/lint` + `scripts/core/static_analysis` with
   `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD` — exit 0 · 2/2 checks passed · receipt
   `.agentic-workflow/gate/gate-receipt.json` verdict **pass** (2/2 checks,
@@ -474,6 +486,33 @@ progress · `F<n>` folded finding.
   P3): `PATH-GUARD fail — malformed-declaration` (DEGRADED — missing-config:
   shipped defaults in force; offenders: none, checked 8) — the degraded
   verdict is quoted and the fold proceeds per `fold-path-checkpoint@1`
+- **R3** — HEAD 5365872e83f1d6212c099e4c555e2550572ac04e, cycle 2, verdict:
+  **PASS** — leg-6 fresh-context delta re-review (attempt 2 of 3; topology
+  `review-topology@1` isolated, pass routing all floors → inline, inherit;
+  self-supervising-diff FAIL is parametric-surface noise: no reviewed byte
+  intersects a declared supervisory surface) over the fold delta
+  dc9c4a8→5365872 with every `folded: yes` row re-verified at its cited
+  location first: F1 re-run `release::checksums <tmp>/dist
+  <tmp>/dist/checksums.txt` → 0, F2 bare-HEAD-archive 24/24 ok with
+  `rust/target` absent, F3 sha256sum-less-PATH re-run → 0 identical digest,
+  F4/F5/F6 confirmed by direct read (top-level permission, zero raw
+  `${{ github.* }}` in the summary run block, both 40-hex pins) — all six
+  defects gone, no regression row. Delta-scope arithmetic: 4 affecting files,
+  added+deleted ≈ 146 ≤ 200 → no width/size escalation trigger. Four
+  isolated finder passes (code: 19/19 evaluated; security: 10 evaluated,
+  2 n/a; verify: 10 evaluated, 1 n/a — action-validator unavailable in the
+  reviewer env, never faked; perf: 10 evaluated, 4 n/a) returned empty
+  findings tables, PASS each; zero confirmed candidates → empty synthesized
+  table → REVIEW-PASS. Gate at the review head green and current (G4);
+  frozen acceptance recomputed = `ac-hash` exact match at 5365872. Report
+  note (report-only, never persisted; captured by the code pass, disclosed
+  by the helper's own comment): `setup_fixture_bins`'s cleanup deletes
+  caller-prepared `rust/target/release/*-cli` stand-ins it did not create —
+  a lane that runs release.bats through real built binaries should pass its
+  own `SLOTH_RELEASE_BIN_DIR` and restore afterwards. `review-change:pass`
+  receipt posted at PR #351 head, `review-receipt verify` current.
+  AC1/AC3/AC6 live receipts remain post-merge facts (first tag push / PR
+  checks / first release run), dispositioned in the PR body
 - **R1** — HEAD 04aa97456cc090cfb89acaabc2e327d50cb654c7, cycle 1, verdict:
   FAIL — leg-4 coherence review (fresh context, isolated topology) over the
   whole relay result P1+P2+P3 against the charter and AC1–AC8; axes code /
