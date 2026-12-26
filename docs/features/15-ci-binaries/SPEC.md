@@ -1,4 +1,5 @@
 # 15 — ci-binaries
+|  |  |  |  |  |
 
 > One-line: rebuild CI automation around the Rust workspace and auto-generate
 > binaries — a path-filtered workflow that builds `dot`/`sloth` per
@@ -398,6 +399,10 @@ ask — the owner question is open; packet not yet seeded.)
 | `runner scaffold-contract authoring docs/features/15-ci-binaries/SPEC.md` | exit 0 | shape legacy — verdict SCAFFOLD OK | lane (2026-12-26) |
 | `runner phase-lint docs/features/15-ci-binaries/SPEC.md` | exit 0 | P1/P2/P3 PASS (6/6 each) · verdict PASS · fingerprint 854fabf2bec383ae1c263c505555378a21b8c6bec59d30b5292dfddf1cb3acce | lane (2026-12-26) |
 | `runner unit-doc 15-ci-binaries validate` | exit 0 | ok: true, violations: [] | lane (2026-12-26) |
+| `bats tests/ci/workflows.bats` (P1) | exit 0 | 15/15 ok — VERSION exists + single bare semver + equals `rust/Cargo.toml` workspace version + all crate versions pinned to it; ci.yml push `main` paths filter (`rust/**`, `bin/**`, `installer`, `VERSION`), pull_request `main`, workflow_dispatch retained; manual-only note gone; legacy `build` job + DOTLY_* leftovers gone; `performance` non-gating on the bench command | leg 1 (2026-12-26) |
+| `/tmp/action-validator .github/workflows/ci.yml` | exit 0 | action-validator 0.9.0 (mpalmer, release binary — the npm `action-validator` package is an unrelated name-squatter). Note the validator resolves `paths:` globs against the working tree: `VERSION` must exist on disk (it does, committed at ca14ec4) | leg 1 (2026-12-26) |
+| `DOTFILES_PATH=$PWD SLOTH_PATH=$PWD ./scripts/core/lint` && `./scripts/core/static_analysis` | exit 0 | lint 0 · static analysis 0 | leg 1 (2026-12-26) |
+| `bats --recursive tests/` (P1) | exit 0 | 231 ok / 0 not ok (was 230 ok before the new P1 file) | leg 1 (2026-12-26) |
 
 ## Log
 
@@ -424,6 +429,18 @@ progress · `F<n>` folded finding.
 
 ## Progress log
 
+- 2026-12-26 04:52 — P1 done (leg 1): root `VERSION` (0.1.0, = workspace
+  version, all crate versions pinned to it; `.gitattributes` keeps it
+  LF-exact for the P2 gate); `ci.yml` triggers re-enabled (`push` on `main`
+  paths-filtered to `rust/**`/`bin/**`/`installer`/`VERSION`,
+  `pull_request` on `main`, `workflow_dispatch` retained non-gating), the
+  manual-only note + `run_cargo` dispatch gate dropped, legacy `build` job
+  retired (speed test → non-gating ubuntu `performance` job on the bench
+  command, `continue-on-error: true`), DOTLY_* leftovers dropped, `cargo`
+  job unchanged as the core; new `tests/ci/workflows.bats` (15 assertions,
+  red first) → commit ca14ec4. Checks: action-validator 0.9.0 ci.yml exit 0
+  · `bats tests/ci/workflows.bats` 15 ok · `bats --recursive tests/` 231 ok
+  · lint + static_analysis exit 0 — next: P2 release.yml
 - 2026-12-26 04:33 — Relay-seam resolution + packet bootstrap (leg 0): owner
   answered **relay legs** (ask ea5e8618); packet seeded at
   `.agentic-workflow/relays/15-ci-binaries/` (charter + Active baton legs
