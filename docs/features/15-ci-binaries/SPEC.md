@@ -757,7 +757,16 @@ Relay seam resolved by the owner: **relay legs** — packet seeded and checked
 VERSION file + legacy-job retirement) dispatches next; legs run one phase
 each, then the coherence review (leg 4) closes with the receipt boundary
 (push branch, PR `Closes #346`, /review-change receipt, `relay check` PASS
-before `State: Complete`).
+before `State: Complete`). Relay CLOSED 2026-12-27 (State: Complete —
+PR #351 merged by the owner as 775c4dac). Post-relay revision (2026-12-27,
+owner D7): **macos-arm-only release scope** — the release matrix is the
+single darwin/aarch64 combo; the linux/freebsd/darwin-x86_64 release legs,
+the `cross` machinery and the multi-platform doc claims are gone; CI's
+ubuntu battery stays (option A keeps CI untouched). The frozen AC section
+predates this owner scope change: AC1/AC5's "all six combos" and AC6's
+freebsd receipts describe the superseded scope — the authoritative contract
+now lives in D7 + the retargeted release.bats/docs.bats assertions and the
+updated runbook/READMEs.
 
 ## References
 

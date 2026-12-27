@@ -117,7 +117,7 @@ or
 bash <(wget -qO- https://raw.githubusercontent.com/gtrabanco/dotSloth/HEAD/installer)
 ```
 
-Supported on **Linux**, **macOS**, and **FreeBSD**.
+Supported on **macOS ARM** (darwin/aarch64). The shell framework keeps working on Linux and FreeBSD where it always has, but the released `dot`/`sloth` binaries and official support target macos arm only.
 
 > .Sloth can be installed standalone or as a git submodule inside your dotfiles repository.
 
@@ -199,10 +199,11 @@ unknown subcommand or flag is a usage error (exit 2).
 | `DOT_UP_EXTENSIONS` | Comma/whitespace-separated package managers `sloth up` should run. Each entry is matched against `scripts/package/*`; unmatched entries warn on stderr and are skipped. Unset = `up` auto-detects. |
 
 Self-update consumes GitHub Releases using the asset name
-`sloth-{tag}-{os}-{arch}.tar.gz` (`os` ∈ `darwin`/`linux`, `arch` ∈
-`x86_64`/`aarch64`) and replaces the running binary in place. The updater's
-replace and failed-download paths are covered by the crate's battery; the
-first live run of the release pipeline (below) is the remaining live receipt.
+`sloth-{tag}-darwin-aarch64.tar.gz` — **macos arm (darwin/aarch64) is the
+supported platform** (`os` ∈ `darwin`, `arch` ∈ `aarch64` only) — and replaces
+the running binary in place. The updater's replace and failed-download paths
+are covered by the crate's battery; the first live run of the release pipeline
+(below) is the remaining live receipt.
 
 ### Releases and downloads
 
@@ -222,12 +223,12 @@ to it):
 3. A tag that does not equal `v<VERSION>` is refused by the `gate` job — no
    matrix runs, nothing is published.
 
-**Outputs** — for every `{linux, darwin, freebsd} × {x86_64, aarch64}` combo,
+**Outputs** — macos arm only (darwin/aarch64, the single supported combo):
 the A1 asset names and one tag-level checksum list:
 
 ```text
-dot-v<version>-<os>-<arch>.tar.gz
-sloth-v<version>-<os>-<arch>.tar.gz
+dot-v<version>-darwin-aarch64.tar.gz
+sloth-v<version>-darwin-aarch64.tar.gz
 checksums.txt
 ```
 
@@ -243,23 +244,14 @@ a pinned semver = `vX.Y.Z`).
 keeps working across releases; the pinned path names the version tag:
 
 ```bash
-# latest release (the `dot` tarball for this platform), unpacked into `.`
-curl -fsSL https://github.com/gtrabanco/dotSloth/releases/latest/download/dot-v0.2.0-linux-x86_64.tar.gz | tar -xz
+# latest release, unpacked into `.`
+curl -fsSL https://github.com/gtrabanco/dotSloth/releases/latest/download/dot-v0.2.0-darwin-aarch64.tar.gz | tar -xz
 
 # a specific version
 curl -fsSL https://github.com/gtrabanco/dotSloth/releases/download/v0.2.0/sloth-v0.2.0-darwin-aarch64.tar.gz | tar -xz
 ```
 
-Substitute the asset name for your platform using the naming pattern above
-(`<tool>-v<version>-<os>-<arch>.tar.gz`). Any installed `sloth` can replace
-itself with `sloth self-update`.
-
-**FreeBSD caveat** — GitHub-hosted runners have no FreeBSD, so the two
-`freebsd` legs are cross-compiled with `cross` (pinned `0.2.5`) on the ubuntu
-runner. If a `freebsd` combo cannot be satisfied at that pin, the release
-workflow records the gap in the release summary (and the runbook stays the
-place it is disclosed) — the combo is never silently skipped. Check the
-`checksums.txt` of a release for which assets actually shipped.
+Any installed `sloth` can replace itself with `sloth self-update`.
 
 The full pipeline (gate → build matrix → publish) lives in
 [`.github/workflows/release.yml`](.github/workflows/release.yml) and its

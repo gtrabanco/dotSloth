@@ -239,10 +239,11 @@ no config file is read.
 sloth-{tag}-{os}-{arch}.tar.gz
 ```
 
-`os` ∈ `darwin` | `linux`, `arch` ∈ `x86_64` | `aarch64`, `tag` carries
-exactly one leading `v` (`sloth-v1.2.3-linux-x86_64.tar.gz`). The release unit
-publishes assets with this name; the updater replaces the running binary
-rename-into-place, so a failed check or download leaves the binary untouched.
+`os` ∈ `darwin`, `arch` ∈ `aarch64` (macos arm only — the supported target),
+`tag` carries exactly one leading `v` (`sloth-v1.2.3-darwin-aarch64.tar.gz`).
+The release unit publishes assets with this name; the updater replaces the
+running binary rename-into-place, so a failed check or download leaves the
+binary untouched.
 `SLOTH_UPDATE_PATH` overrides the replaced path for side-by-side installs.
 The `SLOTH_UPDATE`-tag flow of `sloth_update.sh` is untouched — this updater
 replaces only the binary's own update path.
