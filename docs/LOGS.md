@@ -495,3 +495,9 @@ or "tidy" past entries — they're a record.
 - **Files:** docs/LOGS.md
 - **Summary:** Relay 15-ci-binaries leg 4 — fresh-context coherence review + delivery boundary: verdict REVIEW-FAIL (attempt 1 of 3) with 6 verified findings persisted at docs/features/15-ci-binaries/review-findings.md (F1 BLOCKER checksums relative-path bug aborts every tag push; F2/F3 CRITICAL CI-red bats package-leg + GNU-only find/sha256sum; F4-F6 WARNING permissions, ref_name injection, mutable action pin), PR #351 opened with Closes #346 and the SHA-bound review-change:fail receipt posted at head dc9c4a8; relay checked PASS and leg 5 dispatched to fold and re-review.
 - **Next:** Leg 5 folds F1-F6 (/fold-findings), re-runs the review on the changed head (attempt 2 of 3), posts the pass receipt at the PR head, then State: Complete. AC1/AC3/AC6 live receipts remain post-merge facts.
+## 2026-12-27T20:22:06Z — feat/macos-arm-only — manual
+- **Commits:** 4 (`4730b18a…5239dcf`, then `
+` this close's bookkeeping; work range `4730b18a..5239dcf1`)
+- **Files:** docs/LOGS.md
+- **Summary:** Close-bookkeeping-only session on `feat/macos-arm-only`: no code or doc content was produced. The lane's substance (relay 15-ci-binaries closed, PR #351 merged 775c4da, PR #354 merged d0f9bcb, D7 darwin/aarch64-only release scope) is recorded in the 20:12:01Z/20:12:09Z/20:16:16Z entries and their commits `4730b18`/`0d43e52`/`0d1ceb8`/`5239dcf` — those four LOGS.md-only commits between `4730b18a` and `5239dcf1` are the previous sessions' journal appends plus close notes, not new lane work. This session only appended this entry; the worktree is clean.
+- **Next:** Nothing to resume on this lane. See the 20:12 entries: the first `v*.*.*` tag push delivers AC1's live receipt (two A1 darwin/aarch64 tarballs + checksums.txt, AC6 mooted by D7); next lane candidates are #347 (bootstrap downloads `dot`) and #352/#353 (open platform fixes until their surfaces get a green macOS CI receipt).
