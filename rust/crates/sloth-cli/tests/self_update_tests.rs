@@ -136,6 +136,25 @@ fn installed_binary_copy(dir: &Path, name: &str) -> PathBuf {
     target
 }
 
+/// The `<os>-<arch>` target in the A1 asset-convention namespace
+/// (`linux-x86_64`, `darwin-aarch64`) for THIS host. AC1's asset names use
+/// `darwin`, while raw `std::env::consts::OS` on macOS is `macos` — the
+/// updater must be asked in asset terms (the production caller in main.rs
+/// maps the same way).
+fn host_target() -> String {
+    let os = if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "linux"
+    };
+    let arch = if cfg!(target_arch = "aarch64") {
+        "aarch64"
+    } else {
+        "x86_64"
+    };
+    format!("{os}-{arch}")
+}
+
 fn routes_for(base_version: &str, archive: Vec<u8>) -> (Vec<(String, Vec<u8>)>, String) {
     let os = if cfg!(target_os = "macos") {
         "darwin"
@@ -207,7 +226,7 @@ fn update_replaces_the_binary_rename_into_place() {
             download_url: download,
         },
         current_version: "0.1.0".to_string(),
-        target: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        target: host_target(),
         bin_name: "sloth".to_string(),
         install_path: target.clone(),
         asset_identifier: None,
@@ -273,7 +292,7 @@ fn failed_download_leaves_the_running_binary_untouched() {
             download_url: format!("{}/download/{asset}", server.base_url),
         },
         current_version: "0.1.0".to_string(),
-        target: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        target: host_target(),
         bin_name: "sloth".to_string(),
         install_path: target.clone(),
         asset_identifier: None,
@@ -326,7 +345,7 @@ fn up_to_date_release_reports_without_replacing() {
             download_url: format!("{}/download/{asset}", server.base_url),
         },
         current_version: "0.1.0".to_string(),
-        target: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        target: host_target(),
         bin_name: "sloth".to_string(),
         install_path: target.clone(),
         asset_identifier: None,
@@ -386,7 +405,7 @@ fn a_non_200_listing_is_a_failure_not_a_success() {
             download_url: format!("{}/download/none.tar.gz", server.base_url),
         },
         current_version: "0.1.0".to_string(),
-        target: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        target: host_target(),
         bin_name: "sloth".to_string(),
         install_path: target.clone(),
         asset_identifier: None,

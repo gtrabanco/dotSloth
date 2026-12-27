@@ -26,8 +26,24 @@ files::check_if_path_is_older() {
 #"
 files::backup_move_if_path_exists() {
   local file_path bk_suffix bk_file_path
-  file_path="$(realpath -q -m "${1/#\~/$HOME}")"
+  file_path="${1/#\~/$HOME}"
   bk_suffix="${2:-$(date +%s)}"
+
+  # `realpath -m` (no-existing-path mode) is GNU-only; macOS/BSD realpath
+  # rejects it (issue #353). The result only feeds the move below, which is
+  # gated on `[[ -e ]]`, so an existing path keeps the CALLER'S spelling
+  # (canonicalizing an existing path would rewrite macOS's symlinked
+  # /var/folders TMPDIR to /private/var/... and break the documented
+  # "path + suffix" return contract); only a nonexistent path needs its
+  # missing tail resolved, which `cd + pwd -P` on the existing father
+  # provides without changing the caller-visible spelling.
+  local file_dir file_name
+  file_dir="$(dirname "$file_path")"
+  file_name="$(basename "$file_path")"
+  if [[ ! -d "$file_dir" ]]; then
+    file_dir="$(cd "$file_dir" 2> /dev/null && pwd -P || printf '%s' "$file_dir")"
+    file_path="${file_dir%/}/$file_name"
+  fi
   bk_file_path="$file_path.${bk_suffix}"
 
   if [[ -n "$file_path" ]] && [[ -e "$file_path" ]] && [[ ! -L "$file_path" ]]; then

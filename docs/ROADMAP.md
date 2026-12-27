@@ -22,6 +22,8 @@ every row must have a corresponding folder.
 | 12 | `skill-lockfile` | done | — | Package dump/import for agent skills (`bunx`/`npx` skills) with YAML lockfile and skills.sh integration · [#340](https://github.com/gtrabanco/dotSloth/pull/340) | [#330](https://github.com/gtrabanco/dotSloth/issues/330) |
 | 13 | `sloth-single-binary` | done · [#348](https://github.com/gtrabanco/dotSloth/pull/348) | 01 | Single self-contained binary: `sloth dot|up|sloth|pbcopy/pbpaste|open` subcommands over the Rust workspace, env-var config (`DOT_SCRIPTS_DIR`, `DOT_UP_EXTENSIONS`), day-1 self-update, bundled core scripts | [#342](https://github.com/gtrabanco/dotSloth/issues/342) |
 
+| 14 | `gem-functional-tests` | in-progress | 09 | Convert #265 grep-based regression guards (tests 5-6 in `tests/package/gem.bats`) into functional `gem::update_apps` tests using the mock harness | [#273](https://github.com/gtrabanco/dotSloth/issues/273) |
+| 15 | `ci-binaries` | done | 13 | CI automation rebuilt around the Rust workspace: auto-generate binaries on main merges (dot/sloth × linux/darwin/freebsd × x86_64/aarch64) with checksums + `stable` marker; push/PR triggers restored; legacy jobs fixed or retired | [#346](https://github.com/gtrabanco/dotSloth/issues/346) |
 ## Fixes
 
 | # | Folder | Status | Depends on | Description | Issue |

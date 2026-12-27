@@ -26,7 +26,11 @@ FULL_SCRIPT_PATH="$SCRIPT_PATH/$(basename "$0")"
 # I know this could be done with command -p, but I want to use any other defined binary and not any
 # other function and not only system default PATH. With this you can write your own open command in
 # your dotfiles if you want to :D emoji :smile:
-readarray -c 1 -t all_open_bin < <(type -a open | sed 's/open is //g' | grep -v "$FULL_SCRIPT_PATH")
+# readarray/mapfile need bash 4+; macOS ships /bin/bash 3.2, so collect with a read loop (issue #352).
+all_open_bin=()
+while IFS= read -r line; do
+  all_open_bin+=("$line")
+done < <(type -a open | sed 's/open is //g' | grep -v "$FULL_SCRIPT_PATH")
 OPEN_BIN=""
 if [[ "${#all_open_bin[@]}" -gt 0 && -x "${all_open_bin[0]}" ]]; then
   OPEN_BIN="${all_open_bin[0]}"

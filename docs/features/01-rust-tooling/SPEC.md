@@ -183,6 +183,10 @@ changed_paths: 9 (4 escalating: rust/Cargo.toml, rust/crates/docparser/Cargo.tom
   tap, GitHub releases, installer wiring) — deferred until a consumer unit
   (02/03) makes binaries user-facing; the original deferral rationale
   (`SHIP_DECISIONS.md`) names exactly this infrastructure question.
+  - reconcile (2026-12-26): unit 15-ci-binaries delivered the tag-driven
+    GitHub Releases leg (A1 tarballs, one `checksums.txt`, forge Latest, the
+    movable `stable` marker; runbook `docs/developers.md` § Release pipeline).
+    The remaining row is Homebrew tap + installer wiring, still deferred.
 - `open` (2026-12-22) — optional interactive TUI on the compiled-Bun route —
   owner evaluated and shelved 2026-12-22 (`docs/LOGS.md` fm0); revisit only if
   such a surface is wanted.
