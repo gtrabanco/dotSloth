@@ -485,3 +485,8 @@ or "tidy" past entries — they're a record.
 - **Files:** docs/LOGS.md
 - **Summary:** Close-bookkeeping for the feat/macos-arm-only lane: the preceding narrative entry (2026-12-27T20:12:01Z) was appended and committed as 4730b18 before this close ran, so close would see no pending append; this note leaves the append uncommitted for close to pick up, matching the repo's precedent in 378eb5d. The lane's content is recorded in the entry above. Forge-read at close: PR #354 merged into main at 2026-12-27T20:11:28Z (d0f9bcb), PR #351 merged at 03:46:20Z — the relay 15-ci-binaries surface is delivered and nothing is uncommitted.
 - **Next:** See the 20:12:01Z narrative entry: the first `v*.*.*` tag push delivers AC1's live receipt; #347 (bootstrap downloads `dot`) is the next lane candidate; #352/#353 stay open as platform fixes until their surfaces get a green macOS CI receipt.
+## 2026-12-27T20:12:09Z — feat/macos-arm-only — manual (close bookkeeping)
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Close-gate note: this session's narrative entry (20:12:09Z) was appended and committed as `0d43e52` before `session-close close` ran, so close saw no pending append and refused (`nothing was appended`). This note leaves the append uncommitted for close to pick up, matching the precedent in `378eb5d`/`aff4d0c`. Content of this session is already recorded in the 20:12:09Z entry above; no new work.
+- **Next:** See the 20:12:09Z entry — nothing to resume: PR #351 (775c4da) and #354 (d0f9bcb) are both verified MERGED; the first `v*.*.*` tag push delivers AC1's live receipt, and #347 is the next lane candidate.
