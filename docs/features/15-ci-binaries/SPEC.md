@@ -619,6 +619,16 @@ progress · `F<n>` folded finding.
   pattern shows on the repo's Dec-24 pre-PR runs — capacity, not code);
   ubuntu legs green on every run incl. the 272-test battery and the cargo
   workspace job (AC3's live receipt, ubuntu half).
+- **E6** — leg 8 CI-watch evidence (the owner's wait_macos condition tested
+  against reality): macOS hosted-runner capacity RETURNED on 2026-12-26 —
+  PR #351's run 51969837042 at 84cd52b ran all nine checks; ubuntu 6/6 pass;
+  the three macOS legs entered the queue and were cancelled at ~15 min
+  (`conclusion: cancelled`, zero steps). The capacity pattern then alternated
+  across same-day runs: two earlier runs (51920711496 @8ff4207,
+  51920686889 @b51a635) DID execute macOS legs and FAILED on real,
+  deterministic, pre-existing defects (full narration below under R6;
+  md5-identity vs origin/main, determinism across runs, out-of-diff
+  surfaces). The 15-ci-binaries battery itself was platform-clean.
 - **E7** — leg 9 CI-watch evidence (the fixes on the macOS legs): run
   51983608987 @c42f6db — after the two portability fixes (d2e2c6e bin/open
   readarray→read-loop #352; c42f6db files.sh GNU-realpath→POSIX cd+pwd-P
@@ -646,7 +656,45 @@ progress · `F<n>` folded finding.
   authorization hangs on is now outside this repo's control; the relay
   returns the wait-or-override decision to the owner with the fixes done,
   receipts current, and the platform-vs-code distinction cleanly evidenced.
-- **E6** — leg 8 CI-watch evidence (the owner's wait_macos condition tested
+- **E8** — legs 10–11 CI evidence on the CHANGE_LABEL route (owner ask
+  57c77d64): both workflows' `macos-latest` (=macos-26 pool) pinned to
+  **`macos-15`** (distinct arm64 pool; still ships `/bin/bash` 3.2 so #352
+  stays exercised; no test pins the label; action-validator 0.9.0 both
+  files, ci batteries 56/56) — commit 484ffa5. MACOS-15 ACQUIRED THREE REAL
+  RUNS, and each exposed one more latent defect, all fixed on this branch:
+  (1) `🧪 Tests (macos-15)` real-ran at 22:38Z (run 52000631449) and failed
+  tests 85–87 with NO stderr — third diagnosis round: the POSIX fallback
+  worked, but canonicalizing an EXISTING path through `pwd -P` rewrote
+  macOS's symlinked TMPDIR spelling (/var/folders/... → /private/var/...),
+  so the echoed backup diverged from the caller's input by the /private
+  prefix (GNU realpath would show the same rewrite; the old code simply
+  never ran on macOS) — fixed by PRESERVING the caller's spelling for
+  existing paths (only a missing father gets cd+pwd-P), 614d223, proven
+  8/8 on both shapes incl. a symlinked-TMPDIR case; the re-run then
+  **passed 🧪 Tests (macos-15) twice** (1m18s, runs 52033009343 rerun-3 and
+  rerun-5) — the bats battery, 272/272, now PROVEN GREEN ON MACOS. (2)
+  `🦀 Rust (macos-15)` real-ran at 614d223 (run 52022243201, 3m54s) and
+  failed exactly one test: `update_replaces_the_binary_rename_into_place`
+  — `NoReleaseFound { target: Some("macos-aarch64") }`: the four
+  self-update tests passed `target` from RAW `std::env::consts::OS`
+  (`macos`) while A1's convention uses `darwin` — fixed by one
+  `host_target()` helper with the production mapping (main.rs already
+  mapped), bce872b, 9/9 + workspace 219/219. (3) `💅 Format (macos-15)`
+  green on every attempt.
+- **R8** — leg 11 disposition: the CODE surface for AC3 is now proven green
+  on macOS where the platform granted runners (Tests leg ×2 green,
+  Format leg always green, Rust leg real-ran once with the only failure
+  since fixed and locally proven). Remaining: `🦀 Rust (macos-15)` was
+  NEVER granted a hosted runner on head bce872b — 10/10 spaced reruns over
+  ~5.5 h cancelled at 15 m with runner_id 0 (the same acquisition
+  starvation, now on the macos-15 pool for that one job), while
+  Tests(macos-15) on the SAME head acquired twice. Defect count closed:
+  #352 fixed+CI-proven (macOS legs green incl. the passthrough battery),
+  #353 fixed+CI-proven (Tests leg green twice with the spelling fix),
+  self-update target bug fixed+workspace-green (awaiting a Rust-leg
+  observation the platform has not granted). AC3's macOS half is
+  green-everywhere-the-platform-let-us-run; the residue is a one-job
+  acquisition lottery the repo cannot influence.
   against reality): macOS hosted-runner capacity RETURNED on 2026-12-26 —
   PR #351's run 51969837042 at 84cd52b ran all nine checks; ubuntu 6/6 pass;
   the three macOS legs entered the queue and were cancelled at ~15 min
