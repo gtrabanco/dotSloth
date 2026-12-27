@@ -78,22 +78,22 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
-# ── S3 — six combos, dot + sloth, cross for freebsd ───────────────────────
+# ── S3 — macos-arm-only release target (owner decision D7), dot + sloth ───
 
-@test "build-matrix covers all six os/arch combos" {
-  for os in linux darwin freebsd; do
-    for arch in x86_64 aarch64; do
-      run grep -nE "os: ${os}" "$RELEASE_YML"
-      [ "$status" -eq 0 ]
-    done
-  done
+@test "build-matrix covers only the darwin/aarch64 combo" {
+  # macos arm only: one matrix row, os=darwin, arch=aarch64 — no linux,
+  # no freebsd, no darwin-x86_64 release legs.
   run grep -cE '^\s+- os:' "$RELEASE_YML"
   [ "$status" -eq 0 ]
-  [ "$output" -eq 6 ]
-  for arch in x86_64 aarch64; do
-    run grep -nE "arch: ${arch}" "$RELEASE_YML"
-    [ "$status" -eq 0 ]
-  done
+  [ "$output" -eq 1 ]
+  run grep -nE 'os: darwin' "$RELEASE_YML"
+  [ "$status" -eq 0 ]
+  run grep -nE 'arch: aarch64' "$RELEASE_YML"
+  [ "$status" -eq 0 ]
+  run grep -nE 'target: aarch64-apple-darwin' "$RELEASE_YML"
+  [ "$status" -eq 0 ]
+  run ! grep -nE 'os: linux|os: freebsd|arch: x86_64' "$RELEASE_YML"
+  run ! grep -iE 'cross|install-action' "$RELEASE_YML"
 }
 
 @test "build-matrix builds the workspace binaries with --locked --release" {
@@ -101,18 +101,7 @@ setup() {
   # and sloth-cli's `sloth-cli` (the single self-contained sloth binary).
   run grep -n 'cargo build --locked --release' "$RELEASE_YML"
   [ "$status" -eq 0 ]
-  run grep -n 'cross build --locked --release' "$RELEASE_YML"
-  [ "$status" -eq 0 ]
   run grep -nE 'target/\$\{\{ matrix.target \}\}/release' "$RELEASE_YML"
-  [ "$status" -eq 0 ]
-}
-
-@test "freebsd legs cross-compile via cross (S3/AC6)" {
-  run grep -n 'cross' "$RELEASE_YML"
-  [ "$status" -eq 0 ]
-  run grep -n 'x86_64-unknown-freebsd\|aarch64-unknown-freebsd' "$RELEASE_YML"
-  [ "$status" -eq 0 ]
-  run grep -n 'taiki-e/install-action' "$RELEASE_YML"
   [ "$status" -eq 0 ]
 }
 

@@ -183,20 +183,18 @@ fn routes_for(base_version: &str, archive: Vec<u8>) -> (Vec<(String, Vec<u8>)>, 
 
 #[test]
 fn asset_template_is_a1() {
-    // A1: `sloth-{tag}-{os}-{arch}.tar.gz` with os ∈ darwin|linux and
-    // arch ∈ x86_64|aarch64.
-    assert_eq!(
-        asset_name("v1.2.3", "linux", "x86_64"),
-        "sloth-v1.2.3-linux-x86_64.tar.gz"
-    );
+    // A1: `sloth-{tag}-{os}-{arch}.tar.gz`. The released combo is
+    // darwin/aarch64 only (macos-arm-only support decision); the template
+    // itself stays parameterized for the unit tests that exercise it on
+    // the linux CI host.
     assert_eq!(
         asset_name("v1.2.3", "darwin", "aarch64"),
         "sloth-v1.2.3-darwin-aarch64.tar.gz"
     );
     // The tag keeps exactly one `v` (the GitHub tag is normally `v1.2.3`).
     assert_eq!(
-        asset_name("1.2.3", "linux", "aarch64"),
-        "sloth-v1.2.3-linux-aarch64.tar.gz"
+        asset_name("1.2.3", "darwin", "aarch64"),
+        "sloth-v1.2.3-darwin-aarch64.tar.gz"
     );
 }
 
@@ -267,18 +265,8 @@ fn failed_download_leaves_the_running_binary_untouched() {
     let before_meta = std::fs::metadata(&target).unwrap();
 
     // A listing pointing at a path the server does not serve (404).
-    let os = if cfg!(target_os = "macos") {
-        "darwin"
-    } else {
-        "linux"
-    };
-    let arch = if cfg!(target_arch = "aarch64") {
-        "aarch64"
-    } else {
-        "x86_64"
-    };
-    let asset = format!("sloth-v9.9.9-{os}-{arch}.tar.gz");
-    let listing = format!(
+    let asset = format!("sloth-v9.9.9-{}.tar.gz", host_target());
+let listing = format!(
         r#"[{{"tag_name":"v9.9.9","name":"v9.9.9","assets":[{{"name":"{asset}","browser_download_url":"{{BASE}}/download/{asset}"}}]}}]"#
     );
     let server = LocalReleaseServer::start(vec![(
@@ -320,18 +308,8 @@ fn up_to_date_release_reports_without_replacing() {
     let before_meta = std::fs::metadata(&target).unwrap();
 
     // The listing advertises the same version we already run (0.1.0).
-    let os = if cfg!(target_os = "macos") {
-        "darwin"
-    } else {
-        "linux"
-    };
-    let arch = if cfg!(target_arch = "aarch64") {
-        "aarch64"
-    } else {
-        "x86_64"
-    };
-    let asset = format!("sloth-v0.1.0-{os}-{arch}.tar.gz");
-    let listing = format!(
+    let asset = format!("sloth-v0.1.0-{}.tar.gz", host_target());
+let listing = format!(
         r#"[{{"tag_name":"v0.1.0","name":"v0.1.0","assets":[{{"name":"{asset}","browser_download_url":"{{BASE}}/download/{asset}"}}]}}]"#
     );
     let server = LocalReleaseServer::start(vec![(

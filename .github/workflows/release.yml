@@ -1,14 +1,14 @@
 name: Release
 
-# Tag-driven release pipeline — unit 15-ci-binaries (SPEC S1/S3/S4/S6/S7/S8).
+# Tag-driven release pipeline — unit 15-ci-binaries (SPEC S1/S3/S4/S6/S7/S8),
+# single-combo per the owner's macos-arm-only support decision (D7).
 #
 # A push of a `vX.Y.Z` tag is the release vehicle:
 #   gate          — tag == root VERSION on that commit, fail-closed, before any
 #                   build (S7/AC7)
-#   build-matrix  — six combos {linux, darwin, freebsd} × {x86_64, aarch64},
-#                   `dot` + `sloth`, `cargo build --locked --release`
-#                   (`[profile.release]` strip + lto); freebsd legs use `cross`
-#                   (S3/AC6)
+#   build-matrix  — one combo: darwin/aarch64 (macos arm only), `dot` +
+#                   `sloth`, `cargo build --locked --release`
+#                   (`[profile.release]` strip + lto)
 #   publish       — one forge Release for the tag with the A1-named tarballs +
 #                   one `checksums.txt`, the forge Latest label, and the
 #                   movable bare `stable` tag on the release commit (S4/S6)
@@ -54,30 +54,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: linux
-            arch: x86_64
-            runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - os: linux
-            arch: aarch64
-            runner: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
-          - os: darwin
-            arch: x86_64
-            runner: macos-15
-            target: x86_64-apple-darwin
+          # macos arm only (owner decision D7): the single supported
+          # release target.
           - os: darwin
             arch: aarch64
             runner: macos-15
             target: aarch64-apple-darwin
-          - os: freebsd
-            arch: x86_64
-            runner: ubuntu-latest
-            target: x86_64-unknown-freebsd
-          - os: freebsd
-            arch: aarch64
-            runner: ubuntu-latest
-            target: aarch64-unknown-freebsd
     steps:
       - uses: actions/checkout@v4
 
@@ -98,29 +80,11 @@ jobs:
           key: release-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('rust/Cargo.lock') }}
           restore-keys: release-${{ matrix.os }}-${{ matrix.arch }}-
 
-      # FreeBSD has no GitHub-hosted runner (PR-R1): cross-compile with the
-      # pinned `cross` release (AC6).
-      - name: Install cross (freebsd legs)
-        if: matrix.os == 'freebsd'
-        # Pinned to an exact ref (SPEC S8): the commit @v2 resolved to at fold
-        # time (recorded in the unit doc's Evidence).
-        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e
-        with:
-          tool: cross@0.2.5
-
       - name: Release build (dot-cli + sloth-cli)
-        if: matrix.os != 'freebsd'
         working-directory: rust
         env:
           TARGET: ${{ matrix.target }}
         run: cargo build --locked --release --target "$TARGET"
-
-      - name: Release build via cross (freebsd legs)
-        if: matrix.os == 'freebsd'
-        working-directory: rust
-        env:
-          TARGET: ${{ matrix.target }}
-        run: cross build --locked --release --target "$TARGET"
 
       - name: Package A1 tarballs
         env:

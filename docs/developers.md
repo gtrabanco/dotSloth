@@ -64,13 +64,14 @@ and the crates pinned to it all move together.
 
 ### Release outputs
 
-Every pushed release tag produces one asset per `{linux, darwin, freebsd} ×
-{x86_64, aarch64}` combo (the build matrix) plus a single tag-level checksum
-list, published as one forge Release:
+**Supported platform: macOS ARM (darwin/aarch64) only** — the release matrix
+builds that single combo. Every pushed release tag produces one `dot` and one
+`sloth` tarball for it plus a single tag-level checksum list, published as one
+forge Release:
 
 ```text
-dot-v<version>-<os>-<arch>.tar.gz     # <os> ∈ linux|darwin|freebsd, <arch> ∈ x86_64|aarch64
-sloth-v<version>-<os>-<arch>.tar.gz
+dot-v<version>-darwin-aarch64.tar.gz
+sloth-v<version>-darwin-aarch64.tar.gz
 checksums.txt                         # sha256 over every asset
 ```
 
@@ -87,23 +88,11 @@ The `latest` path follows the forge Latest label and keeps working across
 releases; the pinned path names the version tag:
 
 ```bash
-# latest release (the `dot` tarball for this platform), unpacked into `.`
-curl -fsSL https://github.com/gtrabanco/dotSloth/releases/latest/download/dot-v0.2.0-linux-x86_64.tar.gz | tar -xz
+# latest release, unpacked into `.`
+curl -fsSL https://github.com/gtrabanco/dotSloth/releases/latest/download/dot-v0.2.0-darwin-aarch64.tar.gz | tar -xz
 
 # a specific version
 curl -fsSL https://github.com/gtrabanco/dotSloth/releases/download/v0.2.0/sloth-v0.2.0-darwin-aarch64.tar.gz | tar -xz
 ```
 
-Substitute the asset name for your platform using the naming pattern above.
 An installed `sloth` can replace itself with `sloth self-update`.
-
-### FreeBSD caveat
-
-GitHub-hosted runners have no FreeBSD, so the two `freebsd` legs cross-compile
-with `cross` (pinned `0.2.5`) on the ubuntu runner. If a combo cannot be
-satisfied at that pin, the release workflow records the gap in its release
-summary — the combo is never silently skipped — and the `checksums.txt` of the
-release shows which assets actually shipped. (`aarch64-unknown-freebsd`'s cross
-image availability is the open assumption, recorded as A2 in
-`docs/features/15-ci-binaries/decisions.md`; the first live release run is its
-receipt.)

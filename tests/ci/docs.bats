@@ -44,9 +44,9 @@ setup() {
 }
 
 @test "runbook documents the A1 asset names and checksums.txt" {
-  run doc_search 'dot-v<version>-<os>-<arch>\.tar\.gz' "$DEVELOPERS"
+  run doc_search 'dot-v<version>-darwin-aarch64\.tar\.gz' "$DEVELOPERS"
   [ "$status" -eq 0 ]
-  run doc_search 'sloth-v<version>-<os>-<arch>\.tar\.gz' "$DEVELOPERS"
+  run doc_search 'sloth-v<version>-darwin-aarch64\.tar\.gz' "$DEVELOPERS"
   [ "$status" -eq 0 ]
   run doc_search 'checksums\.txt' "$DEVELOPERS"
   [ "$status" -eq 0 ]
@@ -68,10 +68,12 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
-@test "runbook documents the FreeBSD cross caveat" {
-  run doc_search 'FreeBSD' "$DEVELOPERS"
+@test "runbook states the macos-arm-only support scope" {
+  # The single-combo release matrix (owner decision): the runbook names the
+  # supported platform and does not promise the other combos.
+  run doc_search 'macOS ARM' "$DEVELOPERS"
   [ "$status" -eq 0 ]
-  run doc_search 'cross' "$DEVELOPERS"
+  run doc_search 'darwin/aarch64' "$DEVELOPERS"
   [ "$status" -eq 0 ]
 }
 
@@ -90,11 +92,13 @@ setup() {
 }
 
 @test "README points at the A1 asset names and checksums.txt" {
-  run doc_search 'dot-v<version>-<os>-<arch>\.tar\.gz' "$README"
+  run doc_search 'dot-v<version>-darwin-aarch64\.tar\.gz' "$README"
   [ "$status" -eq 0 ]
-  run doc_search 'sloth-v<version>-<os>-<arch>\.tar\.gz' "$README"
+  run doc_search 'sloth-v<version>-darwin-aarch64\.tar\.gz' "$README"
   [ "$status" -eq 0 ]
   run doc_search 'checksums\.txt' "$README"
+  [ "$status" -eq 0 ]
+  run doc_search 'macos arm' "$README"
   [ "$status" -eq 0 ]
 }
 
