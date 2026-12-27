@@ -590,3 +590,44 @@
   typed `audit-pr:blocked sha=d1d0597… blockers=3` posted (ci =
   platform-acquisition only; closure/invariants n/a contracts); hygiene
   pass; `relay check` PASS fp 4bf02cbf93c3f071, obligations 8/8.
+
+## Legs 10–11 — change_label executed; three real macOS runs closed everything observable (2026-12-26)
+
+- Owner answered ask 57c77d64: **change_label** — 484ffa5 pins
+  `macos-latest` → `macos-15` in both workflows (5 sites; no test pins the
+  label; action-validator 0.9.0 both files; ci batteries 56/56; gates 0).
+- macos-15 real-ran THREE legs, each exposing one more latent defect, all
+  closed on this branch:
+  1. 🧪 Tests (macos-15) real-ran at 22:38Z (52000631449) — tests 85–87
+     failed with NO stderr. Third diagnosis: the POSIX fallback worked but
+     canonicalizing an EXISTING path through `pwd -P` rewrote macOS's
+     symlinked TMPDIR (/var/folders → /private/var), diverging the echoed
+     backup from the caller's input (GNU realpath would too — the old code
+     never ran there to reveal it). Fix 614d223: existing paths keep the
+     caller's spelling (only a missing father resolves via cd+pwd-P);
+     proven 8/8 both shapes + symlinked-TMPDIR case; **CI green twice**
+     (🧪 Tests macos-15, 1m18s, reruns 3 and 5 of 52033009343).
+  2. 🦀 Rust (macos-15) real-ran at 614d223 (52022243201, 3m54s) — ONE
+     failure: `update_replaces_the_binary_rename_into_place`
+     NoReleaseFound{target: "macos-aarch64"} — the four self-update tests
+     passed RAW std::env::consts::OS (`macos`) while A1 uses `darwin`;
+     production main.rs already mapped. Fix bce872b: `host_target()`
+     helper, 9/9 + workspace 219/219.
+  3. 💅 Format (macos-15) green on every attempt.
+- Residue: 🦀 Rust (macos-15) was never granted a runner on head bce872b —
+  10/10 spaced reruns over ~5.5h cancelled at exactly 15 min with
+  runner_id 0 (the same starvation, now on the macos-15 pool for that one
+  job), while Tests(macos-15) on the SAME head acquired twice. The
+  identical job real-ran at 614d223 and failed only on the since-fixed
+  self-update test; workspace 219/219 proves the code.
+- Records: SPEC E8/R7 revisions + E8/R8 (the E6/E7 heading split repaired);
+  decisions D6 (change_label); issues #352/#353 follow-up comments; PR
+  #351 body rewritten to green-what-ran; gate-receipt re-run pass 2/2
+  current at 8174ed0.
+- Where this leaves the relay: AC3's macOS half is
+  green-everywhere-the-platform-granted-runners; the single unproven cell
+  (one CI observation) is a platform lottery. No code work remains.
+- Next: owner chooses — keep lottery-watching the Rust leg, or merge with
+  the E8 disposition (green Tests×2 + Format×every + Rust real-ran-once
+  pre-fix, workspace 219/219 post-fix); either way the relay closes at the
+  merge.
