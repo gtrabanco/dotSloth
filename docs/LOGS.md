@@ -490,3 +490,8 @@ or "tidy" past entries — they're a record.
 - **Files:** —
 - **Summary:** Close-gate note: this session's narrative entry (20:12:09Z) was appended and committed as `0d43e52` before `session-close close` ran, so close saw no pending append and refused (`nothing was appended`). This note leaves the append uncommitted for close to pick up, matching the precedent in `378eb5d`/`aff4d0c`. Content of this session is already recorded in the 20:12:09Z entry above; no new work.
 - **Next:** See the 20:12:09Z entry — nothing to resume: PR #351 (775c4da) and #354 (d0f9bcb) are both verified MERGED; the first `v*.*.*` tag push delivers AC1's live receipt, and #347 is the next lane candidate.
+## 2026-12-27T20:22:26Z — feat/macos-arm-only — manual
+- **Commits:** 5 (`4730b18a…5239dcf1`)
+- **Files:** docs/LOGS.md
+- **Summary:** Relay 15-ci-binaries leg 4 — fresh-context coherence review + delivery boundary: verdict REVIEW-FAIL (attempt 1 of 3) with 6 verified findings persisted at docs/features/15-ci-binaries/review-findings.md (F1 BLOCKER checksums relative-path bug aborts every tag push; F2/F3 CRITICAL CI-red bats package-leg + GNU-only find/sha256sum; F4-F6 WARNING permissions, ref_name injection, mutable action pin), PR #351 opened with Closes #346 and the SHA-bound review-change:fail receipt posted at head dc9c4a8; relay checked PASS and leg 5 dispatched to fold and re-review.
+- **Next:** Leg 5 folds F1-F6 (/fold-findings), re-runs the review on the changed head (attempt 2 of 3), posts the pass receipt at the PR head, then State: Complete. AC1/AC3/AC6 live receipts remain post-merge facts.
