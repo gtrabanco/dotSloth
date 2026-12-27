@@ -511,3 +511,8 @@ or "tidy" past entries — they're a record.
 - **Files:** docs/LOGS.md
 - **Summary:** Log-session capture for relay 15-ci-binaries leg 2 (P2): entry 2c23b4f records the tag-driven release pipeline (release.yml gate/matrix/publish, scripts/core/release.sh, tests/ci/release.bats, obligations O3-O7 verified) and the relay's later close-out (PR #351 merged 775c4da, PR #354 merged d0f9bcb, State: Complete). No new work this turn beyond the capture itself.
 - **Next:** Nothing to resume — relay 15-ci-binaries is Complete and both PRs are merged; the first `v*.*.*` tag push delivers AC1's live receipt, #347 is the next lane candidate.
+## 2026-12-27T20:23:29Z — feat/macos-arm-only — manual (close bookkeeping)
+- **Commits:** 9 (`4730b18a…eb0fe242`)
+- **Files:** docs/LOGS.md
+- **Summary:** Close-gate note for the leg-2 log-session capture (auto entry 2c23b4f, then close-gate append eb0fe24): the capture is complete and committed; this bookkeeping line lets close see the final append.
+- **Next:** Nothing to resume — relay 15-ci-binaries is Complete; first v*.*.* tag push delivers AC1's live receipt; #347 is the next lane candidate.
