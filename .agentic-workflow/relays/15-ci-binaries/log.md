@@ -631,3 +631,27 @@
   the E8 disposition (green Tests×2 + Format×every + Rust real-ran-once
   pre-fix, workspace 219/219 post-fix); either way the relay closes at the
   merge.
+
+## Leg 11 (final) — the owner merged; State: Complete (2026-12-27)
+
+- The owner merged PR #351 themselves at 2026-12-27T03:46:20Z (merge commit
+  775c4dac, all 12 branch commits aboard incl. every fix; issue #346
+  auto-closes). A GitHub PR-head cache flake (head visible as bce872b
+  while the branch ref was 2 commits ahead) turned out to be the merge
+  itself — no unstick needed.
+- Post-merge AC3 receipts (run 52052548333 on main): ubuntu 6/6 green;
+  Format (macos-15) + Tests (macos-15) GREEN ON MAIN with all fixes
+  merged — the 272-test battery proven on real macOS, twice. Rust
+  (macos-15) remains the one platform-ungranted cell (5/5 main reruns +
+  10/10 PR-head reruns cancelled at 15 min, runner_id 0); that identical
+  job real-ran once pre-fix and failed only the since-fixed test —
+  dispositioned in E8/R8, not a code open item.
+- Review receipt re-pinned current at the merged-out branch head bce872b
+  (`review-receipt verify` current); baton flipped State: Complete with
+  the one-line receipt record; relay check PASS fp 55fac8af564d5f19,
+  state Complete.
+- Relay 15-ci-binaries CLOSED. Charter met: CI rebuilt around the Rust
+  workspace, tag-driven release pipeline shipped (A1 names + checksums +
+  stable marker), legacy jobs retired, runbook + roadmap reconciled, and
+  the first CI this branch ever ran hardened three real macOS defects
+  along the way (#352, #353, the self-update target naming).
